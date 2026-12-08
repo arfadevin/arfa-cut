@@ -1,0 +1,253 @@
+import { useState } from 'react'
+import { loadFeedbackPrefs, saveFeedbackPrefs } from '../data/feedback'
+import { Mdi } from './Mdi'
+
+const PREFS_KEY = 'arfa-cut-prefs'
+
+function loadPrefs() {
+  try {
+    const raw = localStorage.getItem(PREFS_KEY)
+    if (raw) return JSON.parse(raw)
+  } catch {
+    // Ignore storage errors.
+  }
+  return { ratio: '16:9', fps: 30 }
+}
+
+const RESOURCES = [
+  { id: 'tutorial', icon: 'play-box-outline', label: 'Tutorial' },
+  { id: 'guide', icon: 'book-open-page-variant-outline', label: 'Guide' },
+  { id: 'version', icon: 'update', label: 'Version' },
+]
+
+export function ProfileScreen({
+  recentCount = 0,
+  onBack,
+  onClearProjects,
+  onOpenSheet,
+  onSignOut,
+}) {
+  const [prefs, setPrefs] = useState(loadPrefs)
+  const [feedback, setFeedback] = useState(loadFeedbackPrefs)
+  const [toast, setToast] = useState('')
+
+  const toggleFeedback = (key) => {
+    const next = saveFeedbackPrefs({ ...feedback, [key]: !feedback[key] })
+    setFeedback(next)
+    flash(`${key === 'haptics' ? 'Touch vibration' : 'Click sound'} ${next[key] ? 'on' : 'off'}`)
+  }
+
+  const flash = (msg) => {
+    setToast(msg)
+    setTimeout(() => setToast(''), 2200)
+  }
+
+  const updatePref = (key, value) => {
+    const next = { ...prefs, [key]: value }
+    setPrefs(next)
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify(next))
+    } catch {
+      // Ignore storage errors.
+    }
+    flash(`Default ${key === 'ratio' ? 'canvas ratio' : 'frame rate'} updated`)
+  }
+
+  return (
+    <main className="mx-auto flex min-h-0 w-full max-w-[720px] flex-1 flex-col overflow-y-auto px-6 pb-4 pt-5">
+        <header className="flex items-center gap-3">
+          <button
+            type="button"
+            aria-label="Back to Home"
+            onClick={onBack}
+            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#FACC15]/40 bg-[#35185E] text-white transition-colors hover:bg-[#432075]"
+          >
+            <Mdi name="arrow-left" size={22} />
+          </button>
+          <h1 className="text-[26px] font-extrabold tracking-[-0.5px] text-white">Profile</h1>
+        </header>
+
+        {/* Account Card */}
+        <section className="mt-6 rounded-2xl border border-[#FACC15]/25 bg-[#2A124C] p-4">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#FACC15] text-[17px] font-black text-[#1E0B36]">
+              AC
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-[15.5px] font-bold text-white">
+                softy11mm@gmail.com
+              </div>
+              <div className="mt-0.5 flex items-center gap-2">
+                <span className="rounded-full bg-[#FACC15]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#FACC15]">
+                  Beta Plan
+                </span>
+                <span className="text-[12px] text-white/50">Synced locally</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Feature 1: Default Studio Preferences */}
+        <section className="mt-4 rounded-2xl border border-[#FACC15]/25 bg-[#2A124C] p-4">
+          <div className="flex items-center gap-2">
+            <Mdi name="tune-variant" size={18} className="text-[#FACC15]" />
+            <h2 className="text-[15px] font-bold text-white">Default Studio Settings</h2>
+          </div>
+
+          <div className="mt-3">
+            <div className="text-[12.5px] font-semibold text-white/60">Default Canvas Ratio</div>
+            <div className="mt-2 grid grid-cols-4 gap-2">
+              {['16:9', '9:16', '1:1', '4:5'].map((ratio) => {
+                const active = prefs.ratio === ratio
+                return (
+                  <button
+                    key={ratio}
+                    type="button"
+                    onClick={() => updatePref('ratio', ratio)}
+                    className={`h-9 cursor-pointer rounded-xl border text-[13px] font-bold transition-colors ${
+                      active
+                        ? 'border-[#FACC15] bg-[#FACC15] text-[#1E0B36]'
+                        : 'border-[#FACC15]/25 bg-[#1E0B36] text-white/80 hover:bg-[#35185E]'
+                    }`}
+                  >
+                    {ratio}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="mt-4">
+            <div className="text-[12.5px] font-semibold text-white/60">Default Frame Rate</div>
+            <div className="mt-2 grid grid-cols-3 gap-2">
+              {[24, 30, 60].map((fps) => {
+                const active = prefs.fps === fps
+                return (
+                  <button
+                    key={fps}
+                    type="button"
+                    onClick={() => updatePref('fps', fps)}
+                    className={`h-9 cursor-pointer rounded-xl border text-[13px] font-bold transition-colors ${
+                      active
+                        ? 'border-[#FACC15] bg-[#FACC15] text-[#1E0B36]'
+                        : 'border-[#FACC15]/25 bg-[#1E0B36] text-white/80 hover:bg-[#35185E]'
+                    }`}
+                  >
+                    {fps} fps
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* Feature 2: Tap Feedback (Vibration & Click Sound) */}
+        <section className="mt-4 rounded-2xl border border-[#FACC15]/25 bg-[#2A124C] p-4">
+          <div className="flex items-center gap-2">
+            <Mdi name="vibrate" size={18} className="text-[#FACC15]" />
+            <h2 className="text-[15px] font-bold text-white">Tap Feedback</h2>
+          </div>
+          <div className="mt-3 flex flex-col gap-2.5">
+            {[
+              { key: 'haptics', label: 'Touch Vibration', desc: 'Vibrate softly on every tap' },
+              { key: 'sound', label: 'Click Sound', desc: 'Play subtle tap sound on click' },
+            ].map((item) => {
+              const enabled = feedback[item.key]
+              return (
+                <div
+                  key={item.key}
+                  className="flex items-center justify-between rounded-xl bg-[#1E0B36] px-3.5 py-2.5"
+                >
+                  <div>
+                    <div className="text-[13.5px] font-semibold text-white">{item.label}</div>
+                    <div className="text-[11.5px] text-white/50">{item.desc}</div>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={enabled}
+                    aria-label={item.label}
+                    onClick={() => toggleFeedback(item.key)}
+                    className={`relative h-[26px] w-[44px] shrink-0 cursor-pointer rounded-full transition-colors ${
+                      enabled ? 'bg-[#FACC15]' : 'bg-[#35185E]'
+                    }`}
+                  >
+                    <span
+                      className={`absolute top-[3px] h-5 w-5 rounded-full transition-all ${
+                        enabled ? 'left-[21px] bg-[#1E0B36]' : 'left-[3px] bg-white/60'
+                      }`}
+                    />
+                  </button>
+                </div>
+              )
+            })}
+          </div>
+        </section>
+
+        {/* Feature 3: Local Storage & Projects */}
+        <section className="mt-4 rounded-2xl border border-[#FACC15]/25 bg-[#2A124C] p-4">
+          <div className="flex items-center gap-2">
+            <Mdi name="folder-cog-outline" size={18} className="text-[#FACC15]" />
+            <h2 className="text-[15px] font-bold text-white">Local Storage &amp; Projects</h2>
+          </div>
+          <div className="mt-3 flex items-center justify-between rounded-xl bg-[#1E0B36] px-3.5 py-3">
+            <div>
+              <div className="text-[13.5px] font-semibold text-white">Saved Projects</div>
+              <div className="text-[12px] text-white/50">
+                {recentCount} {recentCount === 1 ? 'project' : 'projects'} stored on this device
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={recentCount === 0}
+              onClick={() => {
+                onClearProjects?.()
+                flash('Cleared saved projects')
+              }}
+              className="cursor-pointer rounded-full border border-[#FACC15]/35 bg-[#2A124C] px-3 py-1.5 text-[12px] font-bold text-[#FACC15] transition-colors hover:bg-[#35185E] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Clear all
+            </button>
+          </div>
+        </section>
+
+        {/* Tutorial, Guide & Version */}
+        <div className="mt-4 grid grid-cols-3 gap-2.5">
+          {RESOURCES.map((resource) => (
+            <div key={resource.id} className="flex flex-col">
+              <button
+                type="button"
+                aria-label={resource.label}
+                onClick={() => onOpenSheet(resource.id)}
+                className="flex h-[68px] w-full cursor-pointer items-center justify-center rounded-2xl border border-[#FACC15]/30 bg-[#2A124C] text-[#FACC15] transition-colors hover:bg-[#35185E]"
+              >
+                <Mdi name={resource.icon} size={22} />
+              </button>
+              <span className="mt-1 text-center text-[12px] font-semibold text-white/90">
+                {resource.label}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        {/* Logout */}
+        <button
+          type="button"
+          onClick={() => {
+            flash('Signed out')
+            onSignOut?.()
+          }}
+          className="mt-5 flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#FACC15]/40 bg-[#2A124C] text-[14.5px] font-extrabold text-[#FACC15] transition-colors hover:bg-[#35185E]"
+        >
+          <Mdi name="logout-variant" size={19} />
+          Log out
+        </button>
+
+        {toast && (
+          <div className="pointer-events-none fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-full border border-[#FACC15]/35 bg-[#2A124C] px-4 py-2 text-[12.5px] font-semibold text-[#FACC15] shadow-lg">
+            {toast}
+          </div>
+        )}
+      </main>
+  )
+}

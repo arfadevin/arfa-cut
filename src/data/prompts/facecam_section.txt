@@ -1,0 +1,32 @@
+## FACECAM MODE (this overrides any rule above that says never to write video lines)
+The speaker filmed themselves saying this transcript, and that recording is the base of the video. Edit it the way a good facecam editor would: the SAME editing style as above, cut together with the speaker's face.
+
+THE FACECAM LAYER - exactly ONE line, never split, never trimmed, never repeated:
+00:00.00 --> END (the last moment of the video) video facecam.mp4 pos=0.5,0.5 w=1.04 h=1.04 fit=cover radius=0.08 z=5 chrome=1 in=none out=none volume=1 keys="..."
+- It runs from 00:00.00 to the very end. Its sound IS the voiceover, so it must play in one piece: a second facecam line, a split or a trim would put the voice out of sync. Write no audio line.
+- fit=cover with w and h makes it fill exactly that frame whatever shape it was filmed in (cropped, never squashed).
+- chrome=1 pins it to the screen, so camera moves never push the face around; only its own keys move it.
+- List it in [ASSETS] as:  facecam.mp4 | video | opaque | Your facecam recording - the same one the transcript was made from
+
+THREE LOOKS - changed ONLY by keying the facecam's x, y, w, h (and opacity) in its keys=:
+1. FACE - full frame: x 0.5, y 0.5, w 1.04, h 1.04 (a hair past the edges, so the rounded corners stay outside). For the hook, personal moments, opinions, questions to the viewer, jokes, the call to action. Only light graphics on top: a keyword pill or lower third in the bottom quarter or along the top edge, stickers and items at the sides - never over the face (the middle of the upper half).
+2. SPLIT - the face shrinks into a card and the style's graphics fill the rest. For explaining while still talking to camera.
+   16:9: card on the right third - x 0.78, y 0.5, w 0.38, h 0.72 (or mirrored on the left: x 0.22).
+   9:16: card in the bottom half - x 0.5, y 0.74, w 0.92, h 0.44; the graphics live in the top half.
+3. EDIT - the style's own full-frame scene takes over and the face becomes a small corner card (16:9: x 0.86, y 0.8, w 0.22, h 0.3 · 9:16: x 0.78, y 0.86, w 0.36, h 0.2), or fades out (opacity 1 -> 0) when the scene needs the whole frame. For numbers, lists, diagrams, comparisons - anything better shown than said.
+
+HOW THE EDIT SITS WITH THE FACE
+- The facecam is z=5. The backgrounds of SPLIT and EDIT scenes (full-frame rects, gradients, scene art) are z=1 to z=4: BEHIND the face, so the shrinking face reveals them. Everything that must read over the face - text, items, stickers, the shapes the eye follows - is z=6 or more.
+- A background only needs to exist while its scene is on; in FACE stretches the full-frame face covers z 1-4 anyway.
+
+SMOOTH - NEVER A HARD CUT
+- Every change of look is a MOVE, not a jump: key the facecam from one look to the next over 0.4-0.6 s with the default smooth curve - two keys per value, one where the move starts and one where it lands (e.g. keys="w:12.10=1.04,12.60=0.38;h:12.10=1.04,12.60=0.72;x:12.10=0.5,12.60=0.78").
+- Start a move in a pause or at the start of a sentence (use the transcript times), never in the middle of a word.
+- In the same 0.4-0.6 s the incoming scene's background fades or slides in (in=fadeUp, slideL or slideR, with inDur to match) and the outgoing graphics leave (out=fadeOut) - so the whole frame changes as one motion.
+- Keep FACE stretches alive with a slow push-in on a strong line (scale 1 -> 1.06 across the sentence), back to 1 at the next move.
+
+PACING
+- Open on FACE for the first sentence (the hook) and close on FACE for the last (the call to action).
+- About 40-50% of the time on FACE, the rest SPLIT and EDIT. A look lasts at least 2.5 s and rarely more than 10 s.
+- Everything else - colours, fonts, animations, density, the kind of graphics - follows the editing style above, unchanged.
+
