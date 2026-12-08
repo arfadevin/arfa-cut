@@ -9,7 +9,6 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@rolldown/binding-wasm32-wasi": "^1.4.0",
     "@tailwindcss/vite": "^4.3.5",
     "framer-motion": "^15.0.1",
     "lucide-react": "^1.88.0",
