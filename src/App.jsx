@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { AdminPanelScreen } from './components/AdminPanelScreen'
 import { BottomNav } from './components/BottomNav'
 import { EditorScreen } from './components/EditorScreen'
 import { HomeScreen } from './components/HomeScreen'
@@ -10,6 +11,14 @@ import { PromptScreen } from './components/PromptScreen'
 import { Sheet, SheetRow } from './components/Sheet'
 import { SubscribeScreen } from './components/SubscribeScreen'
 import { triggerTapFeedback } from './data/feedback'
+import {
+  checkUserAccess,
+  DEFAULT_APP_CONFIG,
+  incrementUserStat,
+  subscribeAppConfig,
+  subscribeUserDoc,
+  syncUserProfile,
+} from './data/adminBackend'
 import {
   checkGoogleRedirectResult,
   formatAuthError,
@@ -40,6 +49,7 @@ const SHEET_TITLES = {
   'how-it-works': 'How it works',
   'about-transcript': 'About your transcript',
   renew: 'Renew your plan',
+  'token-required': 'Access Token Required',
 }
 
 function AppSheetContent({ sheetId, user, onNavigate, onOpenSheet, onSignOut }) {
@@ -213,6 +223,29 @@ function AppSheetContent({ sheetId, user, onNavigate, onOpenSheet, onSignOut }) 
           </button>
         </div>
       )
+    case 'token-required':
+      return (
+        <div className="flex flex-col gap-3">
+          <div className="flex items-start gap-3 rounded-2xl border border-[#FACC15]/35 bg-[#1E0B36] p-4">
+            <Mdi name="key-variant" size={22} className="mt-0.5 shrink-0 text-[#FACC15]" />
+            <div className="text-[13.5px] leading-5 text-white/75">
+              You can browse and view all screens in Arfa Cut, but an active{' '}
+              <span className="font-bold text-[#FACC15]">Access Token</span> is required to edit,
+              generate prompts, or export videos.
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              onOpenSheet(null)
+              onNavigate('subscribe')
+            }}
+            className="h-11 cursor-pointer rounded-full bg-[#FACC15] text-[14px] font-extrabold text-[#1E0B36] hover:opacity-90"
+          >
+            Enter Access Token
+          </button>
+        </div>
+      )
     default:
       return null
   }
@@ -220,6 +253,7 @@ function AppSheetContent({ sheetId, user, onNavigate, onOpenSheet, onSignOut }) 
 
 function pathToScreen(pathname) {
   const clean = (pathname || '/').replace(/\/+$/, '') || '/'
+  if (clean === '/adminpanelmeloginkro') return 'admin'
   if (clean === '/login') return 'login'
   if (clean === '/editor') return 'editor'
   if (clean === '/prompt') return 'prompt'
@@ -230,6 +264,7 @@ function pathToScreen(pathname) {
 }
 
 function screenToPath(screen) {
+  if (screen === 'admin') return '/adminpanelmeloginkro'
   if (screen === 'login') return '/login'
   if (screen === 'editor') return '/editor'
   if (screen === 'prompt') return '/prompt'
@@ -242,12 +277,29 @@ function screenToPath(screen) {
 export default function App() {
   const [screen, setScreen] = useState(() => pathToScreen(window.location.pathname))
   const [user, setUser] = useState(null)
+  const [userDoc, setUserDoc] = useState(null)
+  const [appConfig, setAppConfig] = useState(DEFAULT_APP_CONFIG)
   const [authReady, setAuthReady] = useState(false)
   const [authError, setAuthError] = useState('')
   const [editorSeed, setEditorSeed] = useState(null)
   const [editorKey, setEditorKey] = useState(0)
   const [sheetId, setSheetId] = useState(null)
   const [recentProjects, setRecentProjects] = useState(() => loadRecentProjects())
+
+  useEffect(() => {
+    return subscribeAppConfig((cfg) => {
+      setAppConfig(cfg)
+    })
+  }, [])
+
+  useEffect(() => {
+    if (!user?.uid) {
+      setUserDoc(null)
+      return () => {}
+    }
+    syncUserProfile(user)
+    return subscribeUserDoc(user.uid, setUserDoc)
+  }, [user])
 
   useEffect(() => {
     checkGoogleRedirectResult().catch((err) => {
@@ -257,6 +309,7 @@ export default function App() {
       setUser(firebaseUser)
       setAuthReady(true)
       try {
+        if (window.location.pathname === '/adminpanelmeloginkro') return
         if (!firebaseUser && window.location.pathname !== '/login') {
           window.history.replaceState(null, '', '/login')
         } else if (firebaseUser && window.location.pathname === '/login') {
@@ -314,8 +367,17 @@ export default function App() {
     setRecentProjects(deleteRecentProject(id))
   }
 
+  const accessStatus = checkUserAccess(userDoc, appConfig)
+
   const handleSaveProject = (projectData) => {
+    if (!accessStatus.allowed) {
+      setSheetId('token-required')
+      return
+    }
     setRecentProjects(saveRecentProject(projectData))
+    if (user?.uid) {
+      incrementUserStat(user.uid, 'projectsCount')
+    }
   }
 
   const handleRenameProject = (id, nextName) => {
@@ -361,6 +423,15 @@ export default function App() {
     }
   }
 
+  if (screen === 'admin') {
+    return (
+      <AdminPanelScreen
+        appConfig={appConfig}
+        onBackToApp={() => navigate(user ? 'home' : 'login')}
+      />
+    )
+  }
+
   if (!authReady) {
     return (
       <div className="flex h-[100dvh] w-full flex-col items-center justify-center bg-[#1E0B36] text-white">
@@ -382,6 +453,7 @@ export default function App() {
         <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-[#1E0B36] text-white">
           {screen === 'home' && (
             <HomeScreen
+              appConfig={appConfig}
               recentProjects={recentProjects}
               onNavigate={navigate}
               onOpenProject={handleOpenProject}
@@ -393,6 +465,8 @@ export default function App() {
           {screen === 'subscribe' && (
             <SubscribeScreen
               user={user}
+              userDoc={userDoc}
+              accessStatus={accessStatus}
               onBack={() => navigate('home')}
               onOpenSheet={setSheetId}
               onSignOut={handleSignOut}
@@ -418,6 +492,9 @@ export default function App() {
         <EditorScreen
           key={`editor-${editorKey}`}
           initialRecipe={editorSeed}
+          canEdit={accessStatus.allowed}
+          onRequireToken={() => setSheetId('token-required')}
+          onExportSuccess={() => user?.uid && incrementUserStat(user.uid, 'exportsCount')}
           onBack={() => navigate('home')}
           onOpenSheet={setSheetId}
           onSaveProject={handleSaveProject}
@@ -426,6 +503,8 @@ export default function App() {
 
       {screen === 'prompt' && (
         <PromptScreen
+          canEdit={accessStatus.allowed}
+          onRequireToken={() => setSheetId('token-required')}
           onBack={() => navigate('home')}
           onOpenSheet={setSheetId}
           onSendToEditor={(recipe) => {

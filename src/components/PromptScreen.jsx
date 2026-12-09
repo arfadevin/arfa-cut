@@ -53,7 +53,7 @@ function fallbackCopy(text) {
   document.body.removeChild(area)
 }
 
-export function PromptScreen({ onBack, onSendToEditor, onOpenSheet }) {
+export function PromptScreen({ canEdit = true, onRequireToken, onBack, onSendToEditor, onOpenSheet }) {
   const [transcript, setTranscript] = useState('')
   const [ratio, setRatio] = useState('16:9')
   const [fps, setFps] = useState(30)
@@ -105,6 +105,10 @@ export function PromptScreen({ onBack, onSendToEditor, onOpenSheet }) {
   }
 
   const getPrompt = () => {
+    if (!canEdit) {
+      onRequireToken?.()
+      return
+    }
     const text = transcript.trim()
     if (!text) {
       flash('Paste a transcript first')
@@ -168,6 +172,10 @@ export function PromptScreen({ onBack, onSendToEditor, onOpenSheet }) {
   }
 
   const openEditor = () => {
+    if (!canEdit) {
+      onRequireToken?.()
+      return
+    }
     const text = transcript.trim() || SAMPLE_TRANSCRIPT
     const recipe = buildDemoRecipe({ transcript: text, ratio, fps, facecam: false, styleId })
     onSendToEditor({ code: recipe, ratio, fps })

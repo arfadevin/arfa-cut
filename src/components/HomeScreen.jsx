@@ -24,16 +24,22 @@ const HERO_ACTIONS = [
   },
 ]
 
-export function HomeScreen({ recentProjects = [], onNavigate }) {
+export function HomeScreen({ appConfig, recentProjects = [], onNavigate }) {
   return (
     <main className="mx-auto flex min-h-0 w-full max-w-[720px] flex-1 flex-col overflow-y-auto px-6 pb-3 pt-5">
       <header className="flex items-center">
         <div className="min-w-0">
           <div className="text-[28px] font-extrabold leading-[32px] tracking-[-0.6px] text-white">
-            Arfa Cut
+            {appConfig?.appName || 'Arfa Cut'}
           </div>
         </div>
       </header>
+
+      {appConfig?.bannerEnabled && appConfig?.bannerText && (
+        <div className="mt-4 rounded-2xl border border-[#FACC15]/40 bg-[#2A124C] px-4 py-3 text-[12.5px] font-semibold leading-5 text-[#FACC15]">
+          {appConfig.bannerText}
+        </div>
+      )}
 
       <div className="mt-6 flex flex-col gap-4">
         {HERO_ACTIONS.map((action) => (

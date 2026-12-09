@@ -114,7 +114,15 @@ const KIND_COLORS = {
   shape: '#FACC15',
 }
 
-export function EditorScreen({ initialRecipe, onBack, onOpenSheet, onSaveProject }) {
+export function EditorScreen({
+  initialRecipe,
+  canEdit = true,
+  onRequireToken,
+  onExportSuccess,
+  onBack,
+  onOpenSheet,
+  onSaveProject,
+}) {
   const [seed] = useState(() => resolveSeed(initialRecipe))
   const [projectId] = useState(() => initialRecipe?.projectId || `proj-${Date.now()}`)
   const [tab, setTab] = useState(seed.recipe ? 'timeline' : 'code')
@@ -224,6 +232,10 @@ export function EditorScreen({ initialRecipe, onBack, onOpenSheet, onSaveProject
   }
 
   const applyCode = () => {
+    if (!canEdit) {
+      onRequireToken?.()
+      return
+    }
     if (!code.trim()) {
       flash('Paste a recipe first')
       return
@@ -595,6 +607,10 @@ export function EditorScreen({ initialRecipe, onBack, onOpenSheet, onSaveProject
   }
 
   const startExport = async () => {
+    if (!canEdit) {
+      onRequireToken?.()
+      return
+    }
     if (!recipe || exportProgress !== null) return
     if (exportedFile?.url) URL.revokeObjectURL(exportedFile.url)
     setExportedFile(null)
@@ -609,6 +625,7 @@ export function EditorScreen({ initialRecipe, onBack, onOpenSheet, onSaveProject
       })
       setExportedFile(result)
       setExportProgress(null)
+      onExportSuccess?.()
       flash(`Downloaded ${result.filename}`)
     } catch {
       setExportProgress(null)
@@ -908,7 +925,13 @@ export function EditorScreen({ initialRecipe, onBack, onOpenSheet, onSaveProject
           <button
             type="button"
             aria-label="Add a layer"
-            onClick={() => setSheet('add-layer')}
+            onClick={() => {
+              if (!canEdit) {
+                onRequireToken?.()
+                return
+              }
+              setSheet('add-layer')
+            }}
             className="flex h-[38px] w-[38px] cursor-pointer items-center justify-center rounded-full bg-[#FACC15] text-[#1E0B36] transition-colors hover:bg-white"
           >
             <Mdi name="plus" size={22} />
