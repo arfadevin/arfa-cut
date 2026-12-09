@@ -1,0 +1,235 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // This security rules file assumes the following data structures
+    // derived from src/data/adminBackend.js:
+    //
+    // Collection: users
+    // Document ID: {uid} (Firebase Auth UID)
+    // Fields:
+    //   - uid: string (required, immutable, must match {uid}, 1..128 chars)
+    //   - email: string (required, <= 320 chars)
+    //   - displayName: string (required, <= 100 chars)
+    //   - photoURL: string (required, <= 2048 chars)
+    //   - lastActiveAt: number (required, >= 0, epoch ms)
+    //   - createdAt: number (required, immutable on update, >= 0, epoch ms)
+    //   - banned: bool (required, must be false on create, immutable for non-admins)
+    //   - activeToken: string (required, <= 200 chars)
+    //   - tokenPlan: string (required, <= 100 chars)
+    //   - tokenExpiresAt: number | null (required, null or >= 0)
+    //   - tokenActivatedAt: number (optional, >= 0, epoch ms)
+    //   - exportsCount: number (required, >= 0)
+    //   - projectsCount: number (required, >= 0)
+    //
+    // Collection: accessTokens
+    // Document ID: {tokenId}
+    // Fields:
+    //   - id: string (required, immutable on update, 1..128 chars)
+    //   - token: string (required, immutable on update, 1..200 chars)
+    //   - planName: string (required, 1..100 chars)
+    //   - maxUsers: number (required, 0..100000; 0 = unlimited)
+    //   - usedBy: list (required, <= 1000 UIDs)
+    //   - usedEmails: list (required, <= 1000 emails)
+    //   - expiresAt: number | null (required, null or >= 0)
+    //   - expiryDays: number (required, 0..36500)
+    //   - active: bool (required)
+    //   - note: string (required, <= 500 chars)
+    //   - createdAt: number (required, immutable on update, >= 0)
+    //
+    // Collection: appConfig
+    // Document ID: {docId} (e.g., "main")
+    // Fields:
+    //   - appName: string (required, 1..100 chars)
+    //   - logoUrl: string (required, <= 2048 chars)
+    //   - bannerEnabled: bool (required)
+    //   - bannerText: string (required, <= 500 chars)
+    //   - primaryBg: string (required, 1..32 chars)
+    //   - cardBg: string (required, 1..32 chars)
+    //   - accentColor: string (required, 1..32 chars)
+    //   - requireAccessToken: bool (required)
+    //   - maintenanceMode: bool (required)
+    //   - adminEmail: string (required, 3..320 chars)
+    //   - defaultTokenDays: number (required, 0..36500)
+    //   - updatedAt: number (optional, >= 0, epoch ms)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user is an admin.
+    // To change or add admin emails, update the email check below, e.g.:
+    //   request.auth.token.email in ['softy11mm@gmail.com', 'other-admin@example.com']
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email == 'softy11mm@gmail.com';
+    }
+
+    // Check if the authenticated user owns the document by path UID
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    // Validate required fields exist
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    // Validate that the document contains only allowed fields
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    // Validate immutable fields have not changed on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidUser(data) {
+      let allowed = [
+        'uid', 'email', 'displayName', 'photoURL', 'lastActiveAt',
+        'createdAt', 'banned', 'activeToken', 'tokenPlan',
+        'tokenExpiresAt', 'tokenActivatedAt', 'exportsCount', 'projectsCount'
+      ];
+      let required = [
+        'uid', 'email', 'displayName', 'photoURL', 'lastActiveAt',
+        'createdAt', 'banned', 'activeToken', 'tokenPlan',
+        'tokenExpiresAt', 'exportsCount', 'projectsCount'
+      ];
+      return hasOnlyAllowedFields(data, allowed) &&
+             hasRequiredFields(data, required) &&
+             data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128 &&
+             data.email is string && data.email.size() <= 320 &&
+             data.displayName is string && data.displayName.size() <= 100 &&
+             data.photoURL is string && data.photoURL.size() <= 2048 &&
+             data.lastActiveAt is number && data.lastActiveAt >= 0 &&
+             data.createdAt is number && data.createdAt >= 0 &&
+             data.banned is bool &&
+             data.activeToken is string && data.activeToken.size() <= 200 &&
+             data.tokenPlan is string && data.tokenPlan.size() <= 100 &&
+             (data.tokenExpiresAt == null || (data.tokenExpiresAt is number && data.tokenExpiresAt >= 0)) &&
+             (!('tokenActivatedAt' in data) || (data.tokenActivatedAt is number && data.tokenActivatedAt >= 0)) &&
+             data.exportsCount is number && data.exportsCount >= 0 &&
+             data.projectsCount is number && data.projectsCount >= 0;
+    }
+
+    function isValidAccessToken(data) {
+      let allowed = [
+        'id', 'token', 'planName', 'maxUsers', 'usedBy', 'usedEmails',
+        'expiresAt', 'expiryDays', 'active', 'note', 'createdAt'
+      ];
+      let required = [
+        'id', 'token', 'planName', 'maxUsers', 'usedBy', 'usedEmails',
+        'expiresAt', 'expiryDays', 'active', 'note', 'createdAt'
+      ];
+      return hasOnlyAllowedFields(data, allowed) &&
+             hasRequiredFields(data, required) &&
+             data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+             data.token is string && data.token.size() > 0 && data.token.size() <= 200 &&
+             data.planName is string && data.planName.size() > 0 && data.planName.size() <= 100 &&
+             data.maxUsers is number && data.maxUsers >= 0 && data.maxUsers <= 100000 &&
+             data.usedBy is list && data.usedBy.size() <= 1000 &&
+             data.usedEmails is list && data.usedEmails.size() <= 1000 &&
+             (data.expiresAt == null || (data.expiresAt is number && data.expiresAt >= 0)) &&
+             data.expiryDays is number && data.expiryDays >= 0 && data.expiryDays <= 36500 &&
+             data.active is bool &&
+             data.note is string && data.note.size() <= 500 &&
+             data.createdAt is number && data.createdAt >= 0;
+    }
+
+    function isValidTokenRedemption() {
+      return isAuthenticated() &&
+             resource.data.active == true &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedBy', 'usedEmails']) &&
+             request.auth.uid in request.resource.data.usedBy &&
+             request.resource.data.usedBy.hasAll(resource.data.usedBy) &&
+             request.resource.data.usedEmails.hasAll(resource.data.usedEmails) &&
+             (resource.data.maxUsers == 0 || request.resource.data.usedBy.size() <= resource.data.maxUsers);
+    }
+
+    function isValidAppConfig(data) {
+      let allowed = [
+        'appName', 'logoUrl', 'bannerEnabled', 'bannerText',
+        'primaryBg', 'cardBg', 'accentColor', 'requireAccessToken',
+        'maintenanceMode', 'adminEmail', 'defaultTokenDays', 'updatedAt'
+      ];
+      let required = [
+        'appName', 'logoUrl', 'bannerEnabled', 'bannerText',
+        'primaryBg', 'cardBg', 'accentColor', 'requireAccessToken',
+        'maintenanceMode', 'adminEmail', 'defaultTokenDays'
+      ];
+      return hasOnlyAllowedFields(data, allowed) &&
+             hasRequiredFields(data, required) &&
+             data.appName is string && data.appName.size() > 0 && data.appName.size() <= 100 &&
+             data.logoUrl is string && data.logoUrl.size() <= 2048 &&
+             data.bannerEnabled is bool &&
+             data.bannerText is string && data.bannerText.size() <= 500 &&
+             data.primaryBg is string && data.primaryBg.size() > 0 && data.primaryBg.size() <= 32 &&
+             data.cardBg is string && data.cardBg.size() > 0 && data.cardBg.size() <= 32 &&
+             data.accentColor is string && data.accentColor.size() > 0 && data.accentColor.size() <= 32 &&
+             data.requireAccessToken is bool &&
+             data.maintenanceMode is bool &&
+             data.adminEmail is string && data.adminEmail.size() >= 3 && data.adminEmail.size() <= 320 &&
+             data.defaultTokenDays is number && data.defaultTokenDays >= 0 && data.defaultTokenDays <= 36500 &&
+             (!('updatedAt' in data) || (data.updatedAt is number && data.updatedAt >= 0));
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // User profiles: owner or admin can read; owner can create (unbanned)
+    // and update (without changing uid, banned, or createdAt); admin has full control.
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isOwner(uid) &&
+                       isValidUser(request.resource.data) &&
+                       request.resource.data.uid == uid &&
+                       request.resource.data.banned == false;
+      allow update: if isValidUser(request.resource.data) &&
+                       (isAdmin() ||
+                        (isOwner(uid) &&
+                         request.resource.data.uid == resource.data.uid &&
+                         request.resource.data.banned == resource.data.banned &&
+                         areImmutableFieldsUnchanged(['createdAt'])));
+      allow delete: if isAdmin();
+    }
+
+    // Access tokens: authenticated users can read (for token redemption lookup)
+    // and append themselves to usedBy/usedEmails on active tokens; admins manage lifecycle.
+    match /accessTokens/{tokenId} {
+      allow read: if isAuthenticated();
+      allow create: if isAdmin() && isValidAccessToken(request.resource.data);
+      allow update: if isValidAccessToken(request.resource.data) &&
+                       ((isAdmin() && areImmutableFieldsUnchanged(['id', 'token', 'createdAt'])) ||
+                        isValidTokenRedemption());
+      allow delete: if isAdmin();
+    }
+
+    // App configuration: publicly readable for app branding/flags; admin-only writes.
+    match /appConfig/{docId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidAppConfig(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // Default deny all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
