@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { formatAuthError, signInWithGoogle } from '../data/firebase'
+import { useEffect, useState } from 'react'
+import { formatAuthError, signInWithGoogle, subscribeNativeGoogleAuth } from '../data/firebase'
 import { Mdi } from './Mdi'
 
 function GoogleIcon() {
@@ -29,10 +29,28 @@ export function LoginScreen({ initialError = '' }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(initialError)
 
+  useEffect(() => {
+    return subscribeNativeGoogleAuth(({ loading: nextLoading, error: nextError }) => {
+      setLoading(Boolean(nextLoading))
+      if (typeof nextError === 'string') {
+        setError(nextError)
+      }
+    })
+  }, [])
+
   const handleGoogleLogin = async () => {
     if (loading) return
     setError('')
     setLoading(true)
+    if (typeof window !== 'undefined' && window.AndroidBridge) {
+      try {
+        window.AndroidBridge.googleLogin()
+      } catch (err) {
+        setError(formatAuthError(err))
+        setLoading(false)
+      }
+      return
+    }
     try {
       await signInWithGoogle()
     } catch (err) {

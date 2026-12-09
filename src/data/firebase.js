@@ -4,6 +4,7 @@ import {
   getRedirectResult,
   GoogleAuthProvider,
   onAuthStateChanged,
+  signInWithCredential,
   signInWithPopup,
   signInWithRedirect,
   signOut,
@@ -44,6 +45,48 @@ export async function checkGoogleRedirectResult() {
   } catch (error) {
     console.warn('Redirect sign-in check failed:', error)
     throw error
+  }
+}
+
+export async function signInWithGoogleCredential(idToken) {
+  if (!idToken) {
+    throw new Error('Missing Google ID token.')
+  }
+  const credential = GoogleAuthProvider.credential(idToken)
+  const result = await signInWithCredential(auth, credential)
+  return result.user
+}
+
+const nativeAuthListeners = new Set()
+
+export function subscribeNativeGoogleAuth(listener) {
+  nativeAuthListeners.add(listener)
+  return () => nativeAuthListeners.delete(listener)
+}
+
+function emitNativeAuth(event) {
+  nativeAuthListeners.forEach((listener) => listener(event))
+}
+
+if (typeof window !== 'undefined') {
+  window.onNativeGoogleToken = async (idToken) => {
+    emitNativeAuth({ loading: true, error: '' })
+    try {
+      const user = await signInWithGoogleCredential(idToken)
+      emitNativeAuth({ loading: false, error: '' })
+      return user
+    } catch (error) {
+      const message = formatAuthError(error)
+      emitNativeAuth({ loading: false, error: message })
+      throw error
+    }
+  }
+
+  window.onNativeGoogleError = (message) => {
+    emitNativeAuth({
+      loading: false,
+      error: message || 'Google sign-in was cancelled or failed.',
+    })
   }
 }
 
