@@ -1,8 +1,16 @@
-import { useEffect, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { useEffect, useRef, useState } from 'react'
 import { formatAuthError, signInWithGoogle, subscribeNativeGoogleAuth } from '../data/firebase'
 import { Mdi } from './Mdi'
 
-function GoogleIcon({ size = 34 }) {
+const ANIMATED_PHRASES = [
+  'Motion Graphics Studio',
+  'Smart Timeline Editing',
+  'Instant AI Prompts',
+  'Studio Quality Exports',
+]
+
+function GoogleIcon({ size = 28 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
       <path
@@ -28,17 +36,36 @@ function GoogleIcon({ size = 34 }) {
 export function LoginScreen({ initialError = '' }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(initialError)
+  const [phraseIndex, setPhraseIndex] = useState(0)
+  const [dragX, setDragX] = useState(0)
+  const [dragging, setDragging] = useState(false)
+
+  const trackRef = useRef(null)
+  const dragStartRef = useRef({ pointerX: 0, maxTravel: 220 })
+  const knobSize = 58
+  const trackPadding = 6
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setPhraseIndex((prev) => (prev + 1) % ANIMATED_PHRASES.length)
+    }, 2400)
+    return () => clearInterval(timer)
+  }, [])
 
   useEffect(() => {
     return subscribeNativeGoogleAuth(({ loading: nextLoading, error: nextError }) => {
-      setLoading(Boolean(nextLoading))
+      const isLoading = Boolean(nextLoading)
+      setLoading(isLoading)
+      if (!isLoading) {
+        setDragX(0)
+      }
       if (typeof nextError === 'string') {
         setError(nextError)
       }
     })
   }, [])
 
-  const handleGoogleLogin = async () => {
+  const triggerGoogleLogin = async () => {
     if (loading) return
     setError('')
     setLoading(true)
@@ -48,6 +75,7 @@ export function LoginScreen({ initialError = '' }) {
       } catch (err) {
         setError(formatAuthError(err))
         setLoading(false)
+        setDragX(0)
       }
       return
     }
@@ -55,20 +83,96 @@ export function LoginScreen({ initialError = '' }) {
       await signInWithGoogle()
     } catch (err) {
       setError(formatAuthError(err))
+      setDragX(0)
     } finally {
       setLoading(false)
     }
   }
 
+  const getMaxTravel = () => {
+    const width = trackRef.current?.clientWidth || 320
+    return Math.max(120, width - knobSize - trackPadding * 2)
+  }
+
+  const handlePointerDown = (event) => {
+    if (loading) return
+    const maxTravel = getMaxTravel()
+    dragStartRef.current = { pointerX: event.clientX - dragX, maxTravel }
+    setDragging(true)
+    event.currentTarget.setPointerCapture?.(event.pointerId)
+  }
+
+  const handlePointerMove = (event) => {
+    if (!dragging || loading) return
+    const { pointerX, maxTravel } = dragStartRef.current
+    const nextX = Math.max(0, Math.min(maxTravel, event.clientX - pointerX))
+    setDragX(nextX)
+  }
+
+  const handlePointerEnd = () => {
+    if (!dragging) return
+    setDragging(false)
+    const maxTravel = dragStartRef.current.maxTravel || getMaxTravel()
+    if (dragX >= maxTravel * 0.72) {
+      setDragX(maxTravel)
+      triggerGoogleLogin()
+    } else {
+      setDragX(0)
+    }
+  }
+
+  const maxTravel = getMaxTravel()
+  const progress = Math.min(1, dragX / maxTravel)
+
   return (
-    <main className="flex h-[100dvh] w-full flex-col items-center justify-between overflow-hidden bg-[#1E0B36] px-6 py-10 text-white">
-      <header className="flex w-full max-w-[440px] items-center justify-center pt-2">
-        <div className="text-[28px] font-black tracking-[2px] text-white uppercase">ARFA CUT</div>
+    <main className="flex h-[100dvh] w-full flex-col items-center justify-between overflow-hidden bg-[#1E0B36] px-6 pb-8 pt-8 text-white">
+      {/* Top Header */}
+      <header className="flex w-full max-w-[440px] items-center justify-center">
+        <div className="text-[26px] font-black tracking-[2.5px] text-white uppercase">
+          ARFA CUT
+        </div>
       </header>
 
-      <section className="flex w-full max-w-[440px] flex-col items-center gap-6">
-        <h1 className="text-[26px] font-extrabold tracking-[-0.5px] text-white">Login</h1>
+      {/* Center Animated Text Section */}
+      <section className="flex w-full max-w-[440px] flex-col items-center text-center">
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          className="inline-flex items-center gap-2 rounded-full border border-[#FACC15]/35 bg-[#2A124C] px-4 py-1.5 text-[11.5px] font-bold tracking-wider text-[#FACC15] uppercase"
+        >
+          <span className="h-2 w-2 animate-pulse rounded-full bg-[#FACC15]" />
+          Next-Gen Video Editor
+        </motion.div>
 
+        <motion.h1
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.55, delay: 0.08 }}
+          className="mt-5 text-[34px] font-black leading-[1.12] tracking-[-0.8px] text-white"
+        >
+          Edit Beyond
+          <span className="block text-[#FACC15]">Ordinary</span>
+        </motion.h1>
+
+        <div className="mt-4 flex h-9 items-center justify-center overflow-hidden">
+          <AnimatePresence mode="wait">
+            <motion.p
+              key={ANIMATED_PHRASES[phraseIndex]}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.35 }}
+              className="text-[15px] font-semibold tracking-wide text-white/75"
+            >
+              {ANIMATED_PHRASES[phraseIndex]}
+            </motion.p>
+          </AnimatePresence>
+        </div>
+      </section>
+
+      {/* Bottom Swipe-to-Login Area */}
+      <section className="flex w-full max-w-[440px] flex-col items-center gap-3">
         {error && (
           <div className="flex w-full items-start gap-2.5 rounded-2xl border border-[#FACC15]/40 bg-[#2A124C] px-3.5 py-3 text-[12.5px] leading-4 text-[#FACC15]">
             <Mdi name="alert-circle-outline" size={18} className="mt-0.5 shrink-0 text-[#FACC15]" />
@@ -76,24 +180,75 @@ export function LoginScreen({ initialError = '' }) {
           </div>
         )}
 
-        <button
-          type="button"
-          aria-label="Login with Google"
-          onClick={handleGoogleLogin}
-          disabled={loading}
-          className="flex h-28 w-full cursor-pointer items-center justify-center rounded-3xl border border-[#FACC15]/40 bg-[#FACC15] shadow-2xl transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
+        <div
+          ref={trackRef}
+          className="relative flex h-[70px] w-full items-center overflow-hidden rounded-full border border-[#FACC15]/45 bg-[#2A124C] p-[6px] shadow-2xl select-none"
         >
-          {loading ? (
-            <Mdi name="loading" size={38} className="animate-spin text-[#1E0B36]" />
-          ) : (
-            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-white shadow-md">
-              <GoogleIcon size={36} />
-            </span>
-          )}
-        </button>
-      </section>
+          {/* Yellow progress fill behind knob */}
+          <div
+            className="pointer-events-none absolute inset-y-0 left-0 rounded-full bg-[#FACC15]/20"
+            style={{
+              width: `${dragX + knobSize + trackPadding}px`,
+              transition: dragging ? 'none' : 'width 240ms ease',
+            }}
+          />
 
-      <div className="h-6" />
+          {/* Center label + looping right arrow guide */}
+          <div
+            className="pointer-events-none absolute inset-0 flex items-center justify-center gap-1.5 pl-14 pr-4"
+            style={{ opacity: Math.max(0.15, 1 - progress * 1.3) }}
+          >
+            <span className="text-[14.5px] font-extrabold tracking-wide text-white/90">
+              {loading ? 'Signing in...' : 'Swipe to Login'}
+            </span>
+            {!loading && (
+              <div className="flex items-center">
+                {[0, 1, 2].map((idx) => (
+                  <motion.span
+                    key={idx}
+                    animate={{ x: [0, 8, 0], opacity: [0.25, 1, 0.25] }}
+                    transition={{
+                      duration: 1.25,
+                      repeat: Infinity,
+                      ease: 'easeInOut',
+                      delay: idx * 0.18,
+                    }}
+                    className="-ml-1 flex items-center text-[#FACC15]"
+                  >
+                    <Mdi name="chevron-right" size={20} />
+                  </motion.span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Draggable Google Logo Knob */}
+          <div
+            role="button"
+            tabIndex={0}
+            aria-label="Swipe right with Google to Login"
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerEnd}
+            onPointerCancel={handlePointerEnd}
+            style={{
+              width: `${knobSize}px`,
+              height: `${knobSize}px`,
+              transform: `translateX(${dragX}px)`,
+              transition: dragging ? 'none' : 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
+            }}
+            className="relative z-10 flex shrink-0 cursor-grab touch-none items-center justify-center rounded-full bg-[#FACC15] shadow-lg active:cursor-grabbing"
+          >
+            {loading ? (
+              <Mdi name="loading" size={28} className="animate-spin text-[#1E0B36]" />
+            ) : (
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-sm">
+                <GoogleIcon size={26} />
+              </span>
+            )}
+          </div>
+        </div>
+      </section>
     </main>
   )
 }
