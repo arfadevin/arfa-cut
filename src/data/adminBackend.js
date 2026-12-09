@@ -28,7 +28,7 @@ export const DEFAULT_APP_CONFIG = {
   accentColor: '#FACC15',
   requireAccessToken: true,
   maintenanceMode: false,
-  adminEmail: 'softy11mm@gmail.com',
+  adminEmail: 'arfadevowner@gmail.com',
   defaultTokenDays: 30,
 }
 

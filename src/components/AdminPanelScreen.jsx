@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { motion } from 'framer-motion'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   createAccessToken,
   DEFAULT_APP_CONFIG,
@@ -11,8 +12,37 @@ import {
   TOKEN_PREFIX,
   updateUserRecord,
 } from '../data/adminBackend'
-import { formatAuthError, signInAdminWithEmail, signOutUser } from '../data/firebase'
+import {
+  formatAuthError,
+  signInAdminWithEmail,
+  signInWithGoogle,
+  signOutUser,
+  subscribeNativeGoogleAuth,
+} from '../data/firebase'
 import { Mdi } from './Mdi'
+
+function GoogleIcon({ size = 24 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.745 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-8.97Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+      />
+    </svg>
+  )
+}
 
 const SIDEBAR_ITEMS = [
   { id: 'dashboard', icon: 'view-dashboard-outline', label: 'Dashboard' },
@@ -58,15 +88,22 @@ function formatRelative(ts) {
 }
 
 export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
-  const adminEmail = (appConfig?.adminEmail || DEFAULT_APP_CONFIG.adminEmail || 'softy11mm@gmail.com')
+  const adminEmail = (appConfig?.adminEmail || DEFAULT_APP_CONFIG.adminEmail || 'arfadevowner@gmail.com')
     .trim()
     .toLowerCase()
   const isAuthorizedAdmin = Boolean(user?.email && user.email.toLowerCase() === adminEmail)
 
+  const [loginMode, setLoginMode] = useState('google')
   const [emailInput, setEmailInput] = useState(adminEmail)
   const [passwordInput, setPasswordInput] = useState('')
   const [signingIn, setSigningIn] = useState(false)
   const [loginError, setLoginError] = useState('')
+  const [dragX, setDragX] = useState(0)
+  const [dragging, setDragging] = useState(false)
+  const trackRef = useRef(null)
+  const dragStartRef = useRef({ pointerX: 0, maxTravel: 200 })
+  const knobSize = 54
+  const trackPadding = 5
 
   const [tab, setTab] = useState('dashboard')
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -115,6 +152,77 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
   const flash = (msg) => {
     setToast(msg)
     setTimeout(() => setToast(''), 2400)
+  }
+
+  useEffect(() => {
+    return subscribeNativeGoogleAuth(({ loading: nextLoading, error: nextError }) => {
+      const isLoading = Boolean(nextLoading)
+      setSigningIn(isLoading)
+      if (!isLoading) setDragX(0)
+      if (typeof nextError === 'string' && nextError) {
+        setLoginError(nextError)
+      }
+    })
+  }, [])
+
+  const getMaxTravel = () => {
+    const width = trackRef.current?.clientWidth || 300
+    return Math.max(110, width - knobSize - trackPadding * 2)
+  }
+
+  const handleAdminGoogleLogin = async () => {
+    if (signingIn) return
+    setLoginError('')
+    setSigningIn(true)
+    if (typeof window !== 'undefined' && window.AndroidBridge) {
+      try {
+        window.AndroidBridge.googleLogin()
+      } catch (err) {
+        setLoginError(formatAuthError(err))
+        setSigningIn(false)
+        setDragX(0)
+      }
+      return
+    }
+    try {
+      const signedUser = await signInWithGoogle()
+      if (signedUser && (signedUser.email || '').toLowerCase() !== adminEmail) {
+        await signOutUser()
+        setLoginError(`Access denied. Only ${adminEmail} can access the admin panel.`)
+        setDragX(0)
+      }
+    } catch (err) {
+      setLoginError(formatAuthError(err))
+      setDragX(0)
+    } finally {
+      setSigningIn(false)
+    }
+  }
+
+  const handleSwipeDown = (event) => {
+    if (signingIn) return
+    const maxTravel = getMaxTravel()
+    dragStartRef.current = { pointerX: event.clientX - dragX, maxTravel }
+    setDragging(true)
+    event.currentTarget.setPointerCapture?.(event.pointerId)
+  }
+
+  const handleSwipeMove = (event) => {
+    if (!dragging || signingIn) return
+    const { pointerX, maxTravel } = dragStartRef.current
+    setDragX(Math.max(0, Math.min(maxTravel, event.clientX - pointerX)))
+  }
+
+  const handleSwipeEnd = () => {
+    if (!dragging) return
+    setDragging(false)
+    const maxTravel = dragStartRef.current.maxTravel || getMaxTravel()
+    if (dragX >= maxTravel * 0.72) {
+      setDragX(maxTravel)
+      handleAdminGoogleLogin()
+    } else {
+      setDragX(0)
+    }
   }
 
   const handleAdminLogin = async (e) => {
@@ -232,6 +340,8 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
   }
 
   if (!isAuthorizedAdmin) {
+    const maxTravel = getMaxTravel()
+    const progress = Math.min(1, dragX / maxTravel)
     return (
       <main className="flex h-[100dvh] w-full flex-col items-center justify-center overflow-hidden bg-[#1E0B36] px-6 text-white">
         <div className="w-full max-w-[400px] rounded-3xl border border-[#FACC15]/35 bg-[#2A124C] p-6 shadow-2xl">
@@ -244,48 +354,143 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
 
           <h1 className="mt-5 text-[24px] font-extrabold">Admin Sign In</h1>
           <p className="mt-1 text-[13px] text-white/60">
-            Sign in with your admin email and password to manage users, tokens, and settings.
+            {loginMode === 'google'
+              ? 'Swipe right with your admin Google account to open the control center.'
+              : 'Sign in with your admin email and password.'}
           </p>
 
           {user?.email && user.email.toLowerCase() !== adminEmail && (
             <div className="mt-3 rounded-xl border border-red-400/40 bg-red-500/15 px-3 py-2 text-[12px] text-red-200">
-              Currently signed in as <strong>{user.email}</strong> (not admin). Sign in with your
-              admin email below.
+              Currently signed in as <strong>{user.email}</strong> (not admin). Please sign in with{' '}
+              <strong>{adminEmail}</strong>.
             </div>
           )}
 
-          <form onSubmit={handleAdminLogin} className="mt-5 flex flex-col gap-3">
-            <input
-              type="email"
-              value={emailInput}
-              onChange={(e) => setEmailInput(e.target.value)}
-              placeholder="Admin email"
-              autoComplete="email"
-              className="h-12 w-full rounded-2xl border border-[#FACC15]/35 bg-[#1E0B36] px-4 text-[14px] font-semibold text-white placeholder-white/35 outline-none focus:border-[#FACC15]"
-            />
-            <input
-              type="password"
-              value={passwordInput}
-              onChange={(e) => setPasswordInput(e.target.value)}
-              placeholder="Password"
-              autoComplete="current-password"
-              className="h-12 w-full rounded-2xl border border-[#FACC15]/35 bg-[#1E0B36] px-4 text-[14px] font-semibold text-white placeholder-white/35 outline-none focus:border-[#FACC15]"
-            />
+          {loginError && (
+            <div className="mt-4 rounded-xl border border-[#FACC15]/40 bg-[#1E0B36] px-3 py-2 text-[12.5px] font-semibold text-[#FACC15]">
+              {loginError}
+            </div>
+          )}
 
-            {loginError && (
-              <div className="rounded-xl border border-[#FACC15]/40 bg-[#1E0B36] px-3 py-2 text-[12.5px] font-semibold text-[#FACC15]">
-                {loginError}
+          {loginMode === 'google' ? (
+            <div className="mt-5 flex flex-col gap-3">
+              <div
+                ref={trackRef}
+                className="relative flex h-[64px] w-full items-center overflow-hidden rounded-full border border-[#FACC15]/45 bg-[#1E0B36] p-[5px] shadow-xl select-none"
+              >
+                <div
+                  className="pointer-events-none absolute inset-y-0 left-0 rounded-full bg-[#FACC15]/20"
+                  style={{
+                    width: `${dragX + knobSize + trackPadding}px`,
+                    transition: dragging ? 'none' : 'width 240ms ease',
+                  }}
+                />
+
+                <div
+                  className="pointer-events-none absolute inset-0 flex items-center justify-center gap-1.5 pl-14 pr-4"
+                  style={{ opacity: Math.max(0.15, 1 - progress * 1.3) }}
+                >
+                  <span className="text-[14px] font-extrabold tracking-wide text-white/90">
+                    {signingIn ? 'Signing in...' : 'Swipe to Login'}
+                  </span>
+                  {!signingIn && (
+                    <div className="flex items-center">
+                      {[0, 1, 2].map((idx) => (
+                        <motion.span
+                          key={idx}
+                          animate={{ x: [0, 7, 0], opacity: [0.25, 1, 0.25] }}
+                          transition={{
+                            duration: 1.25,
+                            repeat: Infinity,
+                            ease: 'easeInOut',
+                            delay: idx * 0.18,
+                          }}
+                          className="-ml-1 flex items-center text-[#FACC15]"
+                        >
+                          <Mdi name="chevron-right" size={18} />
+                        </motion.span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Swipe right with Google to Sign In"
+                  onPointerDown={handleSwipeDown}
+                  onPointerMove={handleSwipeMove}
+                  onPointerUp={handleSwipeEnd}
+                  onPointerCancel={handleSwipeEnd}
+                  style={{
+                    width: `${knobSize}px`,
+                    height: `${knobSize}px`,
+                    transform: `translateX(${dragX}px)`,
+                    transition: dragging ? 'none' : 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
+                  }}
+                  className="relative z-10 flex shrink-0 cursor-grab touch-none items-center justify-center rounded-full bg-[#FACC15] shadow-lg active:cursor-grabbing"
+                >
+                  {signingIn ? (
+                    <Mdi name="loading" size={26} className="animate-spin text-[#1E0B36]" />
+                  ) : (
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-sm">
+                      <GoogleIcon size={24} />
+                    </span>
+                  )}
+                </div>
               </div>
-            )}
 
-            <button
-              type="submit"
-              disabled={signingIn}
-              className="mt-1 h-12 w-full cursor-pointer rounded-full bg-[#FACC15] text-[14.5px] font-extrabold text-[#1E0B36] transition-transform active:scale-[0.98] disabled:opacity-60"
-            >
-              {signingIn ? 'Signing in...' : 'Sign In to Admin'}
-            </button>
-          </form>
+              <button
+                type="button"
+                onClick={() => {
+                  setLoginError('')
+                  setLoginMode('email')
+                }}
+                className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#FACC15]/35 bg-[#35185E] text-[13.5px] font-bold text-[#FACC15] hover:bg-[#432075]"
+              >
+                <Mdi name="email-outline" size={18} />
+                Sign in with Email
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleAdminLogin} className="mt-5 flex flex-col gap-3">
+              <input
+                type="email"
+                value={emailInput}
+                onChange={(e) => setEmailInput(e.target.value)}
+                placeholder="Admin email"
+                autoComplete="email"
+                className="h-12 w-full rounded-2xl border border-[#FACC15]/35 bg-[#1E0B36] px-4 text-[14px] font-semibold text-white placeholder-white/35 outline-none focus:border-[#FACC15]"
+              />
+              <input
+                type="password"
+                value={passwordInput}
+                onChange={(e) => setPasswordInput(e.target.value)}
+                placeholder="Password"
+                autoComplete="current-password"
+                className="h-12 w-full rounded-2xl border border-[#FACC15]/35 bg-[#1E0B36] px-4 text-[14px] font-semibold text-white placeholder-white/35 outline-none focus:border-[#FACC15]"
+              />
+
+              <button
+                type="submit"
+                disabled={signingIn}
+                className="mt-1 h-12 w-full cursor-pointer rounded-full bg-[#FACC15] text-[14.5px] font-extrabold text-[#1E0B36] transition-transform active:scale-[0.98] disabled:opacity-60"
+              >
+                {signingIn ? 'Signing in...' : 'Sign In to Admin'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setLoginError('')
+                  setLoginMode('google')
+                }}
+                className="flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[#FACC15]/25 bg-[#1E0B36] text-[12.5px] font-bold text-[#FACC15]"
+              >
+                Back to Google Swipe Login
+              </button>
+            </form>
+          )}
 
           <button
             type="button"

@@ -70,9 +70,9 @@ service cloud.firestore {
 
     // Check if the authenticated user is an admin.
     // To change or add admin emails, update the email check below, e.g.:
-    //   request.auth.token.email in ['softy11mm@gmail.com', 'other-admin@example.com']
+    //   request.auth.token.email in ['arfadevowner@gmail.com', 'other-admin@example.com']
     function isAdmin() {
-      return request.auth != null && request.auth.token.email == 'softy11mm@gmail.com';
+      return request.auth != null && request.auth.token.email == 'arfadevowner@gmail.com';
     }
 
     // Check if the authenticated user owns the document by path UID
