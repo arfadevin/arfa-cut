@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AdminPanelScreen } from './components/AdminPanelScreen'
+import { ArfaBevelFilters } from './components/ArfaBevelFilters'
 import { BottomNav } from './components/BottomNav'
 import { EditorScreen } from './components/EditorScreen'
 import { HomeScreen } from './components/HomeScreen'
@@ -480,6 +481,7 @@ export default function App() {
 
   return (
     <>
+      <ArfaBevelFilters />
       {showBottomCards && (
         <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-[#1E0B36] text-white">
           {screen === 'home' && (

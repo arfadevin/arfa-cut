@@ -252,6 +252,7 @@ export function buildMasterPrompt({
 - Resolution: 1080p
 - Frame rate: ${fps} fps (the finest useful timing step is ${step.toFixed(3)}s)
 - Theme color: ${color.label} (${color.hex}) — use ${color.id === 'custom' ? `custom accent ${color.hex}` : `theme=${color.id} (${color.hex})`} directly; do not ask the user to choose a colour.
+- Typography: Use ONLY two fonts across the entire video — "Anton" (uppercase, Yellow 3D Bevel #FFEE00 glow) for display headlines/hooks, and "Montserrat" (900 italic, Purple 3D Bevel #7C3AED glow) for subheadings/callouts.
 
 ## TIMING
 ${timing}

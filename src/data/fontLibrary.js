@@ -1,27 +1,32 @@
 export const FONT_LIBRARY = [
-  { id: 'Sora', name: 'Sora', family: '"Sora", sans-serif', category: 'Sans' },
-  { id: 'Space Grotesk', name: 'Space Grotesk', family: '"Space Grotesk", sans-serif', category: 'Sans' },
-  { id: 'Anton', name: 'Anton', family: '"Anton", sans-serif', category: 'Display' },
-  { id: 'Bebas Neue', name: 'Bebas Neue', family: '"Bebas Neue", sans-serif', category: 'Display' },
-  { id: 'Archivo Black', name: 'Archivo Black', family: '"Archivo Black", sans-serif', category: 'Display' },
-  { id: 'Syne', name: 'Syne', family: '"Syne", sans-serif', category: 'Display' },
-  { id: 'Oswald', name: 'Oswald', family: '"Oswald", sans-serif', category: 'Display' },
-  { id: 'Montserrat', name: 'Montserrat', family: '"Montserrat", sans-serif', category: 'Sans' },
-  { id: 'Poppins', name: 'Poppins', family: '"Poppins", sans-serif', category: 'Sans' },
-  { id: 'Rubik', name: 'Rubik', family: '"Rubik", sans-serif', category: 'Sans' },
-  { id: 'Playfair Display', name: 'Playfair', family: '"Playfair Display", serif', category: 'Editorial' },
-  { id: 'JetBrains Mono', name: 'JetBrains Mono', family: '"JetBrains Mono", monospace', category: 'Mono' },
-  { id: 'System', name: 'System', family: 'system-ui, sans-serif', category: 'Sans' },
+  {
+    id: 'Anton',
+    name: 'Anton',
+    family: "'Anton', sans-serif",
+    category: 'Yellow 3D',
+    defaultWeight: 400,
+    fontStyle: 'normal',
+    defaultStyle: 'bevel-yellow',
+  },
+  {
+    id: 'Montserrat',
+    name: 'Montserrat Italic',
+    family: "'Montserrat', sans-serif",
+    category: 'Purple 3D',
+    defaultWeight: 900,
+    fontStyle: 'italic',
+    defaultStyle: 'bevel-purple',
+  },
 ]
 
-export const FONT_CATEGORIES = ['All', 'Display', 'Sans', 'Editorial', 'Mono']
+export const FONT_CATEGORIES = ['All']
 
 export const TEXT_STYLE_PRESETS = [
+  { id: 'bevel-yellow', label: 'Yellow 3D' },
+  { id: 'bevel-purple', label: 'Purple 3D' },
   { id: 'clean', label: 'Clean' },
   { id: 'neon', label: 'Neon Glow' },
   { id: 'highlight', label: 'Highlight' },
-  { id: 'boxed', label: 'Boxed' },
-  { id: 'outline', label: 'Outline' },
 ]
 
 export const TEXT_ANIMATIONS = [
@@ -36,20 +41,55 @@ export const TEXT_ANIMATIONS = [
   { id: 'zoomIn', label: 'Zoom In' },
 ]
 
+export function getFontMeta(fontName) {
+  return FONT_LIBRARY.find((f) => f.id === fontName || f.name === fontName) || FONT_LIBRARY[0]
+}
+
 export function resolveFontFamily(fontName) {
-  const match = FONT_LIBRARY.find((f) => f.id === fontName || f.name === fontName)
-  return match ? match.family : '"Sora", sans-serif'
+  return getFontMeta(fontName).family
 }
 
 export function getTextBoxStyle(track, localT = 0) {
+  const meta = getFontMeta(track.font)
   const color = track.textColor || '#FFFFFF'
-  const styleId = track.textStyle || 'clean'
+  const styleId = track.textStyle || meta.defaultStyle || 'bevel-yellow'
+  const fontSize = track.size || 28
+
   const base = {
-    fontFamily: resolveFontFamily(track.font),
-    fontWeight: track.weight || 800,
+    fontFamily: meta.family,
+    fontWeight: track.weight || meta.defaultWeight,
+    fontStyle: meta.fontStyle || 'normal',
+    fontSize: `${fontSize}px`,
+    letterSpacing: meta.id === 'Anton' ? '2px' : '0px',
+    textTransform: meta.id === 'Anton' ? 'uppercase' : 'none',
     color,
-    fontSize: `${track.size || 24}px`,
     textShadow: '0 2px 12px rgba(0,0,0,0.6)',
+  }
+
+  if (styleId === 'bevel-yellow') {
+    const strokePx = Math.max(1, Math.round(fontSize * 0.032 * 10) / 10)
+    return {
+      ...base,
+      WebkitTextStroke: `${strokePx}px #ffee00`,
+      background: 'linear-gradient(180deg, #fff94d 0%, #ffee00 50%, #e6d500 100%)',
+      WebkitBackgroundClip: 'text',
+      backgroundClip: 'text',
+      WebkitTextFillColor: 'transparent',
+      textShadow: 'none',
+      filter: 'url(#arfa-bevel-yellow) drop-shadow(0 0 8px rgba(255, 238, 0, 0.45))',
+    }
+  }
+
+  if (styleId === 'bevel-purple') {
+    return {
+      ...base,
+      background: 'linear-gradient(180deg, #a78bfa 0%, #7c3aed 50%, #5b21b6 100%)',
+      WebkitBackgroundClip: 'text',
+      backgroundClip: 'text',
+      WebkitTextFillColor: 'transparent',
+      textShadow: 'none',
+      filter: 'url(#arfa-bevel-purple) drop-shadow(0 6px 14px rgba(124, 58, 237, 0.5))',
+    }
   }
 
   if (styleId === 'neon') {
@@ -59,6 +99,7 @@ export function getTextBoxStyle(track, localT = 0) {
       textShadow: `0 0 ${Math.round(10 * pulse)}px ${color}, 0 0 ${Math.round(24 * pulse)}px ${color}`,
     }
   }
+
   if (styleId === 'highlight') {
     return {
       ...base,
@@ -69,23 +110,6 @@ export function getTextBoxStyle(track, localT = 0) {
       textShadow: 'none',
     }
   }
-  if (styleId === 'boxed') {
-    return {
-      ...base,
-      backgroundColor: 'rgba(30, 11, 54, 0.88)',
-      border: `2px solid ${color}`,
-      borderRadius: '12px',
-      padding: '6px 14px',
-      boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
-    }
-  }
-  if (styleId === 'outline') {
-    return {
-      ...base,
-      color: 'transparent',
-      WebkitTextStroke: `1.5px ${color}`,
-      textShadow: 'none',
-    }
-  }
+
   return base
 }

@@ -1,4 +1,4 @@
-import { resolveFontFamily } from './fontLibrary'
+import { getFontMeta } from './fontLibrary'
 
 const EXPORT_THEMES = {
   pink: { acc: '#FF2E88', acc2: '#FF7AB6', bg: '#0B0610', bg2: '#250B1E', ink: '#FFFFFF' },
@@ -171,30 +171,54 @@ function renderFrame(ctx, width, height, recipe, t, imageMap, assetImages = {}) 
         ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh)
       }
     } else if (type === 'text') {
-      const fontName = resolveFontFamily(layer.font)
-      const weight = Number(layer.weight || attrs.weight || 800)
-      const rawSize = Number(layer.size || attrs.size || 24)
+      const fontMeta = getFontMeta(layer.font)
+      const weight = Number(layer.weight || attrs.weight || fontMeta.defaultWeight || 400)
+      const fontStylePrefix = fontMeta.fontStyle === 'italic' ? 'italic ' : ''
+      const rawSize = Number(layer.size || attrs.size || 28)
       const fontSize = Math.round(rawSize * baseScale * (isRecipeFormat ? 0.65 : 2.1))
       const color = resolveColor(layer.textColor || attrs.color, palette, '#FFFFFF')
-      const textStyle = layer.textStyle || 'clean'
+      const textStyle = layer.textStyle || fontMeta.defaultStyle || 'bevel-yellow'
       const localT = Math.max(0, t - (layer.start || 0))
+      const rawText = fontMeta.id === 'Anton' ? label.toUpperCase() : label
       const displayLabel =
         layer.anim === 'typewriter'
-          ? label.slice(
+          ? rawText.slice(
               0,
               Math.max(
                 1,
-                Math.ceil(label.length * Math.min(1, localT / Math.max(0.4, label.length * 0.055))),
+                Math.ceil(rawText.length * Math.min(1, localT / Math.max(0.4, rawText.length * 0.055))),
               ),
             )
-          : label
+          : rawText
       const clipped = displayLabel.slice(0, 60)
 
-      ctx.font = `${weight} ${fontSize}px ${fontName}`
+      ctx.font = `${fontStylePrefix}${weight} ${fontSize}px ${fontMeta.family}`
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
 
-      if (textStyle === 'highlight') {
+      if (textStyle === 'bevel-yellow') {
+        const grad = ctx.createLinearGradient(0, -fontSize / 2, 0, fontSize / 2)
+        grad.addColorStop(0, '#fff94d')
+        grad.addColorStop(0.5, '#ffee00')
+        grad.addColorStop(1, '#e6d500')
+        ctx.shadowColor = 'rgba(255, 238, 0, 0.45)'
+        ctx.shadowBlur = 12 * baseScale
+        ctx.strokeStyle = '#ffee00'
+        ctx.lineWidth = Math.max(1.5, fontSize * 0.04)
+        ctx.strokeText(clipped, 0, 0)
+        ctx.fillStyle = grad
+        ctx.fillText(clipped, 0, 0)
+      } else if (textStyle === 'bevel-purple') {
+        const grad = ctx.createLinearGradient(0, -fontSize / 2, 0, fontSize / 2)
+        grad.addColorStop(0, '#a78bfa')
+        grad.addColorStop(0.5, '#7c3aed')
+        grad.addColorStop(1, '#5b21b6')
+        ctx.shadowColor = 'rgba(124, 58, 237, 0.5)'
+        ctx.shadowBlur = 16 * baseScale
+        ctx.shadowOffsetY = 6 * baseScale
+        ctx.fillStyle = grad
+        ctx.fillText(clipped, 0, 0)
+      } else if (textStyle === 'highlight') {
         const metrics = ctx.measureText(clipped)
         const padX = 16 * baseScale
         const boxW = metrics.width + padX * 2
@@ -204,23 +228,6 @@ function renderFrame(ctx, width, height, recipe, t, imageMap, assetImages = {}) 
         ctx.fill()
         ctx.fillStyle = '#1E0B36'
         ctx.fillText(clipped, 0, 0)
-      } else if (textStyle === 'boxed') {
-        const metrics = ctx.measureText(clipped)
-        const padX = 18 * baseScale
-        const boxW = metrics.width + padX * 2
-        const boxH = fontSize * 1.4
-        ctx.fillStyle = 'rgba(30, 11, 54, 0.88)'
-        ctx.strokeStyle = color
-        ctx.lineWidth = 3 * baseScale
-        drawRoundedRect(ctx, -boxW / 2, -boxH / 2, boxW, boxH, 14 * baseScale)
-        ctx.fill()
-        ctx.stroke()
-        ctx.fillStyle = color
-        ctx.fillText(clipped, 0, 0)
-      } else if (textStyle === 'outline') {
-        ctx.strokeStyle = color
-        ctx.lineWidth = 2.5 * baseScale
-        ctx.strokeText(clipped, 0, 0)
       } else {
         ctx.fillStyle = color
         ctx.shadowColor = textStyle === 'neon' ? color : 'rgba(0, 0, 0, 0.65)'

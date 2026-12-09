@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  FONT_CATEGORIES,
   FONT_LIBRARY,
   getTextBoxStyle,
   TEXT_ANIMATIONS,
@@ -159,7 +158,6 @@ export function EditorScreen({
   const assetInputRef = useRef(null)
   const pendingAssetRef = useRef(null)
   const galleryInputRef = useRef(null)
-  const [fontCategory, setFontCategory] = useState('All')
   const galleryPendingKindRef = useRef('image')
   const jsonInputRef = useRef(null)
   const toastTimer = useRef(null)
@@ -1722,48 +1720,37 @@ export function EditorScreen({
 
             <div>
               <div className="flex items-center justify-between">
-                <div className="text-[12.5px] font-bold text-white/70">Font Library</div>
-                <span className="text-[11px] font-bold text-[#FACC15]">
-                  {FONT_LIBRARY.length} Fonts
-                </span>
+                <div className="text-[12.5px] font-bold text-white/70">Font</div>
+                <span className="text-[11px] font-bold text-[#FACC15]">2 Fonts</span>
               </div>
-              <div className="mt-1.5 flex gap-1.5 overflow-x-auto pb-1">
-                {FONT_CATEGORIES.map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setFontCategory(cat)}
-                    className={`shrink-0 cursor-pointer rounded-full px-3 py-1 text-[11px] font-bold ${
-                      fontCategory === cat
-                        ? 'bg-[#FACC15] text-[#1E0B36]'
-                        : 'border border-[#FACC15]/25 bg-[#1E0B36] text-white/70'
-                    }`}
-                  >
-                    {cat}
-                  </button>
-                ))}
-              </div>
-              <div className="mt-2 grid max-h-[156px] grid-cols-2 gap-2 overflow-y-auto pr-0.5">
-                {FONT_LIBRARY.filter(
-                  (f) => fontCategory === 'All' || f.category === fontCategory,
-                ).map((font) => {
-                  const active = (selectedTrack.font || 'Sora') === font.id
+              <div className="mt-2 grid grid-cols-2 gap-2.5">
+                {FONT_LIBRARY.map((font) => {
+                  const active = (selectedTrack.font || 'Anton') === font.id
                   return (
                     <button
                       key={font.id}
                       type="button"
-                      onClick={() => updateSelectedTrack({ font: font.id })}
-                      style={{ fontFamily: font.family }}
-                      className={`flex h-11 cursor-pointer items-center justify-between rounded-xl border px-3 text-left text-[13px] font-bold ${
+                      onClick={() =>
+                        updateSelectedTrack({
+                          font: font.id,
+                          weight: font.defaultWeight,
+                          textStyle: font.defaultStyle,
+                        })
+                      }
+                      style={{
+                        fontFamily: font.family,
+                        fontStyle: font.fontStyle,
+                      }}
+                      className={`flex h-12 cursor-pointer items-center justify-between rounded-xl border px-3 text-left text-[14px] font-bold ${
                         active
                           ? 'border-[#FACC15] bg-[#FACC15] text-[#1E0B36]'
-                          : 'border-[#FACC15]/25 bg-[#1E0B36] text-white/85'
+                          : 'border-[#FACC15]/25 bg-[#1E0B36] text-white/90'
                       }`}
                     >
                       <span className="truncate">{font.name}</span>
                       <span
-                        className={`ml-1.5 shrink-0 text-[9.5px] uppercase ${
-                          active ? 'text-[#1E0B36]/70' : 'text-white/40'
+                        className={`ml-1.5 shrink-0 font-sans text-[9.5px] uppercase ${
+                          active ? 'text-[#1E0B36]/75' : 'text-[#FACC15]'
                         }`}
                       >
                         {font.category}
@@ -1778,7 +1765,7 @@ export function EditorScreen({
               <div className="text-[12.5px] font-bold text-white/70">Text Style Preset</div>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {TEXT_STYLE_PRESETS.map((preset) => {
-                  const active = (selectedTrack.textStyle || 'clean') === preset.id
+                  const active = (selectedTrack.textStyle || 'bevel-yellow') === preset.id
                   return (
                     <button
                       key={preset.id}

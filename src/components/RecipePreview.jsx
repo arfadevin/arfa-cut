@@ -865,26 +865,48 @@ function TextLayer({ layer, preset, palette, style }) {
         WebkitTextFillColor: 'transparent',
       }
     : {}
+  const isYellowDisplay = font === 'display'
+  const computedSize = Math.max(8, size * style.scale)
+  const strokePx = Math.max(0.6, Math.round(computedSize * 0.032 * 10) / 10)
+  const bevelStyle = isYellowDisplay
+    ? {
+        fontFamily: "'Anton', sans-serif",
+        fontWeight: 400,
+        fontStyle: 'normal',
+        textTransform: 'uppercase',
+        letterSpacing: `${Math.max(0.5, 2 * style.scale)}px`,
+        WebkitTextStroke: `${strokePx}px #ffee00`,
+        background: 'linear-gradient(180deg, #fff94d 0%, #ffee00 50%, #e6d500 100%)',
+        WebkitBackgroundClip: 'text',
+        backgroundClip: 'text',
+        WebkitTextFillColor: 'transparent',
+        filter: `url(#arfa-bevel-yellow) drop-shadow(0 0 ${8 * style.scale}px rgba(255, 238, 0, 0.45))`,
+      }
+    : {
+        fontFamily: "'Montserrat', sans-serif",
+        fontWeight: 900,
+        fontStyle: 'italic',
+        letterSpacing: '-0.015em',
+        background: 'linear-gradient(180deg, #a78bfa 0%, #7c3aed 50%, #5b21b6 100%)',
+        WebkitBackgroundClip: 'text',
+        backgroundClip: 'text',
+        WebkitTextFillColor: 'transparent',
+        filter: `url(#arfa-bevel-purple) drop-shadow(0 ${6 * style.scale}px ${14 * style.scale}px rgba(124, 58, 237, 0.5))`,
+      }
+
   return (
     <div
       style={{
         width: style.width,
         color,
-        fontFamily: font === 'display'
-          ? '"Sora", "Space Grotesk", system-ui, sans-serif'
-          : '"Space Grotesk", "Sora", system-ui, sans-serif',
-        fontWeight: weight,
-        fontSize: Math.max(8, size * style.scale),
-        letterSpacing: font === 'display' ? '-0.03em' : '-0.015em',
+        fontSize: computedSize,
         lineHeight: 1.06,
         textAlign: align,
-        textShadow: glow
-          ? `0 0 ${20 * style.scale}px ${palette.acc}BB, 0 ${4 * style.scale}px ${14 * style.scale}px rgba(0,0,0,0.6)`
-          : `0 ${2 * style.scale}px ${10 * style.scale}px rgba(0,0,0,0.45)`,
         whiteSpace: 'pre-wrap',
         overflow: 'hidden',
         opacity: attrs.opacity !== undefined ? Number(attrs.opacity) : 1,
-        ...gradStyle,
+        ...bevelStyle,
+        ...(gradStyle || {}),
       }}
     >
       {layer.content}
