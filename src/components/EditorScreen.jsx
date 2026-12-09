@@ -1,4 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  FONT_CATEGORIES,
+  FONT_LIBRARY,
+  getTextBoxStyle,
+  TEXT_ANIMATIONS,
+  TEXT_STYLE_PRESETS,
+} from '../data/fontLibrary'
 import { MOCK_ASSETS, SHORTCUTS } from '../data/mockData'
 import { isRecipeText, parseRecipeText } from '../data/recipeParser'
 import { exportRecipeVideo } from '../data/videoExporter'
@@ -152,6 +159,7 @@ export function EditorScreen({
   const assetInputRef = useRef(null)
   const pendingAssetRef = useRef(null)
   const galleryInputRef = useRef(null)
+  const [fontCategory, setFontCategory] = useState('All')
   const galleryPendingKindRef = useRef('image')
   const jsonInputRef = useRef(null)
   const toastTimer = useRef(null)
@@ -774,7 +782,31 @@ export function EditorScreen({
                       } else if (track.anim === 'zoomIn') {
                         animTransform = `scale(${1.35 - 0.35 * animProgress})`
                         animOpacity = animProgress
+                      } else if (track.anim === 'bounceDrop') {
+                        const bounce =
+                          animProgress < 1
+                            ? Math.sin(animProgress * Math.PI * 1.35) * (1 - animProgress) * 18
+                            : 0
+                        animTransform = `translateY(${-(1 - animProgress) * 42 - bounce}px)`
+                        animOpacity = Math.min(1, animProgress * 1.4)
+                      } else if (track.anim === 'glowPulse') {
+                        const pulse = 1 + 0.04 * Math.sin(localT * 5)
+                        animTransform = `scale(${pulse})`
                       }
+
+                      const visibleText =
+                        track.kind === 'text' && track.anim === 'typewriter'
+                          ? track.label.slice(
+                              0,
+                              Math.max(
+                                1,
+                                Math.ceil(
+                                  track.label.length *
+                                    Math.min(1, localT / Math.max(0.4, track.label.length * 0.055)),
+                                ),
+                              ),
+                            )
+                          : track.label
 
                       return (
                         <div
@@ -801,21 +833,10 @@ export function EditorScreen({
                             />
                           ) : track.kind === 'text' ? (
                             <div
-                              style={{
-                                fontFamily:
-                                  track.font === 'Space Grotesk'
-                                    ? '"Space Grotesk", sans-serif'
-                                    : track.font === 'System'
-                                      ? 'system-ui, sans-serif'
-                                      : '"Sora", sans-serif',
-                                fontWeight: track.weight || 800,
-                                color: track.textColor || '#FFFFFF',
-                                fontSize: `${track.size || 24}px`,
-                                textShadow: '0 2px 12px rgba(0,0,0,0.6)',
-                              }}
+                              style={getTextBoxStyle(track, localT)}
                               className="whitespace-nowrap px-2 py-1 text-center leading-tight"
                             >
-                              {track.label}
+                              {visibleText}
                             </div>
                           ) : (
                             <div className="rounded-lg bg-[#FACC15] px-3 py-1.5 text-[12.5px] font-extrabold text-[#1E0B36] shadow-md">
@@ -1700,22 +1721,76 @@ export function EditorScreen({
             </div>
 
             <div>
-              <div className="text-[12.5px] font-bold text-white/70">Font</div>
-              <div className="mt-1.5 grid grid-cols-3 gap-2">
-                {['Sora', 'Space Grotesk', 'System'].map((font) => {
-                  const active = (selectedTrack.font || 'Sora') === font
+              <div className="flex items-center justify-between">
+                <div className="text-[12.5px] font-bold text-white/70">Font Library</div>
+                <span className="text-[11px] font-bold text-[#FACC15]">
+                  {FONT_LIBRARY.length} Fonts
+                </span>
+              </div>
+              <div className="mt-1.5 flex gap-1.5 overflow-x-auto pb-1">
+                {FONT_CATEGORIES.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setFontCategory(cat)}
+                    className={`shrink-0 cursor-pointer rounded-full px-3 py-1 text-[11px] font-bold ${
+                      fontCategory === cat
+                        ? 'bg-[#FACC15] text-[#1E0B36]'
+                        : 'border border-[#FACC15]/25 bg-[#1E0B36] text-white/70'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+              <div className="mt-2 grid max-h-[156px] grid-cols-2 gap-2 overflow-y-auto pr-0.5">
+                {FONT_LIBRARY.filter(
+                  (f) => fontCategory === 'All' || f.category === fontCategory,
+                ).map((font) => {
+                  const active = (selectedTrack.font || 'Sora') === font.id
                   return (
                     <button
-                      key={font}
+                      key={font.id}
                       type="button"
-                      onClick={() => updateSelectedTrack({ font })}
-                      className={`h-9 cursor-pointer rounded-xl border text-[12px] font-bold ${
+                      onClick={() => updateSelectedTrack({ font: font.id })}
+                      style={{ fontFamily: font.family }}
+                      className={`flex h-11 cursor-pointer items-center justify-between rounded-xl border px-3 text-left text-[13px] font-bold ${
+                        active
+                          ? 'border-[#FACC15] bg-[#FACC15] text-[#1E0B36]'
+                          : 'border-[#FACC15]/25 bg-[#1E0B36] text-white/85'
+                      }`}
+                    >
+                      <span className="truncate">{font.name}</span>
+                      <span
+                        className={`ml-1.5 shrink-0 text-[9.5px] uppercase ${
+                          active ? 'text-[#1E0B36]/70' : 'text-white/40'
+                        }`}
+                      >
+                        {font.category}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            <div>
+              <div className="text-[12.5px] font-bold text-white/70">Text Style Preset</div>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {TEXT_STYLE_PRESETS.map((preset) => {
+                  const active = (selectedTrack.textStyle || 'clean') === preset.id
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => updateSelectedTrack({ textStyle: preset.id })}
+                      className={`h-8 cursor-pointer rounded-full border px-3 text-[11.5px] font-bold ${
                         active
                           ? 'border-[#FACC15] bg-[#FACC15] text-[#1E0B36]'
                           : 'border-[#FACC15]/25 bg-[#1E0B36] text-white/80'
                       }`}
                     >
-                      {font}
+                      {preset.label}
                     </button>
                   )
                 })}
@@ -1773,14 +1848,7 @@ export function EditorScreen({
             <div>
               <div className="text-[12.5px] font-bold text-white/70">Animation</div>
               <div className="mt-1.5 grid grid-cols-3 gap-2">
-                {[
-                  { id: 'none', label: 'None' },
-                  { id: 'fadeUp', label: 'Fade Up' },
-                  { id: 'popIn', label: 'Pop In' },
-                  { id: 'slideL', label: 'Slide Left' },
-                  { id: 'slideR', label: 'Slide Right' },
-                  { id: 'zoomIn', label: 'Zoom In' },
-                ].map((anim) => {
+                {TEXT_ANIMATIONS.map((anim) => {
                   const active = (selectedTrack.anim || 'fadeUp') === anim.id
                   return (
                     <button

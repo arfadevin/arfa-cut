@@ -1,3 +1,5 @@
+import { resolveFontFamily } from './fontLibrary'
+
 const EXPORT_THEMES = {
   pink: { acc: '#FF2E88', acc2: '#FF7AB6', bg: '#0B0610', bg2: '#250B1E', ink: '#FFFFFF' },
   cyan: { acc: '#22D3EE', acc2: '#67E8F9', bg: '#04090F', bg2: '#06222B', ink: '#FFFFFF' },
@@ -169,24 +171,62 @@ function renderFrame(ctx, width, height, recipe, t, imageMap, assetImages = {}) 
         ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh)
       }
     } else if (type === 'text') {
-      const fontName =
-        layer.font === 'Space Grotesk'
-          ? '"Space Grotesk", sans-serif'
-          : layer.font === 'System'
-            ? 'system-ui, sans-serif'
-            : '"Sora", sans-serif'
+      const fontName = resolveFontFamily(layer.font)
       const weight = Number(layer.weight || attrs.weight || 800)
       const rawSize = Number(layer.size || attrs.size || 24)
       const fontSize = Math.round(rawSize * baseScale * (isRecipeFormat ? 0.65 : 2.1))
       const color = resolveColor(layer.textColor || attrs.color, palette, '#FFFFFF')
+      const textStyle = layer.textStyle || 'clean'
+      const localT = Math.max(0, t - (layer.start || 0))
+      const displayLabel =
+        layer.anim === 'typewriter'
+          ? label.slice(
+              0,
+              Math.max(
+                1,
+                Math.ceil(label.length * Math.min(1, localT / Math.max(0.4, label.length * 0.055))),
+              ),
+            )
+          : label
+      const clipped = displayLabel.slice(0, 60)
 
       ctx.font = `${weight} ${fontSize}px ${fontName}`
-      ctx.fillStyle = color
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.65)'
-      ctx.shadowBlur = 16 * baseScale
-      ctx.fillText(label.slice(0, 60), 0, 0)
+
+      if (textStyle === 'highlight') {
+        const metrics = ctx.measureText(clipped)
+        const padX = 16 * baseScale
+        const boxW = metrics.width + padX * 2
+        const boxH = fontSize * 1.35
+        ctx.fillStyle = '#FACC15'
+        drawRoundedRect(ctx, -boxW / 2, -boxH / 2, boxW, boxH, 10 * baseScale)
+        ctx.fill()
+        ctx.fillStyle = '#1E0B36'
+        ctx.fillText(clipped, 0, 0)
+      } else if (textStyle === 'boxed') {
+        const metrics = ctx.measureText(clipped)
+        const padX = 18 * baseScale
+        const boxW = metrics.width + padX * 2
+        const boxH = fontSize * 1.4
+        ctx.fillStyle = 'rgba(30, 11, 54, 0.88)'
+        ctx.strokeStyle = color
+        ctx.lineWidth = 3 * baseScale
+        drawRoundedRect(ctx, -boxW / 2, -boxH / 2, boxW, boxH, 14 * baseScale)
+        ctx.fill()
+        ctx.stroke()
+        ctx.fillStyle = color
+        ctx.fillText(clipped, 0, 0)
+      } else if (textStyle === 'outline') {
+        ctx.strokeStyle = color
+        ctx.lineWidth = 2.5 * baseScale
+        ctx.strokeText(clipped, 0, 0)
+      } else {
+        ctx.fillStyle = color
+        ctx.shadowColor = textStyle === 'neon' ? color : 'rgba(0, 0, 0, 0.65)'
+        ctx.shadowBlur = (textStyle === 'neon' ? 24 : 16) * baseScale
+        ctx.fillText(clipped, 0, 0)
+      }
     } else if (type === 'shape' || type === 'card' || type === 'item') {
       const boxW = attrs.w ? Number(attrs.w) * width : width * 0.42
       const boxH = attrs.h ? Number(attrs.h) * height : height * 0.18
