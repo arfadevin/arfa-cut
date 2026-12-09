@@ -867,14 +867,15 @@ function TextLayer({ layer, preset, palette, style }) {
     : {}
   const isYellowDisplay = font === 'display'
   const computedSize = Math.max(8, size * style.scale)
-  const strokePx = Math.max(0.6, Math.round(computedSize * 0.032 * 10) / 10)
+  const strokePx = Math.max(0.4, Math.round(computedSize * 0.018 * 10) / 10)
   const bevelStyle = isYellowDisplay
     ? {
         fontFamily: "'Anton', sans-serif",
         fontWeight: 400,
         fontStyle: 'normal',
         textTransform: 'uppercase',
-        letterSpacing: `${Math.max(0.5, 2 * style.scale)}px`,
+        letterSpacing: '0.09em',
+        wordSpacing: '0.12em',
         WebkitTextStroke: `${strokePx}px #ffee00`,
         background: 'linear-gradient(180deg, #fff94d 0%, #ffee00 50%, #e6d500 100%)',
         WebkitBackgroundClip: 'text',
@@ -886,7 +887,8 @@ function TextLayer({ layer, preset, palette, style }) {
         fontFamily: "'Montserrat', sans-serif",
         fontWeight: 900,
         fontStyle: 'italic',
-        letterSpacing: '-0.015em',
+        letterSpacing: '0.03em',
+        wordSpacing: '0.08em',
         background: 'linear-gradient(180deg, #a78bfa 0%, #7c3aed 50%, #5b21b6 100%)',
         WebkitBackgroundClip: 'text',
         backgroundClip: 'text',
@@ -900,7 +902,7 @@ function TextLayer({ layer, preset, palette, style }) {
         width: style.width,
         color,
         fontSize: computedSize,
-        lineHeight: 1.06,
+        lineHeight: 1.18,
         textAlign: align,
         whiteSpace: 'pre-wrap',
         overflow: 'hidden',

@@ -60,14 +60,16 @@ export function getTextBoxStyle(track, localT = 0) {
     fontWeight: track.weight || meta.defaultWeight,
     fontStyle: meta.fontStyle || 'normal',
     fontSize: `${fontSize}px`,
-    letterSpacing: meta.id === 'Anton' ? '2px' : '0px',
+    letterSpacing: meta.id === 'Anton' ? '0.09em' : '0.03em',
+    wordSpacing: meta.id === 'Anton' ? '0.12em' : '0.08em',
+    lineHeight: 1.18,
     textTransform: meta.id === 'Anton' ? 'uppercase' : 'none',
     color,
     textShadow: '0 2px 12px rgba(0,0,0,0.6)',
   }
 
   if (styleId === 'bevel-yellow') {
-    const strokePx = Math.max(1, Math.round(fontSize * 0.032 * 10) / 10)
+    const strokePx = Math.max(0.5, Math.round(fontSize * 0.018 * 10) / 10)
     return {
       ...base,
       WebkitTextStroke: `${strokePx}px #ffee00`,

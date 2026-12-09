@@ -193,6 +193,12 @@ function renderFrame(ctx, width, height, recipe, t, imageMap, assetImages = {}) 
       const clipped = displayLabel.slice(0, 60)
 
       ctx.font = `${fontStylePrefix}${weight} ${fontSize}px ${fontMeta.family}`
+      if ('letterSpacing' in ctx) {
+        ctx.letterSpacing =
+          fontMeta.id === 'Anton'
+            ? `${Math.max(2, Math.round(fontSize * 0.09))}px`
+            : `${Math.max(1, Math.round(fontSize * 0.03))}px`
+      }
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
 
@@ -204,7 +210,7 @@ function renderFrame(ctx, width, height, recipe, t, imageMap, assetImages = {}) 
         ctx.shadowColor = 'rgba(255, 238, 0, 0.45)'
         ctx.shadowBlur = 12 * baseScale
         ctx.strokeStyle = '#ffee00'
-        ctx.lineWidth = Math.max(1.5, fontSize * 0.04)
+        ctx.lineWidth = Math.max(1, fontSize * 0.02)
         ctx.strokeText(clipped, 0, 0)
         ctx.fillStyle = grad
         ctx.fillText(clipped, 0, 0)
