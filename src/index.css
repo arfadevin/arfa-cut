@@ -12,6 +12,7 @@
     -moz-osx-font-smoothing: grayscale;
     overscroll-behavior: none;
     overscroll-behavior-y: none;
+    touch-action: pan-x pan-y;
   }
 
   * {

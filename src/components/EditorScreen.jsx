@@ -295,8 +295,15 @@ export function EditorScreen({
 
   const handleBack = () => {
     if (recipe || code.trim()) {
-      saveCode(true)
+      setSheet('back-confirm')
+      return
     }
+    onBack()
+  }
+
+  const confirmBack = (save) => {
+    if (save) saveCode(true)
+    setSheet(null)
     onBack()
   }
 
@@ -1883,6 +1890,30 @@ export function EditorScreen({
         )}
       </Sheet>
 
+      {/* Leave editor confirmation */}
+      <Sheet open={sheet === 'back-confirm'} title="Leave the editor?" onClose={() => setSheet(null)}>
+        <div className="flex flex-col gap-3">
+          <p className="text-[13.5px] leading-5 text-white/50">
+            Save this cut to Recent Projects before going back?
+          </p>
+          <button
+            type="button"
+            onClick={() => confirmBack(true)}
+            className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#FACC15] text-[14.5px] font-extrabold text-[#1E0B36] hover:opacity-90"
+          >
+            <Mdi name="content-save-outline" size={17} />
+            Save &amp; back
+          </button>
+          <button
+            type="button"
+            onClick={() => confirmBack(false)}
+            className="h-11 cursor-pointer rounded-full border border-[#FACC15]/30 bg-[#1E0B36] text-[14px] font-bold text-white hover:bg-[#35185E]"
+          >
+            Don&apos;t save
+          </button>
+        </div>
+      </Sheet>
+
       {/* Fixed bottom Apply bar on Code tab */}
       {tab === 'code' && (
         <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-[#FACC15]/25 bg-[#1E0B36]/95 px-4 py-3 backdrop-blur-md">
@@ -1955,7 +1986,6 @@ export function EditorScreen({
           </header>
           <div className="mx-auto flex w-full max-w-[720px] flex-1 flex-col p-4">
             <textarea
-              autoFocus
               aria-label="Full screen code editor"
               value={code}
               onChange={(event) => updateCode(event.target.value)}
