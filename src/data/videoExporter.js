@@ -1,4 +1,4 @@
-import { getFontMeta } from './fontLibrary'
+import { computeLayerMotion, getFontMeta, getVisibleAnimatedText } from './fontLibrary'
 
 const EXPORT_THEMES = {
   pink: { acc: '#FF2E88', acc2: '#FF7AB6', bg: '#0B0610', bg2: '#250B1E', ink: '#FFFFFF' },
@@ -129,33 +129,22 @@ function renderFrame(ctx, width, height, recipe, t, imageMap, assetImages = {}) 
     const type = layer.type || layer.kind || 'text'
     const label = layer.content || layer.label || ''
 
-    let tx = 0
-    let ty = 0
     let sc = layerScale
-    let alpha = Math.max(0, Math.min(1, exitProg))
-
-    if (animName === 'fadeUp' || animName === 'riseIn') {
-      ty = (1 - animProg) * 32 * baseScale
-      alpha *= animProg
-    } else if (animName === 'popIn' || animName === 'scaleIn') {
-      sc *= 0.6 + 0.4 * animProg
-      alpha *= animProg
-    } else if (animName === 'slideL') {
-      tx = -(1 - animProg) * 80 * baseScale
-      alpha *= animProg
-    } else if (animName === 'slideR') {
-      tx = (1 - animProg) * 80 * baseScale
-      alpha *= animProg
-    } else if (animName === 'zoomIn') {
-      sc *= 1.35 - 0.35 * animProg
-      alpha *= animProg
-    } else if (animName !== 'none') {
-      alpha *= animProg
-    }
+    const motion = computeLayerMotion(animName, localT, Math.max(0.5, end - start))
+    const tx = motion.tx * baseScale * 1.8
+    const ty = motion.ty * baseScale * 1.8
+    sc *= motion.scale
+    const alpha = Math.max(0, Math.min(1, exitProg * motion.opacity))
 
     ctx.save()
     ctx.globalAlpha = alpha
+    if (motion.filter && 'filter' in ctx) {
+      ctx.filter = motion.filter
+    }
     ctx.translate(cx + tx, cy + ty)
+    if (motion.rotate) {
+      ctx.rotate((motion.rotate * Math.PI) / 180)
+    }
     ctx.scale(sc, sc)
 
     if (type === 'image') {
@@ -180,16 +169,7 @@ function renderFrame(ctx, width, height, recipe, t, imageMap, assetImages = {}) 
       const textStyle = layer.textStyle || fontMeta.defaultStyle || 'bevel-yellow'
       const localT = Math.max(0, t - (layer.start || 0))
       const rawText = fontMeta.id === 'Anton' ? label.toUpperCase() : label
-      const displayLabel =
-        layer.anim === 'typewriter'
-          ? rawText.slice(
-              0,
-              Math.max(
-                1,
-                Math.ceil(rawText.length * Math.min(1, localT / Math.max(0.4, rawText.length * 0.055))),
-              ),
-            )
-          : rawText
+      const displayLabel = getVisibleAnimatedText(rawText, animName, localT)
       const clipped = displayLabel.slice(0, 60)
 
       ctx.font = `${fontStylePrefix}${weight} ${fontSize}px ${fontMeta.family}`

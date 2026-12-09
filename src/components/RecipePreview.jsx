@@ -194,10 +194,34 @@ function motionFor(layer, time) {
       case 'scaleIn': scale = 0.7 + 0.3 * e; break
       case 'popIn': scale = 0.55 + 0.45 * e; break
       case 'zoomIn': scale = 1.45 - 0.45 * e; break
-      case 'blurIn': blur = (1 - e) * 12; break
+      case 'blurIn':
+      case 'blurReveal': blur = (1 - e) * 12; break
+      case 'bounceDrop': ty -= (1 - e) * 65 + Math.sin(p * Math.PI * 1.35) * (1 - p) * 16; break
+      case 'springRise': ty += (1 - e) * 55; break
+      case 'tilt3d': rot -= (1 - e) * 10; scale = 0.85 + 0.15 * e; break
+      case 'kenBurns': scale = 1 + 0.12 * clamp(local / Math.max(0.8, layer.end - layer.start), 0, 1); break
+      case 'glitchSnap':
+        if (local < 0.28) {
+          tx += Math.sin(local * 95) * 6
+          ty += Math.cos(local * 70) * 3
+        }
+        break
+      case 'glowPulse':
+        scale = 1 + 0.045 * Math.sin(local * 5)
+        break
+      case 'beatPunch':
+        scale = 1 + 0.08 * Math.max(0, 1 - Math.abs((local % 0.8) - 0.1) * 5)
+        break
+      case 'floatLoop':
+        ty += Math.sin(local * 3.2) * 6
+        rot += Math.sin(local * 2.1) * 1.5
+        break
       case 'spinIn': rot -= (1 - e) * 45; break
       case 'swingIn': rot -= (1 - e) * 24; break
-      case 'typeOn': clip = `inset(0 ${Math.round((1 - p) * 100)}% 0 0)`; opacity = 1; break
+      case 'typeOn':
+      case 'typewriter':
+      case 'wipeReveal':
+        clip = `inset(0 ${Math.round((1 - p) * 100)}% 0 0)`; opacity = 1; break
       case 'charIn':
       case 'charFade':
       case 'wordIn':

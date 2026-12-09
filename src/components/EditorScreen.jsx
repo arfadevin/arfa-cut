@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  computeLayerMotion,
   FONT_LIBRARY,
   getTextBoxStyle,
+  getVisibleAnimatedText,
+  MEDIA_ANIMATIONS,
   TEXT_ANIMATIONS,
   TEXT_STYLE_PRESETS,
 } from '../data/fontLibrary'
@@ -762,48 +765,14 @@ export function EditorScreen({
                       const posY = (track.y ?? 0.5) * 100
                       const scaleVal = track.scale ?? 1
                       const localT = Math.max(0, playhead - track.start)
-                      const animProgress = Math.min(1, localT / 0.35)
-                      let animTransform = ''
-                      let animOpacity = 1
-                      if (track.anim === 'fadeUp') {
-                        animTransform = `translateY(${(1 - animProgress) * 18}px)`
-                        animOpacity = animProgress
-                      } else if (track.anim === 'popIn') {
-                        animTransform = `scale(${0.6 + 0.4 * animProgress})`
-                        animOpacity = animProgress
-                      } else if (track.anim === 'slideL') {
-                        animTransform = `translateX(${-(1 - animProgress) * 40}px)`
-                        animOpacity = animProgress
-                      } else if (track.anim === 'slideR') {
-                        animTransform = `translateX(${(1 - animProgress) * 40}px)`
-                        animOpacity = animProgress
-                      } else if (track.anim === 'zoomIn') {
-                        animTransform = `scale(${1.35 - 0.35 * animProgress})`
-                        animOpacity = animProgress
-                      } else if (track.anim === 'bounceDrop') {
-                        const bounce =
-                          animProgress < 1
-                            ? Math.sin(animProgress * Math.PI * 1.35) * (1 - animProgress) * 18
-                            : 0
-                        animTransform = `translateY(${-(1 - animProgress) * 42 - bounce}px)`
-                        animOpacity = Math.min(1, animProgress * 1.4)
-                      } else if (track.anim === 'glowPulse') {
-                        const pulse = 1 + 0.04 * Math.sin(localT * 5)
-                        animTransform = `scale(${pulse})`
-                      }
-
+                      const motion = computeLayerMotion(
+                        track.anim,
+                        localT,
+                        Math.max(0.5, track.end - track.start),
+                      )
                       const visibleText =
-                        track.kind === 'text' && track.anim === 'typewriter'
-                          ? track.label.slice(
-                              0,
-                              Math.max(
-                                1,
-                                Math.ceil(
-                                  track.label.length *
-                                    Math.min(1, localT / Math.max(0.4, track.label.length * 0.055)),
-                                ),
-                              ),
-                            )
+                        track.kind === 'text'
+                          ? getVisibleAnimatedText(track.label, track.anim, localT)
                           : track.label
 
                       return (
@@ -814,8 +783,10 @@ export function EditorScreen({
                             position: 'absolute',
                             left: `${posX}%`,
                             top: `${posY}%`,
-                            transform: `translate(-50%, -50%) scale(${scaleVal}) ${animTransform}`,
-                            opacity: animOpacity,
+                            transform: `translate(-50%, -50%) scale(${scaleVal}) ${motion.transform}`,
+                            opacity: motion.opacity,
+                            filter: motion.filter || undefined,
+                            clipPath: motion.clipPath || undefined,
                             touchAction: 'none',
                           }}
                           className={`cursor-grab select-none active:cursor-grabbing ${
@@ -1229,13 +1200,21 @@ export function EditorScreen({
                           {selectedTrack.start.toFixed(1)}s – {selectedTrack.end.toFixed(1)}s
                         </span>
                         <div className="ml-auto flex items-center gap-1.5">
-                          {selectedTrack.kind === 'text' && (
+                          {selectedTrack.kind === 'text' ? (
                             <button
                               type="button"
                               onClick={() => setSheet('edit-text')}
                               className="cursor-pointer rounded-full bg-[#FACC15] px-2.5 py-1 text-[11.5px] font-extrabold text-[#1E0B36] hover:opacity-90"
                             >
                               Edit Text
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setSheet('edit-media-anim')}
+                              className="cursor-pointer rounded-full bg-[#FACC15] px-2.5 py-1 text-[11.5px] font-extrabold text-[#1E0B36] hover:opacity-90"
+                            >
+                              Animate
                             </button>
                           )}
                           <button
@@ -1855,6 +1834,44 @@ export function EditorScreen({
               </div>
             </div>
 
+            <button
+              type="button"
+              onClick={() => setSheet(null)}
+              className="h-11 cursor-pointer rounded-full bg-[#FACC15] text-[14.5px] font-extrabold text-[#1E0B36] hover:opacity-90"
+            >
+              Done
+            </button>
+          </div>
+        )}
+      </Sheet>
+
+      {/* Edit Media / Shape Animation sheet */}
+      <Sheet
+        open={sheet === 'edit-media-anim' && selectedTrack && selectedTrack.kind !== 'text'}
+        title="Layer Animation"
+        onClose={() => setSheet(null)}
+      >
+        {selectedTrack && (
+          <div className="flex flex-col gap-4">
+            <div className="grid grid-cols-3 gap-2">
+              {MEDIA_ANIMATIONS.map((anim) => {
+                const active = (selectedTrack.anim || 'none') === anim.id
+                return (
+                  <button
+                    key={anim.id}
+                    type="button"
+                    onClick={() => updateSelectedTrack({ anim: anim.id })}
+                    className={`h-10 cursor-pointer rounded-xl border text-[12px] font-bold ${
+                      active
+                        ? 'border-[#FACC15] bg-[#FACC15] text-[#1E0B36]'
+                        : 'border-[#FACC15]/25 bg-[#1E0B36] text-white/80'
+                    }`}
+                  >
+                    {anim.label}
+                  </button>
+                )
+              })}
+            </div>
             <button
               type="button"
               onClick={() => setSheet(null)}
