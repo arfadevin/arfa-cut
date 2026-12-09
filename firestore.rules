@@ -19,6 +19,9 @@ service cloud.firestore {
     //   - lastActiveAt: number (required, >= 0, epoch ms)
     //   - createdAt: number (required, immutable on update, >= 0, epoch ms)
     //   - banned: bool (required, must be false on create, immutable for non-admins)
+    //   - ipBanned: bool (optional, must be false on create, immutable for non-admins)
+    //   - suspendedUntil: number | null (optional, must be null on create, immutable for non-admins)
+    //   - lastIp: string (optional, <= 64 chars)
     //   - activeToken: string (required, <= 200 chars)
     //   - tokenPlan: string (required, <= 100 chars)
     //   - tokenExpiresAt: number | null (required, null or >= 0)
@@ -55,6 +58,7 @@ service cloud.firestore {
     //   - maintenanceMode: bool (required)
     //   - adminEmail: string (required, 3..320 chars)
     //   - defaultTokenDays: number (required, 0..36500)
+    //   - bannedIps: list (optional, <= 500 items)
     //   - updatedAt: number (optional, >= 0, epoch ms)
     //
     // ===============================================================
@@ -102,8 +106,9 @@ service cloud.firestore {
     function isValidUser(data) {
       let allowed = [
         'uid', 'email', 'displayName', 'photoURL', 'lastActiveAt',
-        'createdAt', 'banned', 'activeToken', 'tokenPlan',
-        'tokenExpiresAt', 'tokenActivatedAt', 'exportsCount', 'projectsCount'
+        'createdAt', 'banned', 'ipBanned', 'suspendedUntil', 'lastIp',
+        'activeToken', 'tokenPlan', 'tokenExpiresAt', 'tokenActivatedAt',
+        'exportsCount', 'projectsCount'
       ];
       let required = [
         'uid', 'email', 'displayName', 'photoURL', 'lastActiveAt',
@@ -119,6 +124,9 @@ service cloud.firestore {
              data.lastActiveAt is number && data.lastActiveAt >= 0 &&
              data.createdAt is number && data.createdAt >= 0 &&
              data.banned is bool &&
+             (!('ipBanned' in data) || data.ipBanned is bool) &&
+             (!('suspendedUntil' in data) || data.suspendedUntil == null || (data.suspendedUntil is number && data.suspendedUntil >= 0)) &&
+             (!('lastIp' in data) || (data.lastIp is string && data.lastIp.size() <= 64)) &&
              data.activeToken is string && data.activeToken.size() <= 200 &&
              data.tokenPlan is string && data.tokenPlan.size() <= 100 &&
              (data.tokenExpiresAt == null || (data.tokenExpiresAt is number && data.tokenExpiresAt >= 0)) &&
@@ -165,7 +173,7 @@ service cloud.firestore {
       let allowed = [
         'appName', 'logoUrl', 'bannerEnabled', 'bannerText',
         'primaryBg', 'cardBg', 'accentColor', 'requireAccessToken',
-        'maintenanceMode', 'adminEmail', 'defaultTokenDays', 'updatedAt'
+        'maintenanceMode', 'adminEmail', 'defaultTokenDays', 'bannedIps', 'updatedAt'
       ];
       let required = [
         'appName', 'logoUrl', 'bannerEnabled', 'bannerText',
@@ -185,6 +193,7 @@ service cloud.firestore {
              data.maintenanceMode is bool &&
              data.adminEmail is string && data.adminEmail.size() >= 3 && data.adminEmail.size() <= 320 &&
              data.defaultTokenDays is number && data.defaultTokenDays >= 0 && data.defaultTokenDays <= 36500 &&
+             (!('bannedIps' in data) || (data.bannedIps is list && data.bannedIps.size() <= 500)) &&
              (!('updatedAt' in data) || (data.updatedAt is number && data.updatedAt >= 0));
     }
 
@@ -192,27 +201,29 @@ service cloud.firestore {
     // Collection Rules
     // ===============================================================
 
-    // User profiles: owner or admin can read; owner can create (unbanned)
-    // and update (without changing uid, banned, or createdAt); admin has full control.
+    // User profiles: owner or admin can read; owner can create (unbanned, unsuspended)
+    // and update (without changing uid, createdAt, banned, ipBanned, or suspendedUntil); admin has full control.
     match /users/{uid} {
       allow read: if isOwner(uid) || isAdmin();
       allow create: if isOwner(uid) &&
                        isValidUser(request.resource.data) &&
                        request.resource.data.uid == uid &&
-                       request.resource.data.banned == false;
+                       request.resource.data.banned == false &&
+                       (!('ipBanned' in request.resource.data) || request.resource.data.ipBanned == false) &&
+                       (!('suspendedUntil' in request.resource.data) || request.resource.data.suspendedUntil == null);
       allow update: if isValidUser(request.resource.data) &&
                        (isAdmin() ||
                         (isOwner(uid) &&
                          request.resource.data.uid == resource.data.uid &&
-                         request.resource.data.banned == resource.data.banned &&
-                         areImmutableFieldsUnchanged(['createdAt'])));
+                         areImmutableFieldsUnchanged(['createdAt', 'banned', 'ipBanned', 'suspendedUntil'])));
       allow delete: if isAdmin();
     }
 
-    // Access tokens: authenticated users can read (for token redemption lookup)
-    // and append themselves to usedBy/usedEmails on active tokens; admins manage lifecycle.
+    // Access tokens: authenticated users can get by SHA-256 hash doc ID (cannot list/enumerate)
+    // and append themselves to usedBy/usedEmails on active tokens; admins manage lifecycle and can list.
     match /accessTokens/{tokenId} {
-      allow read: if isAuthenticated();
+      allow get: if isAuthenticated();
+      allow list: if isAdmin();
       allow create: if isAdmin() && isValidAccessToken(request.resource.data);
       allow update: if isValidAccessToken(request.resource.data) &&
                        ((isAdmin() && areImmutableFieldsUnchanged(['id', 'token', 'createdAt'])) ||

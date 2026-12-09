@@ -1,10 +1,13 @@
 import { motion } from 'framer-motion'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  banUserIp,
   createAccessToken,
   DEFAULT_APP_CONFIG,
   deleteAccessToken,
+  deleteUserRecord,
   generateTokenString,
+  isUserSuspended,
   saveAppConfig,
   subscribeAccessTokens,
   subscribeAllUsers,
@@ -12,6 +15,7 @@ import {
   TOKEN_PREFIX,
   updateUserRecord,
 } from '../data/adminBackend'
+import { loadFeedbackPrefs, saveFeedbackPrefs } from '../data/feedback'
 import {
   formatAuthError,
   signInAdminWithEmail,
@@ -20,6 +24,30 @@ import {
   subscribeNativeGoogleAuth,
 } from '../data/firebase'
 import { Mdi } from './Mdi'
+
+const SIDEBAR_ITEMS = [
+  { id: 'dashboard', icon: 'view-dashboard-outline', label: 'Dashboard' },
+  { id: 'users', icon: 'account-group-outline', label: 'Users' },
+  { id: 'tokens', icon: 'key-variant', label: 'Access Tokens' },
+  { id: 'token-history', icon: 'history', label: 'Token History' },
+  { id: 'theme', icon: 'palette-outline', label: 'App Theme' },
+  { id: 'branding', icon: 'image-edit-outline', label: 'Logo & Banner' },
+  { id: 'settings', icon: 'cog-outline', label: 'Settings' },
+]
+
+const BOTTOM_ITEMS = [
+  { id: 'dashboard', icon: 'view-dashboard-outline', label: 'Stats' },
+  { id: 'users', icon: 'account-group-outline', label: 'Users' },
+  { id: 'tokens', icon: 'key-variant', label: 'Tokens' },
+  { id: 'token-history', icon: 'history', label: 'History' },
+  { id: 'settings', icon: 'cog-outline', label: 'Settings' },
+]
+
+const THEME_PRESETS = [
+  { name: 'Velvet Purple', primaryBg: '#1E0B36', cardBg: '#2A124C', accentColor: '#FACC15' },
+  { name: 'Royal Indigo', primaryBg: '#160B3B', cardBg: '#231357', accentColor: '#FACC15' },
+  { name: 'Midnight Plum', primaryBg: '#220933', cardBg: '#32104A', accentColor: '#FDE047' },
+]
 
 function GoogleIcon({ size = 24 }) {
   return (
@@ -44,35 +72,22 @@ function GoogleIcon({ size = 24 }) {
   )
 }
 
-const SIDEBAR_ITEMS = [
-  { id: 'dashboard', icon: 'view-dashboard-outline', label: 'Dashboard' },
-  { id: 'users', icon: 'account-group-outline', label: 'Users' },
-  { id: 'tokens', icon: 'key-variant', label: 'Access Tokens' },
-  { id: 'theme', icon: 'palette-outline', label: 'App Theme' },
-  { id: 'branding', icon: 'image-edit-outline', label: 'Logo & Banner' },
-  { id: 'settings', icon: 'cog-outline', label: 'Settings' },
-]
-
-const BOTTOM_ITEMS = [
-  { id: 'dashboard', icon: 'view-dashboard-outline', label: 'Stats' },
-  { id: 'users', icon: 'account-group-outline', label: 'Users' },
-  { id: 'tokens', icon: 'key-variant', label: 'Tokens' },
-  { id: 'theme', icon: 'palette-outline', label: 'Theme' },
-  { id: 'settings', icon: 'cog-outline', label: 'Settings' },
-]
-
-const THEME_PRESETS = [
-  { name: 'Velvet Purple', primaryBg: '#1E0B36', cardBg: '#2A124C', accentColor: '#FACC15' },
-  { name: 'Royal Indigo', primaryBg: '#160B3B', cardBg: '#231357', accentColor: '#FACC15' },
-  { name: 'Midnight Plum', primaryBg: '#220933', cardBg: '#32104A', accentColor: '#FDE047' },
-]
-
 function formatDate(ts) {
   if (!ts) return 'Never'
   return new Date(ts).toLocaleDateString(undefined, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
+  })
+}
+
+function formatDateTime(ts) {
+  if (!ts) return '—'
+  return new Date(ts).toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
   })
 }
 
@@ -112,35 +127,55 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
   const [firestoreWarn, setFirestoreWarn] = useState('')
   const [toast, setToast] = useState('')
 
-  // Users filter
+  // Users filter & action modals
   const [userSearch, setUserSearch] = useState('')
   const [userFilter, setUserFilter] = useState('all')
+  const [suspendTarget, setSuspendTarget] = useState(null)
+  const [suspendDays, setSuspendDays] = useState(7)
+  const [deleteTarget, setDeleteTarget] = useState(null)
 
-  // Token creator form
+  // Token creator form & created popup
   const [customSuffix, setCustomSuffix] = useState('')
   const [planName, setPlanName] = useState('Pro Pass')
   const [expiryDays, setExpiryDays] = useState(30)
   const [maxUsers, setMaxUsers] = useState(1)
   const [tokenNote, setTokenNote] = useState('')
   const [creatingToken, setCreatingToken] = useState(false)
+  const [createdTokenModal, setCreatedTokenModal] = useState(null)
 
-  // Theme & Branding draft
+  // History filter
+  const [historySearch, setHistorySearch] = useState('')
+  const [historyFilter, setHistoryFilter] = useState('all')
+
+  // Theme & Branding & Feedback draft
   const [draftConfig, setDraftConfig] = useState(() => ({ ...DEFAULT_APP_CONFIG, ...appConfig }))
+  const [feedbackPrefs, setFeedbackPrefs] = useState(loadFeedbackPrefs)
 
   useEffect(() => {
     setDraftConfig((prev) => ({ ...prev, ...appConfig }))
   }, [appConfig])
 
   useEffect(() => {
+    return subscribeNativeGoogleAuth(({ loading: nextLoading, error: nextError }) => {
+      const isLoading = Boolean(nextLoading)
+      setSigningIn(isLoading)
+      if (!isLoading) setDragX(0)
+      if (typeof nextError === 'string' && nextError) {
+        setLoginError(nextError)
+      }
+    })
+  }, [])
+
+  useEffect(() => {
     if (!isAuthorizedAdmin) return () => {}
     const unsubUsers = subscribeAllUsers(setUsers, (err) => {
       if (err?.code === 'permission-denied') {
-        setFirestoreWarn('Firestore rules are blocking admin reads. Using local cache until Firestore rules allow access.')
+        setFirestoreWarn('Firestore rules are blocking admin reads. Publish the updated firestore.rules in Firebase Console.')
       }
     })
     const unsubTokens = subscribeAccessTokens(setTokens, (err) => {
       if (err?.code === 'permission-denied') {
-        setFirestoreWarn('Firestore rules are blocking token reads. Using local cache until Firestore rules allow access.')
+        setFirestoreWarn('Firestore rules are blocking token reads. Publish the updated firestore.rules in Firebase Console.')
       }
     })
     return () => {
@@ -154,16 +189,11 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
     setTimeout(() => setToast(''), 2400)
   }
 
-  useEffect(() => {
-    return subscribeNativeGoogleAuth(({ loading: nextLoading, error: nextError }) => {
-      const isLoading = Boolean(nextLoading)
-      setSigningIn(isLoading)
-      if (!isLoading) setDragX(0)
-      if (typeof nextError === 'string' && nextError) {
-        setLoginError(nextError)
-      }
-    })
-  }, [])
+  const toggleFeedbackSetting = (key) => {
+    const next = saveFeedbackPrefs({ ...feedbackPrefs, [key]: !feedbackPrefs[key] })
+    setFeedbackPrefs(next)
+    flash(`${key === 'haptics' ? 'Touch vibration' : 'Click sound'} ${next[key] ? 'enabled' : 'disabled'}`)
+  }
 
   const getMaxTravel = () => {
     const width = trackRef.current?.clientWidth || 300
@@ -258,14 +288,16 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
   const stats = useMemo(() => {
     const now = Date.now()
     const dayAgo = now - 24 * 60 * 60 * 1000
-    const activeUsers = users.filter((u) => (u.lastActiveAt || 0) >= dayAgo && !u.banned).length
+    const activeUsers = users.filter((u) => (u.lastActiveAt || 0) >= dayAgo && !isUserSuspended(u)).length
     const tokenHolders = users.filter(
-      (u) => u.activeToken && (!u.tokenExpiresAt || u.tokenExpiresAt > now) && !u.banned,
+      (u) => u.activeToken && (!u.tokenExpiresAt || u.tokenExpiresAt > now) && !isUserSuspended(u),
     ).length
-    const bannedUsers = users.filter((u) => u.banned).length
+    const bannedUsers = users.filter((u) => isUserSuspended(u) || u.ipBanned).length
     const activeTokens = tokens.filter(
       (t) => t.active !== false && (!t.expiresAt || t.expiresAt > now),
     ).length
+    const expiredTokens = tokens.filter((t) => t.expiresAt && t.expiresAt <= now).length
+    const pausedTokens = tokens.filter((t) => t.active === false).length
     const totalRedemptions = tokens.reduce((sum, t) => sum + (t.usedBy?.length || 0), 0)
     const totalExports = users.reduce((sum, u) => sum + Number(u.exportsCount || 0), 0)
     const totalProjects = users.reduce((sum, u) => sum + Number(u.projectsCount || 0), 0)
@@ -275,6 +307,8 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
       tokenHolders,
       bannedUsers,
       activeTokens,
+      expiredTokens,
+      pausedTokens,
       totalTokens: tokens.length,
       totalRedemptions,
       totalExports,
@@ -287,17 +321,35 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
     const now = Date.now()
     return users.filter((u) => {
       if (q) {
-        const hay = `${u.email || ''} ${u.displayName || ''} ${u.activeToken || ''}`.toLowerCase()
+        const hay = `${u.email || ''} ${u.displayName || ''} ${u.uid || ''} ${u.lastIp || ''} ${u.activeToken || ''}`.toLowerCase()
         if (!hay.includes(q)) return false
       }
-      if (userFilter === 'banned') return Boolean(u.banned)
-      if (userFilter === 'active') return !u.banned
+      if (userFilter === 'banned') return isUserSuspended(u) || Boolean(u.ipBanned)
+      if (userFilter === 'active') return !isUserSuspended(u) && !u.ipBanned
       if (userFilter === 'pro') {
         return Boolean(u.activeToken && (!u.tokenExpiresAt || u.tokenExpiresAt > now))
       }
       return true
     })
   }, [users, userSearch, userFilter])
+
+  const filteredHistoryTokens = useMemo(() => {
+    const q = historySearch.trim().toLowerCase()
+    const now = Date.now()
+    return tokens.filter((t) => {
+      if (q) {
+        const emails = Array.isArray(t.usedEmails) ? t.usedEmails.join(' ') : ''
+        const hay = `${t.token || ''} ${t.planName || ''} ${t.note || ''} ${emails}`.toLowerCase()
+        if (!hay.includes(q)) return false
+      }
+      const isExpired = Boolean(t.expiresAt && t.expiresAt <= now)
+      if (historyFilter === 'active') return t.active !== false && !isExpired
+      if (historyFilter === 'expired') return isExpired
+      if (historyFilter === 'paused') return t.active === false
+      if (historyFilter === 'redeemed') return (t.usedBy?.length || 0) > 0
+      return true
+    })
+  }, [tokens, historySearch, historyFilter])
 
   const handleCreateToken = async (e) => {
     e.preventDefault()
@@ -313,12 +365,9 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
       })
       setCustomSuffix('')
       setTokenNote('')
-      try {
-        await navigator.clipboard.writeText(created.token)
-        flash('Token created & copied to clipboard')
-      } catch {
-        flash('Access token created')
-      }
+      setCreatedTokenModal(created)
+    } catch (err) {
+      flash(err?.message || 'Failed to create token')
     } finally {
       setCreatingToken(false)
     }
@@ -327,16 +376,48 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
   const handleCopyToken = async (value) => {
     try {
       await navigator.clipboard.writeText(value)
-      flash('Token copied')
+      flash('Token copied to clipboard')
     } catch {
       flash('Copy failed — select manually')
     }
   }
 
   const handleSaveConfig = async (partial, successMsg) => {
-    const next = await saveAppConfig(partial)
-    setDraftConfig(next)
-    flash(successMsg || 'Settings saved')
+    try {
+      const next = await saveAppConfig(partial)
+      setDraftConfig(next)
+      flash(successMsg || 'Settings saved')
+    } catch (err) {
+      flash(err?.message || 'Failed to save settings')
+    }
+  }
+
+  const handleConfirmSuspend = async () => {
+    if (!suspendTarget) return
+    try {
+      if (suspendDays === 0) {
+        await updateUserRecord(suspendTarget.uid, { banned: true, suspendedUntil: null })
+        flash('User permanently suspended')
+      } else {
+        const until = Date.now() + suspendDays * 24 * 60 * 60 * 1000
+        await updateUserRecord(suspendTarget.uid, { banned: false, suspendedUntil: until })
+        flash(`User suspended for ${suspendDays} day${suspendDays > 1 ? 's' : ''}`)
+      }
+      setSuspendTarget(null)
+    } catch (err) {
+      flash(err?.message || 'Failed to suspend user')
+    }
+  }
+
+  const handleConfirmDeleteUser = async () => {
+    if (!deleteTarget) return
+    try {
+      await deleteUserRecord(deleteTarget.uid)
+      setDeleteTarget(null)
+      flash('User deleted')
+    } catch (err) {
+      flash(err?.message || 'Failed to delete user')
+    }
   }
 
   if (!isAuthorizedAdmin) {
@@ -509,27 +590,33 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
     <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-[#1E0B36] text-white">
       {/* Admin Top Header */}
       <header className="flex h-16 shrink-0 items-center justify-between border-b border-[#FACC15]/25 bg-[#2A124C] px-4 md:px-6">
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           <button
             type="button"
             aria-label="Toggle sidebar"
             onClick={() => setSidebarOpen((v) => !v)}
-            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-[#FACC15]/30 bg-[#35185E] text-[#FACC15] md:hidden"
+            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[#FACC15]/30 bg-[#35185E] text-[#FACC15] md:hidden"
           >
             <Mdi name={sidebarOpen ? 'close' : 'menu'} size={22} />
           </button>
-          <img src="/logo.jpg" alt="Arfa Cut" className="h-9 w-9 rounded-xl border border-[#FACC15]/40 object-cover" />
-          <div>
-            <div className="text-[16px] font-black tracking-wide uppercase">ARFA CUT ADMIN</div>
+          <img
+            src="/logo.jpg"
+            alt="Arfa Cut"
+            className="h-9 w-9 shrink-0 rounded-xl border border-[#FACC15]/40 object-cover"
+          />
+          <div className="min-w-0">
+            <div className="truncate text-[15px] font-black tracking-wide uppercase sm:text-[16px]">
+              ARFA CUT ADMIN
+            </div>
             <div className="text-[11px] font-semibold text-[#FACC15]">Control Center</div>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={onBackToApp}
-            className="flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#FACC15]/35 bg-[#35185E] px-3.5 text-[12.5px] font-bold text-white hover:bg-[#432075]"
+            className="flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#FACC15]/35 bg-[#35185E] px-3 text-[12.5px] font-bold text-white hover:bg-[#432075]"
           >
             <Mdi name="open-in-new" size={15} className="text-[#FACC15]" />
             <span className="hidden sm:inline">Open App</span>
@@ -537,7 +624,7 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
           <button
             type="button"
             onClick={handleAdminSignOut}
-            className="flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#FACC15] px-3.5 text-[12.5px] font-extrabold text-[#1E0B36]"
+            className="flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#FACC15] px-3 text-[12.5px] font-extrabold text-[#1E0B36]"
           >
             <Mdi name="logout-variant" size={15} />
             <span className="hidden sm:inline">Sign Out</span>
@@ -547,7 +634,6 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
 
       {/* Main Body: Sidebar + Content */}
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
-        {/* Mobile Sidebar Backdrop */}
         {sidebarOpen && (
           <div
             onClick={() => setSidebarOpen(false)}
@@ -612,9 +698,9 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
           {/* DASHBOARD TAB */}
           {tab === 'dashboard' && (
             <div className="mx-auto max-w-[980px] space-y-5">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h1 className="text-[24px] font-extrabold">Dashboard Overview</h1>
+                  <h1 className="text-[22px] font-extrabold sm:text-[24px]">Dashboard Overview</h1>
                   <p className="text-[13px] text-white/55">Real-time app statistics & token activity</p>
                 </div>
                 <button
@@ -636,7 +722,7 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
                   { label: 'Redemptions', value: stats.totalRedemptions, icon: 'ticket-confirmation-outline' },
                   { label: 'Total Exports', value: stats.totalExports, icon: 'export' },
                   { label: 'Saved Projects', value: stats.totalProjects, icon: 'folder-multiple-outline' },
-                  { label: 'Suspended', value: stats.bannedUsers, icon: 'account-cancel-outline' },
+                  { label: 'Banned / Susp.', value: stats.bannedUsers, icon: 'account-cancel-outline' },
                 ].map((stat) => (
                   <div
                     key={stat.label}
@@ -693,10 +779,10 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
                     <h2 className="text-[15px] font-extrabold">Recent Access Tokens</h2>
                     <button
                       type="button"
-                      onClick={() => setTab('tokens')}
+                      onClick={() => setTab('token-history')}
                       className="cursor-pointer text-[12px] font-bold text-[#FACC15]"
                     >
-                      Manage
+                      Full History
                     </button>
                   </div>
                   <div className="mt-3 space-y-2.5">
@@ -738,32 +824,39 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
           {tab === 'users' && (
             <div className="mx-auto max-w-[980px] space-y-4">
               <div>
-                <h1 className="text-[24px] font-extrabold">User Management</h1>
+                <h1 className="text-[22px] font-extrabold sm:text-[24px]">User Management</h1>
                 <p className="text-[13px] text-white/55">
-                  Manage accounts, active tokens, and user permissions
+                  Search users, manage tokens, suspend with duration, IP ban, or delete accounts
                 </p>
               </div>
 
               <div className="flex flex-col gap-3 sm:flex-row">
-                <input
-                  type="text"
-                  value={userSearch}
-                  onChange={(e) => setUserSearch(e.target.value)}
-                  placeholder="Search by email, name, or token..."
-                  className="h-11 flex-1 rounded-2xl border border-[#FACC15]/30 bg-[#2A124C] px-4 text-[13.5px] text-white placeholder-white/40 outline-none focus:border-[#FACC15]"
-                />
-                <div className="flex gap-1.5 overflow-x-auto">
+                <div className="relative flex-1">
+                  <Mdi
+                    name="magnify"
+                    size={18}
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-white/45"
+                  />
+                  <input
+                    type="text"
+                    value={userSearch}
+                    onChange={(e) => setUserSearch(e.target.value)}
+                    placeholder="Search email, name, UID, IP, or token..."
+                    className="h-11 w-full rounded-2xl border border-[#FACC15]/30 bg-[#2A124C] pl-10 pr-4 text-[13.5px] text-white placeholder-white/40 outline-none focus:border-[#FACC15]"
+                  />
+                </div>
+                <div className="flex gap-1.5 overflow-x-auto pb-1 sm:pb-0">
                   {[
                     { id: 'all', label: 'All' },
                     { id: 'pro', label: 'Token Holders' },
                     { id: 'active', label: 'Active' },
-                    { id: 'banned', label: 'Suspended' },
+                    { id: 'banned', label: 'Suspended / IP Ban' },
                   ].map((f) => (
                     <button
                       key={f.id}
                       type="button"
                       onClick={() => setUserFilter(f.id)}
-                      className={`h-11 shrink-0 cursor-pointer rounded-2xl px-4 text-[12.5px] font-bold ${
+                      className={`h-11 shrink-0 cursor-pointer rounded-2xl px-3.5 text-[12px] font-bold ${
                         userFilter === f.id
                           ? 'bg-[#FACC15] text-[#1E0B36]'
                           : 'border border-[#FACC15]/25 bg-[#2A124C] text-white/75'
@@ -775,83 +868,126 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
                 </div>
               </div>
 
-              <div className="space-y-2.5">
-                {filteredUsers.map((u) => (
-                  <div
-                    key={u.uid}
-                    className="flex flex-col justify-between gap-3 rounded-2xl border border-[#FACC15]/25 bg-[#2A124C] p-4 sm:flex-row sm:items-center"
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      {u.photoURL ? (
-                        <img
-                          src={u.photoURL}
-                          alt={u.displayName || 'User'}
-                          referrerPolicy="no-referrer"
-                          className="h-11 w-11 shrink-0 rounded-full border border-[#FACC15]/40 object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#FACC15] text-[14px] font-black text-[#1E0B36]">
-                          {(u.displayName || u.email || 'U')[0].toUpperCase()}
-                        </div>
-                      )}
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="truncate text-[14.5px] font-bold">
-                            {u.displayName || 'Creator'}
-                          </span>
-                          {u.banned && (
-                            <span className="rounded-full bg-red-500/20 px-2 py-0.5 text-[10.5px] font-bold text-red-300">
-                              Suspended
+              <div className="space-y-3">
+                {filteredUsers.map((u) => {
+                  const suspended = isUserSuspended(u)
+                  return (
+                    <div
+                      key={u.uid}
+                      className="flex flex-col justify-between gap-3 rounded-2xl border border-[#FACC15]/25 bg-[#2A124C] p-4"
+                    >
+                      <div className="flex min-w-0 items-start gap-3">
+                        {u.photoURL ? (
+                          <img
+                            src={u.photoURL}
+                            alt={u.displayName || 'User'}
+                            referrerPolicy="no-referrer"
+                            className="h-11 w-11 shrink-0 rounded-full border border-[#FACC15]/40 object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#FACC15] text-[14px] font-black text-[#1E0B36]">
+                            {(u.displayName || u.email || 'U')[0].toUpperCase()}
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="truncate text-[14.5px] font-bold">
+                              {u.displayName || 'Creator'}
                             </span>
-                          )}
-                        </div>
-                        <div className="truncate text-[12.5px] text-white/60">{u.email}</div>
-                        <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-white/45">
-                          <span>Last seen: {formatRelative(u.lastActiveAt)}</span>
-                          <span>•</span>
-                          <span className="text-[#FACC15]">
-                            {u.activeToken
-                              ? `${u.tokenPlan || 'Token'} (Exp: ${formatDate(u.tokenExpiresAt)})`
-                              : 'No token'}
-                          </span>
+                            {suspended && (
+                              <span className="rounded-full bg-red-500/20 px-2 py-0.5 text-[10.5px] font-bold text-red-300">
+                                {u.suspendedUntil
+                                  ? `Suspended until ${formatDate(u.suspendedUntil)}`
+                                  : 'Permanently Suspended'}
+                              </span>
+                            )}
+                            {u.ipBanned && (
+                              <span className="rounded-full bg-orange-500/20 px-2 py-0.5 text-[10.5px] font-bold text-orange-300">
+                                IP Banned
+                              </span>
+                            )}
+                          </div>
+                          <div className="truncate text-[12.5px] text-white/65">{u.email}</div>
+                          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-white/50">
+                            <span>Seen: {formatRelative(u.lastActiveAt)}</span>
+                            <span>IP: {u.lastIp || 'Unknown'}</span>
+                            <span className="text-[#FACC15]">
+                              {u.activeToken
+                                ? `${u.tokenPlan || 'Token'} (Exp: ${formatDate(u.tokenExpiresAt)})`
+                                : 'No active token'}
+                            </span>
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    <div className="flex shrink-0 flex-wrap gap-2">
-                      {u.activeToken && (
+                      <div className="flex flex-wrap gap-2 border-t border-white/10 pt-3">
+                        {u.activeToken && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await updateUserRecord(u.uid, {
+                                activeToken: '',
+                                tokenPlan: '',
+                                tokenExpiresAt: null,
+                              })
+                              flash('User token revoked')
+                            }}
+                            className="h-8 cursor-pointer rounded-full border border-[#FACC15]/35 bg-[#35185E] px-3 text-[11.5px] font-bold text-white"
+                          >
+                            Revoke Token
+                          </button>
+                        )}
+
+                        {suspended ? (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await updateUserRecord(u.uid, { banned: false, suspendedUntil: null })
+                              flash('User restored')
+                            }}
+                            className="h-8 cursor-pointer rounded-full bg-[#FACC15] px-3.5 text-[11.5px] font-extrabold text-[#1E0B36]"
+                          >
+                            Unsuspend
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSuspendDays(7)
+                              setSuspendTarget(u)
+                            }}
+                            className="h-8 cursor-pointer rounded-full border border-amber-400/40 bg-amber-500/15 px-3 text-[11.5px] font-bold text-amber-200"
+                          >
+                            Suspend
+                          </button>
+                        )}
+
                         <button
                           type="button"
                           onClick={async () => {
-                            await updateUserRecord(u.uid, {
-                              activeToken: '',
-                              tokenPlan: '',
-                              tokenExpiresAt: null,
-                            })
-                            flash('User token revoked')
+                            await banUserIp(u.uid, u.lastIp, !u.ipBanned, appConfig)
+                            flash(u.ipBanned ? 'IP unbanned' : 'User IP banned')
                           }}
-                          className="h-9 cursor-pointer rounded-full border border-[#FACC15]/35 bg-[#35185E] px-3.5 text-[12px] font-bold text-white"
+                          className={`h-8 cursor-pointer rounded-full px-3 text-[11.5px] font-bold ${
+                            u.ipBanned
+                              ? 'bg-[#FACC15] text-[#1E0B36]'
+                              : 'border border-orange-400/40 bg-orange-500/15 text-orange-200'
+                          }`}
                         >
-                          Revoke Token
+                          {u.ipBanned ? 'Unban IP' : 'IP Ban'}
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          await updateUserRecord(u.uid, { banned: !u.banned })
-                          flash(u.banned ? 'User unbanned' : 'User suspended')
-                        }}
-                        className={`h-9 cursor-pointer rounded-full px-3.5 text-[12px] font-extrabold ${
-                          u.banned
-                            ? 'bg-[#FACC15] text-[#1E0B36]'
-                            : 'border border-red-400/40 bg-red-500/15 text-red-200'
-                        }`}
-                      >
-                        {u.banned ? 'Restore' : 'Suspend'}
-                      </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(u)}
+                          className="h-8 cursor-pointer rounded-full border border-red-400/40 bg-red-500/15 px-3 text-[11.5px] font-bold text-red-200"
+                        >
+                          Delete User
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  )
+                })}
                 {filteredUsers.length === 0 && (
                   <div className="rounded-2xl border border-[#FACC15]/20 bg-[#2A124C] py-10 text-center text-[13.5px] text-white/50">
                     No matching users found.
@@ -861,27 +997,37 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
             </div>
           )}
 
-          {/* ACCESS TOKENS TAB */}
+          {/* ACCESS TOKENS MAKER TAB */}
           {tab === 'tokens' && (
-            <div className="mx-auto max-w-[980px] space-y-5">
-              <div>
-                <h1 className="text-[24px] font-extrabold">Access Token System</h1>
-                <p className="text-[13px] text-white/55">
-                  Generate custom or random tokens (<code className="text-[#FACC15]">{TOKEN_PREFIX}...</code>) with expiry & user limits
-                </p>
+            <div className="mx-auto max-w-[920px] space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <h1 className="text-[22px] font-extrabold sm:text-[24px]">Access Token Maker</h1>
+                  <p className="text-[12.5px] text-white/55 sm:text-[13px]">
+                    Create secure tokens (<code className="text-[#FACC15]">{TOKEN_PREFIX}...</code>)
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setTab('token-history')}
+                  className="flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-[#FACC15]/40 bg-[#35185E] px-4 text-[12.5px] font-bold text-[#FACC15]"
+                >
+                  <Mdi name="history" size={18} />
+                  Token History ({tokens.length})
+                </button>
               </div>
 
               <form
                 onSubmit={handleCreateToken}
-                className="rounded-3xl border border-[#FACC15]/30 bg-[#2A124C] p-5 space-y-4"
+                className="space-y-4 rounded-3xl border border-[#FACC15]/30 bg-[#2A124C] p-4 sm:p-5"
               >
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="min-w-0">
                     <label className="text-[12px] font-bold text-white/70">
-                      Custom Token Suffix (optional)
+                      Custom Suffix (optional)
                     </label>
-                    <div className="mt-1.5 flex items-center rounded-2xl border border-[#FACC15]/30 bg-[#1E0B36] px-3">
-                      <span className="truncate text-[11.5px] font-mono text-[#FACC15]">
+                    <div className="mt-1.5 flex min-w-0 flex-col rounded-2xl border border-[#FACC15]/30 bg-[#1E0B36] px-3 py-2 sm:flex-row sm:items-center sm:py-0">
+                      <span className="shrink-0 font-mono text-[11px] text-[#FACC15]">
                         {TOKEN_PREFIX}
                       </span>
                       <input
@@ -889,12 +1035,12 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
                         value={customSuffix}
                         onChange={(e) => setCustomSuffix(e.target.value)}
                         placeholder="Auto random if empty"
-                        className="h-11 min-w-0 flex-1 bg-transparent pl-1 text-[13px] font-semibold text-white placeholder-white/30 outline-none"
+                        className="h-9 min-w-0 flex-1 bg-transparent text-[13px] font-semibold text-white placeholder-white/30 outline-none sm:h-11 sm:pl-1"
                       />
                     </div>
                   </div>
 
-                  <div>
+                  <div className="min-w-0">
                     <label className="text-[12px] font-bold text-white/70">Plan Name</label>
                     <input
                       type="text"
@@ -905,7 +1051,7 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
                     />
                   </div>
 
-                  <div>
+                  <div className="min-w-0">
                     <label className="text-[12px] font-bold text-white/70">Expiry Duration</label>
                     <select
                       value={expiryDays}
@@ -921,7 +1067,7 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
                     </select>
                   </div>
 
-                  <div>
+                  <div className="min-w-0">
                     <label className="text-[12px] font-bold text-white/70">
                       Max Accounts Allowed
                     </label>
@@ -951,8 +1097,8 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
                   />
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <div className="text-[12px] text-white/55">
+                <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0 break-all text-[12px] text-white/55">
                     Preview:{' '}
                     <span className="font-mono text-[#FACC15]">
                       {customSuffix.trim()
@@ -963,61 +1109,145 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
                   <button
                     type="submit"
                     disabled={creatingToken}
-                    className="flex h-11 cursor-pointer items-center gap-2 rounded-full bg-[#FACC15] px-6 text-[13.5px] font-extrabold text-[#1E0B36] disabled:opacity-60"
+                    className="flex h-11 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#FACC15] px-6 text-[13.5px] font-extrabold text-[#1E0B36] disabled:opacity-60 sm:w-auto"
                   >
                     <Mdi name="key-plus" size={18} />
                     {creatingToken ? 'Generating...' : 'Generate Access Token'}
                   </button>
                 </div>
               </form>
+            </div>
+          )}
 
-              <div className="space-y-2.5">
-                {tokens.map((t) => {
+          {/* DEDICATED TOKEN HISTORY PAGE */}
+          {tab === 'token-history' && (
+            <div className="mx-auto max-w-[980px] space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    aria-label="Back to Token Maker"
+                    onClick={() => setTab('tokens')}
+                    className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#FACC15]/35 bg-[#35185E] text-white"
+                  >
+                    <Mdi name="arrow-left" size={20} />
+                  </button>
+                  <div>
+                    <h1 className="text-[22px] font-extrabold sm:text-[24px]">
+                      Token History & Analytics
+                    </h1>
+                    <p className="text-[12.5px] text-white/55">
+                      Complete token audit log, redemptions, and status controls
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {[
+                  { label: 'Total Created', value: stats.totalTokens },
+                  { label: 'Active Now', value: stats.activeTokens },
+                  { label: 'Expired / Paused', value: stats.expiredTokens + stats.pausedTokens },
+                  { label: 'Total Redemptions', value: stats.totalRedemptions },
+                ].map((s) => (
+                  <div
+                    key={s.label}
+                    className="rounded-2xl border border-[#FACC15]/25 bg-[#2A124C] p-3.5"
+                  >
+                    <div className="text-[11.5px] font-semibold text-white/60">{s.label}</div>
+                    <div className="mt-1 text-[24px] font-black text-[#FACC15]">{s.value}</div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <input
+                  type="text"
+                  value={historySearch}
+                  onChange={(e) => setHistorySearch(e.target.value)}
+                  placeholder="Search token, plan, note, or redeemed email..."
+                  className="h-11 flex-1 rounded-2xl border border-[#FACC15]/30 bg-[#2A124C] px-4 text-[13.5px] text-white placeholder-white/40 outline-none focus:border-[#FACC15]"
+                />
+                <div className="flex gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+                  {[
+                    { id: 'all', label: 'All' },
+                    { id: 'active', label: 'Active' },
+                    { id: 'redeemed', label: 'Redeemed' },
+                    { id: 'expired', label: 'Expired' },
+                    { id: 'paused', label: 'Paused' },
+                  ].map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setHistoryFilter(f.id)}
+                      className={`h-11 shrink-0 cursor-pointer rounded-2xl px-3.5 text-[12px] font-bold ${
+                        historyFilter === f.id
+                          ? 'bg-[#FACC15] text-[#1E0B36]'
+                          : 'border border-[#FACC15]/25 bg-[#2A124C] text-white/75'
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                {filteredHistoryTokens.map((t) => {
                   const expired = t.expiresAt && t.expiresAt <= Date.now()
                   const usedCount = t.usedBy?.length || 0
+                  const emails = Array.isArray(t.usedEmails) ? t.usedEmails : []
                   return (
                     <div
                       key={t.id}
-                      className="flex flex-col justify-between gap-3 rounded-2xl border border-[#FACC15]/25 bg-[#2A124C] p-4 sm:flex-row sm:items-center"
+                      className="rounded-2xl border border-[#FACC15]/25 bg-[#2A124C] p-4 space-y-3"
                     >
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="break-all font-mono text-[13px] font-bold text-[#FACC15]">
-                            {t.token}
-                          </span>
-                          <span
-                            className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${
-                              expired
-                                ? 'bg-red-500/20 text-red-300'
-                                : t.active !== false
-                                  ? 'bg-[#FACC15]/15 text-[#FACC15]'
-                                  : 'bg-white/10 text-white/50'
-                            }`}
-                          >
-                            {expired ? 'Expired' : t.active !== false ? 'Active' : 'Paused'}
-                          </span>
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="break-all font-mono text-[13px] font-bold text-[#FACC15]">
+                              {t.token}
+                            </span>
+                            <span
+                              className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${
+                                expired
+                                  ? 'bg-red-500/20 text-red-300'
+                                  : t.active !== false
+                                    ? 'bg-[#FACC15]/15 text-[#FACC15]'
+                                    : 'bg-white/10 text-white/50'
+                              }`}
+                            >
+                              {expired ? 'Expired' : t.active !== false ? 'Active' : 'Paused'}
+                            </span>
+                          </div>
+                          <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-white/65">
+                            <span>Plan: {t.planName}</span>
+                            <span>
+                              Usage: {usedCount}/{t.maxUsers === 0 ? '∞' : t.maxUsers}
+                            </span>
+                            <span>Created: {formatDateTime(t.createdAt)}</span>
+                            <span>
+                              Expires: {t.expiresAt ? formatDateTime(t.expiresAt) : 'Lifetime'}
+                            </span>
+                          </div>
+                          {t.note && (
+                            <div className="mt-1 text-[11.5px] text-white/50">Note: {t.note}</div>
+                          )}
                         </div>
-                        <div className="mt-1 flex flex-wrap gap-2 text-[12px] text-white/60">
-                          <span>{t.planName}</span>
-                          <span>•</span>
-                          <span>
-                            Users: {usedCount}/{t.maxUsers === 0 ? '∞' : t.maxUsers}
-                          </span>
-                          <span>•</span>
-                          <span>
-                            Expires: {t.expiresAt ? formatDate(t.expiresAt) : 'Lifetime'}
-                          </span>
-                        </div>
-                        {t.note && (
-                          <div className="mt-1 text-[11.5px] text-white/45">Note: {t.note}</div>
-                        )}
                       </div>
 
-                      <div className="flex shrink-0 flex-wrap gap-2">
+                      {emails.length > 0 && (
+                        <div className="rounded-xl bg-[#1E0B36] px-3 py-2 text-[11.5px] text-white/70">
+                          <span className="font-bold text-[#FACC15]">Redeemed by: </span>
+                          {emails.join(', ')}
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
                           onClick={() => handleCopyToken(t.token)}
-                          className="h-9 cursor-pointer rounded-full border border-[#FACC15]/35 bg-[#35185E] px-3.5 text-[12px] font-bold text-white"
+                          className="h-8 cursor-pointer rounded-full border border-[#FACC15]/35 bg-[#35185E] px-3.5 text-[12px] font-bold text-white"
                         >
                           Copy
                         </button>
@@ -1027,7 +1257,7 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
                             await toggleAccessToken(t.id, t.active === false)
                             flash(t.active === false ? 'Token activated' : 'Token paused')
                           }}
-                          className="h-9 cursor-pointer rounded-full border border-[#FACC15]/35 bg-[#1E0B36] px-3.5 text-[12px] font-bold text-[#FACC15]"
+                          className="h-8 cursor-pointer rounded-full border border-[#FACC15]/35 bg-[#1E0B36] px-3.5 text-[12px] font-bold text-[#FACC15]"
                         >
                           {t.active === false ? 'Enable' : 'Pause'}
                         </button>
@@ -1037,7 +1267,7 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
                             await deleteAccessToken(t.id)
                             flash('Token deleted')
                           }}
-                          className="h-9 cursor-pointer rounded-full border border-red-400/35 bg-red-500/15 px-3.5 text-[12px] font-bold text-red-200"
+                          className="h-8 cursor-pointer rounded-full border border-red-400/35 bg-red-500/15 px-3.5 text-[12px] font-bold text-red-200"
                         >
                           Delete
                         </button>
@@ -1045,6 +1275,11 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
                     </div>
                   )
                 })}
+                {filteredHistoryTokens.length === 0 && (
+                  <div className="rounded-2xl border border-[#FACC15]/20 bg-[#2A124C] py-10 text-center text-[13.5px] text-white/50">
+                    No tokens match this filter.
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -1053,13 +1288,13 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
           {tab === 'theme' && (
             <div className="mx-auto max-w-[760px] space-y-5">
               <div>
-                <h1 className="text-[24px] font-extrabold">App Theme Settings</h1>
+                <h1 className="text-[22px] font-extrabold sm:text-[24px]">App Theme Settings</h1>
                 <p className="text-[13px] text-white/55">
                   Customize Arfa Cut brand colors across the app
                 </p>
               </div>
 
-              <div className="rounded-3xl border border-[#FACC15]/30 bg-[#2A124C] p-5 space-y-5">
+              <div className="space-y-5 rounded-3xl border border-[#FACC15]/30 bg-[#2A124C] p-5">
                 <div>
                   <div className="text-[13px] font-bold text-white/75">Quick Presets</div>
                   <div className="mt-2.5 grid gap-2.5 sm:grid-cols-3">
@@ -1162,13 +1397,13 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
           {tab === 'branding' && (
             <div className="mx-auto max-w-[760px] space-y-5">
               <div>
-                <h1 className="text-[24px] font-extrabold">Logo & Banner</h1>
+                <h1 className="text-[22px] font-extrabold sm:text-[24px]">Logo & Banner</h1>
                 <p className="text-[13px] text-white/55">
                   Update app branding and global announcement banner
                 </p>
               </div>
 
-              <div className="rounded-3xl border border-[#FACC15]/30 bg-[#2A124C] p-5 space-y-4">
+              <div className="space-y-4 rounded-3xl border border-[#FACC15]/30 bg-[#2A124C] p-5">
                 <div className="flex items-center gap-4">
                   <img
                     src={draftConfig.logoUrl || '/logo.jpg'}
@@ -1213,7 +1448,7 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
                     onClick={() =>
                       setDraftConfig((prev) => ({ ...prev, bannerEnabled: !prev.bannerEnabled }))
                     }
-                    className={`h-8 w-14 cursor-pointer rounded-full p-1 transition-colors ${
+                    className={`h-8 w-14 shrink-0 cursor-pointer rounded-full p-1 transition-colors ${
                       draftConfig.bannerEnabled ? 'bg-[#FACC15]' : 'bg-white/20'
                     }`}
                   >
@@ -1264,13 +1499,57 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
           {tab === 'settings' && (
             <div className="mx-auto max-w-[760px] space-y-5">
               <div>
-                <h1 className="text-[24px] font-extrabold">Admin Settings</h1>
+                <h1 className="text-[22px] font-extrabold sm:text-[24px]">Admin Settings</h1>
                 <p className="text-[13px] text-white/55">
-                  Control access token enforcement, maintenance mode, and admin security
+                  Control access token enforcement, sound & vibration, and security settings
                 </p>
               </div>
 
-              <div className="rounded-3xl border border-[#FACC15]/30 bg-[#2A124C] p-5 space-y-4">
+              <div className="space-y-4 rounded-3xl border border-[#FACC15]/30 bg-[#2A124C] p-5">
+                <div className="flex items-center justify-between rounded-2xl bg-[#1E0B36] p-4">
+                  <div>
+                    <div className="text-[14px] font-bold">Touch Vibration</div>
+                    <div className="text-[12px] text-white/55">
+                      Haptic vibration feedback on every tap
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => toggleFeedbackSetting('haptics')}
+                    className={`h-8 w-14 shrink-0 cursor-pointer rounded-full p-1 transition-colors ${
+                      feedbackPrefs.haptics ? 'bg-[#FACC15]' : 'bg-white/20'
+                    }`}
+                  >
+                    <div
+                      className={`h-6 w-6 rounded-full bg-[#1E0B36] transition-transform ${
+                        feedbackPrefs.haptics ? 'translate-x-6' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between rounded-2xl bg-[#1E0B36] p-4">
+                  <div>
+                    <div className="text-[14px] font-bold">Click Sound</div>
+                    <div className="text-[12px] text-white/55">
+                      Crisp audio click feedback on every tap
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => toggleFeedbackSetting('sound')}
+                    className={`h-8 w-14 shrink-0 cursor-pointer rounded-full p-1 transition-colors ${
+                      feedbackPrefs.sound ? 'bg-[#FACC15]' : 'bg-white/20'
+                    }`}
+                  >
+                    <div
+                      className={`h-6 w-6 rounded-full bg-[#1E0B36] transition-transform ${
+                        feedbackPrefs.sound ? 'translate-x-6' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+
                 <div className="flex items-center justify-between rounded-2xl bg-[#1E0B36] p-4">
                   <div>
                     <div className="text-[14px] font-bold">Require Access Token</div>
@@ -1380,6 +1659,125 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
           )
         })}
       </nav>
+
+      {/* Token Created Popup */}
+      {createdTokenModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-5 backdrop-blur-sm">
+          <div className="w-full max-w-[380px] rounded-3xl border border-[#FACC15]/45 bg-[#2A124C] p-6 text-center shadow-2xl">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#FACC15] text-[#1E0B36]">
+              <Mdi name="check-bold" size={28} />
+            </div>
+            <h2 className="mt-3 text-[20px] font-black text-white">Access Token Created!</h2>
+            <p className="mt-1 text-[12.5px] text-white/65">
+              {createdTokenModal.planName} ·{' '}
+              {createdTokenModal.expiresAt
+                ? `${createdTokenModal.expiryDays} Days`
+                : 'Lifetime'}{' '}
+              · {createdTokenModal.maxUsers === 0 ? 'Unlimited' : createdTokenModal.maxUsers} user(s)
+            </p>
+            <div className="mt-4 break-all rounded-2xl border border-[#FACC15]/35 bg-[#1E0B36] p-3.5 font-mono text-[12.5px] font-bold text-[#FACC15] select-text">
+              {createdTokenModal.token}
+            </div>
+            <div className="mt-4 flex gap-2.5">
+              <button
+                type="button"
+                onClick={() => handleCopyToken(createdTokenModal.token)}
+                className="flex h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#FACC15] text-[13.5px] font-extrabold text-[#1E0B36]"
+              >
+                <Mdi name="content-copy" size={17} />
+                Copy Token
+              </button>
+              <button
+                type="button"
+                onClick={() => setCreatedTokenModal(null)}
+                className="h-11 cursor-pointer rounded-full border border-[#FACC15]/30 bg-[#35185E] px-5 text-[13.5px] font-bold text-white"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Suspend Duration Modal */}
+      {suspendTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-5 backdrop-blur-sm">
+          <div className="w-full max-w-[380px] rounded-3xl border border-[#FACC15]/40 bg-[#2A124C] p-6 shadow-2xl">
+            <h2 className="text-[19px] font-black text-white">Suspend User</h2>
+            <p className="mt-1 truncate text-[12.5px] text-white/65">
+              {suspendTarget.email || suspendTarget.displayName}
+            </p>
+            <div className="mt-4 grid grid-cols-3 gap-2">
+              {[
+                { days: 1, label: '1 Day' },
+                { days: 3, label: '3 Days' },
+                { days: 7, label: '7 Days' },
+                { days: 15, label: '15 Days' },
+                { days: 30, label: '30 Days' },
+                { days: 0, label: 'Permanent' },
+              ].map((opt) => (
+                <button
+                  key={opt.days}
+                  type="button"
+                  onClick={() => setSuspendDays(opt.days)}
+                  className={`h-10 cursor-pointer rounded-xl text-[12px] font-bold ${
+                    suspendDays === opt.days
+                      ? 'bg-[#FACC15] text-[#1E0B36]'
+                      : 'border border-[#FACC15]/25 bg-[#1E0B36] text-white/80'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <div className="mt-5 flex gap-2.5">
+              <button
+                type="button"
+                onClick={() => setSuspendTarget(null)}
+                className="h-11 flex-1 cursor-pointer rounded-full border border-[#FACC15]/30 bg-[#35185E] text-[13px] font-bold text-white"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmSuspend}
+                className="h-11 flex-1 cursor-pointer rounded-full bg-[#FACC15] text-[13px] font-extrabold text-[#1E0B36]"
+              >
+                Confirm Suspend
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete User Confirmation Modal */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-5 backdrop-blur-sm">
+          <div className="w-full max-w-[380px] rounded-3xl border border-red-400/40 bg-[#2A124C] p-6 shadow-2xl">
+            <h2 className="text-[19px] font-black text-white">Delete User?</h2>
+            <p className="mt-1.5 text-[13px] text-white/70">
+              Permanently remove <strong>{deleteTarget.email || deleteTarget.uid}</strong> from
+              Firestore?
+            </p>
+            <div className="mt-5 flex gap-2.5">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="h-11 flex-1 cursor-pointer rounded-full border border-[#FACC15]/30 bg-[#35185E] text-[13px] font-bold text-white"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDeleteUser}
+                className="h-11 flex-1 cursor-pointer rounded-full bg-red-500 text-[13px] font-extrabold text-white"
+              >
+                Delete User
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {toast && (
         <div className="pointer-events-none fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-full border border-[#FACC15]/40 bg-[#2A124C] px-4 py-2 text-[12.5px] font-bold text-[#FACC15] shadow-xl">
