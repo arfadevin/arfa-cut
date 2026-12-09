@@ -426,6 +426,7 @@ export default function App() {
   if (screen === 'admin') {
     return (
       <AdminPanelScreen
+        user={user}
         appConfig={appConfig}
         onBackToApp={() => navigate(user ? 'home' : 'login')}
       />

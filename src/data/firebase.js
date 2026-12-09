@@ -6,6 +6,7 @@ import {
   GoogleAuthProvider,
   onAuthStateChanged,
   signInWithCredential,
+  signInWithEmailAndPassword,
   signInWithPopup,
   signInWithRedirect,
   signOut,
@@ -92,6 +93,11 @@ if (typeof window !== 'undefined') {
   }
 }
 
+export async function signInAdminWithEmail(email, password) {
+  const result = await signInWithEmailAndPassword(auth, email.trim(), password)
+  return result.user
+}
+
 export async function signOutUser() {
   await signOut(auth)
 }
@@ -115,5 +121,18 @@ export function formatAuthError(error) {
   if (code === 'auth/network-request-failed') {
     return 'Network error. Please check your internet connection and try again.'
   }
-  return error?.message || 'Unable to sign in with Google. Please try again.'
+  if (
+    code === 'auth/invalid-credential' ||
+    code === 'auth/wrong-password' ||
+    code === 'auth/user-not-found'
+  ) {
+    return 'Invalid email or password.'
+  }
+  if (code === 'auth/invalid-email') {
+    return 'Please enter a valid email address.'
+  }
+  if (code === 'auth/too-many-requests') {
+    return 'Too many failed attempts. Please wait a moment and try again.'
+  }
+  return error?.message || 'Unable to sign in. Please try again.'
 }

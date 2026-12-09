@@ -11,9 +11,8 @@ import {
   TOKEN_PREFIX,
   updateUserRecord,
 } from '../data/adminBackend'
+import { formatAuthError, signInAdminWithEmail, signOutUser } from '../data/firebase'
 import { Mdi } from './Mdi'
-
-const ADMIN_SESSION_KEY = 'arfa-cut-admin-unlocked'
 
 const SIDEBAR_ITEMS = [
   { id: 'dashboard', icon: 'view-dashboard-outline', label: 'Dashboard' },
@@ -58,15 +57,15 @@ function formatRelative(ts) {
   return `${Math.floor(hrs / 24)}d ago`
 }
 
-export function AdminPanelScreen({ appConfig, onBackToApp }) {
-  const [unlocked, setUnlocked] = useState(() => {
-    try {
-      return sessionStorage.getItem(ADMIN_SESSION_KEY) === '1'
-    } catch {
-      return false
-    }
-  })
-  const [passcodeInput, setPasscodeInput] = useState('')
+export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
+  const adminEmail = (appConfig?.adminEmail || DEFAULT_APP_CONFIG.adminEmail || 'softy11mm@gmail.com')
+    .trim()
+    .toLowerCase()
+  const isAuthorizedAdmin = Boolean(user?.email && user.email.toLowerCase() === adminEmail)
+
+  const [emailInput, setEmailInput] = useState(adminEmail)
+  const [passwordInput, setPasswordInput] = useState('')
+  const [signingIn, setSigningIn] = useState(false)
   const [loginError, setLoginError] = useState('')
 
   const [tab, setTab] = useState('dashboard')
@@ -96,7 +95,7 @@ export function AdminPanelScreen({ appConfig, onBackToApp }) {
   }, [appConfig])
 
   useEffect(() => {
-    if (!unlocked) return () => {}
+    if (!isAuthorizedAdmin) return () => {}
     const unsubUsers = subscribeAllUsers(setUsers, (err) => {
       if (err?.code === 'permission-denied') {
         setFirestoreWarn('Firestore rules are blocking admin reads. Using local cache until Firestore rules allow access.')
@@ -111,37 +110,41 @@ export function AdminPanelScreen({ appConfig, onBackToApp }) {
       unsubUsers()
       unsubTokens()
     }
-  }, [unlocked])
+  }, [isAuthorizedAdmin])
 
   const flash = (msg) => {
     setToast(msg)
     setTimeout(() => setToast(''), 2400)
   }
 
-  const handleAdminUnlock = (e) => {
+  const handleAdminLogin = async (e) => {
     e.preventDefault()
-    const expected = (appConfig?.adminPasscode || DEFAULT_APP_CONFIG.adminPasscode).trim()
-    if (passcodeInput.trim() === expected) {
-      setUnlocked(true)
-      setLoginError('')
-      try {
-        sessionStorage.setItem(ADMIN_SESSION_KEY, '1')
-      } catch {
-        // Ignore sessionStorage errors.
+    if (signingIn) return
+    const cleanEmail = emailInput.trim().toLowerCase()
+    if (!cleanEmail || !passwordInput) {
+      setLoginError('Please enter both email and password.')
+      return
+    }
+    setLoginError('')
+    setSigningIn(true)
+    try {
+      const signedUser = await signInAdminWithEmail(cleanEmail, passwordInput)
+      if ((signedUser?.email || '').toLowerCase() !== adminEmail) {
+        await signOutUser()
+        setLoginError(`Access denied. Only ${adminEmail} can access the admin panel.`)
+      } else {
+        setPasswordInput('')
       }
-    } else {
-      setLoginError('Incorrect admin passcode.')
+    } catch (err) {
+      setLoginError(formatAuthError(err))
+    } finally {
+      setSigningIn(false)
     }
   }
 
-  const handleAdminLock = () => {
-    setUnlocked(false)
-    setPasscodeInput('')
-    try {
-      sessionStorage.removeItem(ADMIN_SESSION_KEY)
-    } catch {
-      // Ignore sessionStorage errors.
-    }
+  const handleAdminSignOut = async () => {
+    await signOutUser()
+    setPasswordInput('')
   }
 
   const stats = useMemo(() => {
@@ -228,7 +231,7 @@ export function AdminPanelScreen({ appConfig, onBackToApp }) {
     flash(successMsg || 'Settings saved')
   }
 
-  if (!unlocked) {
+  if (!isAuthorizedAdmin) {
     return (
       <main className="flex h-[100dvh] w-full flex-col items-center justify-center overflow-hidden bg-[#1E0B36] px-6 text-white">
         <div className="w-full max-w-[400px] rounded-3xl border border-[#FACC15]/35 bg-[#2A124C] p-6 shadow-2xl">
@@ -239,18 +242,34 @@ export function AdminPanelScreen({ appConfig, onBackToApp }) {
             </span>
           </div>
 
-          <h1 className="mt-5 text-[24px] font-extrabold">Admin Panel Login</h1>
+          <h1 className="mt-5 text-[24px] font-extrabold">Admin Sign In</h1>
           <p className="mt-1 text-[13px] text-white/60">
-            Enter your admin passcode to manage users, access tokens, and theme settings.
+            Sign in with your admin email and password to manage users, tokens, and settings.
           </p>
 
-          <form onSubmit={handleAdminUnlock} className="mt-5 flex flex-col gap-3">
+          {user?.email && user.email.toLowerCase() !== adminEmail && (
+            <div className="mt-3 rounded-xl border border-red-400/40 bg-red-500/15 px-3 py-2 text-[12px] text-red-200">
+              Currently signed in as <strong>{user.email}</strong> (not admin). Sign in with your
+              admin email below.
+            </div>
+          )}
+
+          <form onSubmit={handleAdminLogin} className="mt-5 flex flex-col gap-3">
+            <input
+              type="email"
+              value={emailInput}
+              onChange={(e) => setEmailInput(e.target.value)}
+              placeholder="Admin email"
+              autoComplete="email"
+              className="h-12 w-full rounded-2xl border border-[#FACC15]/35 bg-[#1E0B36] px-4 text-[14px] font-semibold text-white placeholder-white/35 outline-none focus:border-[#FACC15]"
+            />
             <input
               type="password"
-              value={passcodeInput}
-              onChange={(e) => setPasscodeInput(e.target.value)}
-              placeholder="Admin passcode"
-              className="h-12 w-full rounded-2xl border border-[#FACC15]/35 bg-[#1E0B36] px-4 text-[14.5px] font-semibold text-white placeholder-white/35 outline-none focus:border-[#FACC15]"
+              value={passwordInput}
+              onChange={(e) => setPasswordInput(e.target.value)}
+              placeholder="Password"
+              autoComplete="current-password"
+              className="h-12 w-full rounded-2xl border border-[#FACC15]/35 bg-[#1E0B36] px-4 text-[14px] font-semibold text-white placeholder-white/35 outline-none focus:border-[#FACC15]"
             />
 
             {loginError && (
@@ -261,9 +280,10 @@ export function AdminPanelScreen({ appConfig, onBackToApp }) {
 
             <button
               type="submit"
-              className="mt-1 h-12 w-full cursor-pointer rounded-full bg-[#FACC15] text-[14.5px] font-extrabold text-[#1E0B36] transition-transform active:scale-[0.98]"
+              disabled={signingIn}
+              className="mt-1 h-12 w-full cursor-pointer rounded-full bg-[#FACC15] text-[14.5px] font-extrabold text-[#1E0B36] transition-transform active:scale-[0.98] disabled:opacity-60"
             >
-              Unlock Admin Panel
+              {signingIn ? 'Signing in...' : 'Sign In to Admin'}
             </button>
           </form>
 
@@ -311,11 +331,11 @@ export function AdminPanelScreen({ appConfig, onBackToApp }) {
           </button>
           <button
             type="button"
-            onClick={handleAdminLock}
+            onClick={handleAdminSignOut}
             className="flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#FACC15] px-3.5 text-[12.5px] font-extrabold text-[#1E0B36]"
           >
-            <Mdi name="lock-outline" size={15} />
-            <span className="hidden sm:inline">Lock</span>
+            <Mdi name="logout-variant" size={15} />
+            <span className="hidden sm:inline">Sign Out</span>
           </button>
         </div>
       </header>
@@ -1101,14 +1121,14 @@ export function AdminPanelScreen({ appConfig, onBackToApp }) {
                 </div>
 
                 <div>
-                  <label className="text-[12px] font-bold text-white/70">Admin Passcode</label>
+                  <label className="text-[12px] font-bold text-white/70">Authorized Admin Email</label>
                   <input
-                    type="text"
-                    value={draftConfig.adminPasscode}
+                    type="email"
+                    value={draftConfig.adminEmail || ''}
                     onChange={(e) =>
-                      setDraftConfig((prev) => ({ ...prev, adminPasscode: e.target.value }))
+                      setDraftConfig((prev) => ({ ...prev, adminEmail: e.target.value }))
                     }
-                    className="mt-1.5 h-11 w-full rounded-2xl border border-[#FACC15]/30 bg-[#1E0B36] px-3.5 font-mono text-[14px] font-bold text-white outline-none focus:border-[#FACC15]"
+                    className="mt-1.5 h-11 w-full rounded-2xl border border-[#FACC15]/30 bg-[#1E0B36] px-3.5 text-[14px] font-semibold text-white outline-none focus:border-[#FACC15]"
                   />
                 </div>
 
@@ -1120,7 +1140,7 @@ export function AdminPanelScreen({ appConfig, onBackToApp }) {
                         {
                           requireAccessToken: draftConfig.requireAccessToken,
                           maintenanceMode: draftConfig.maintenanceMode,
-                          adminPasscode: draftConfig.adminPasscode,
+                          adminEmail: draftConfig.adminEmail,
                         },
                         'Admin settings saved',
                       )
