@@ -202,25 +202,23 @@ export function getTextBoxStyle(track, localT = 0) {
     fontWeight: track.weight || meta.defaultWeight,
     fontStyle: meta.fontStyle || 'normal',
     fontSize: `${fontSize}px`,
-    letterSpacing: meta.id === 'Anton' ? '0.09em' : '0.03em',
-    wordSpacing: meta.id === 'Anton' ? '0.12em' : '0.08em',
-    lineHeight: 1.18,
+    letterSpacing: meta.id === 'Anton' ? '0.14em' : '0.06em',
+    wordSpacing: meta.id === 'Anton' ? '0.24em' : '0.14em',
+    lineHeight: 1.25,
     textTransform: meta.id === 'Anton' ? 'uppercase' : 'none',
     color,
     textShadow: '0 2px 12px rgba(0,0,0,0.6)',
   }
 
   if (styleId === 'bevel-yellow') {
-    const strokePx = Math.max(0.5, Math.round(fontSize * 0.018 * 10) / 10)
     return {
       ...base,
-      WebkitTextStroke: `${strokePx}px #ffee00`,
       background: 'linear-gradient(180deg, #fff94d 0%, #ffee00 50%, #e6d500 100%)',
       WebkitBackgroundClip: 'text',
       backgroundClip: 'text',
       WebkitTextFillColor: 'transparent',
       textShadow: 'none',
-      filter: 'url(#arfa-bevel-yellow) drop-shadow(0 0 8px rgba(255, 238, 0, 0.45))',
+      filter: 'drop-shadow(0 0 8px rgba(255, 238, 0, 0.45))',
     }
   }
 
@@ -232,7 +230,7 @@ export function getTextBoxStyle(track, localT = 0) {
       backgroundClip: 'text',
       WebkitTextFillColor: 'transparent',
       textShadow: 'none',
-      filter: 'url(#arfa-bevel-purple) drop-shadow(0 6px 14px rgba(124, 58, 237, 0.5))',
+      filter: 'drop-shadow(0 6px 14px rgba(124, 58, 237, 0.5))',
     }
   }
 

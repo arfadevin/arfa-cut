@@ -177,7 +177,14 @@ export function PromptScreen({ canEdit = true, onRequireToken, onBack, onSendToE
       return
     }
     const text = transcript.trim() || SAMPLE_TRANSCRIPT
-    const recipe = buildDemoRecipe({ transcript: text, ratio, fps, facecam: false, styleId })
+    const recipe = buildDemoRecipe({
+      transcript: text,
+      ratio,
+      fps,
+      facecam: false,
+      styleId,
+      color: selectedColor,
+    })
     onSendToEditor({ code: recipe, ratio, fps })
   }
 

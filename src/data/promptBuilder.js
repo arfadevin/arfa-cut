@@ -251,8 +251,8 @@ export function buildMasterPrompt({
 - Aspect ratio: ${ratio}
 - Resolution: 1080p
 - Frame rate: ${fps} fps (the finest useful timing step is ${step.toFixed(3)}s)
-- Theme color: ${color.label} (${color.hex}) — use ${color.id === 'custom' ? `custom accent ${color.hex}` : `theme=${color.id} (${color.hex})`} directly; do not ask the user to choose a colour.
-- Typography: Use ONLY two fonts across the entire video — "Anton" (uppercase, Yellow 3D Bevel #FFEE00 glow) for display headlines/hooks, and "Montserrat" (900 italic, Purple 3D Bevel #7C3AED glow) for subheadings/callouts.
+- Theme color: ${color.label} (${color.hex}) — use ${color.hex} as the primary accent/3D gradient color across the ENTIRE video (all capital headlines, subheadings, charts, arrows, and cards). Do NOT switch to fixed yellow or purple unless the user selected that color.
+- Typography: Use ONLY two fonts across the entire video — "Anton" (uppercase, bold capital 3D gradient in ${color.hex}) for display headlines/hooks, and "Montserrat" (900 italic in ${color.hex}) for subheadings/callouts. Keep clean character spacing so words are sharp and readable.
 - Inbuilt Animations (always assign matching \`enter\`/\`anim\` values):
   • Text: fadeUp, popIn, bounceDrop, typewriter, wordPop, blurReveal, slideL, slideR, zoomIn, glitchSnap, glowPulse
   • Images / Video / Cards: kenBurns, springRise, tilt3d, wipeReveal, beatPunch, floatLoop
@@ -321,9 +321,17 @@ function headlineFor(text) {
  * Deterministic recipe in the exact Arfa Cut [ASSETS]/[RECIPE] text format.
  * Used so the Clone can show the full prompt -> recipe -> editor loop offline.
  */
-export function buildDemoRecipe({ transcript, ratio = '16:9', fps = 30, facecam = false, styleId = 'neon_motion' }) {
+export function buildDemoRecipe({
+  transcript,
+  ratio = '16:9',
+  fps = 30,
+  facecam = false,
+  styleId = 'neon_motion',
+  color = null,
+}) {
   const style = PROMPT_STYLES.find((item) => item.id === styleId) || PROMPT_STYLES[0]
-  const theme = style.theme
+  const theme = color?.id && color.id !== 'custom' ? color.id : style.theme
+  const accAttr = color?.hex ? ` acc=${color.hex}` : ''
   const segments = transcriptSegments(transcript)
   if (!segments.length) return ''
 
@@ -338,7 +346,7 @@ export function buildDemoRecipe({ transcript, ratio = '16:9', fps = 30, facecam 
   lines.push('')
   lines.push('[RECIPE]')
   lines.push('v1')
-  lines.push(`00:00.00 --> 00:00.00 scene theme=${theme} grid=rgba(0,0,0,0) vignette=0.6`)
+  lines.push(`00:00.00 --> 00:00.00 scene theme=${theme}${accAttr} grid=rgba(0,0,0,0) vignette=0.6`)
 
   const end = segments[segments.length - 1].end
 

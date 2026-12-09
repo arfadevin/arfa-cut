@@ -890,34 +890,34 @@ function TextLayer({ layer, preset, palette, style }) {
       }
     : {}
   const isYellowDisplay = font === 'display'
-  const computedSize = Math.max(8, size * style.scale)
-  const strokePx = Math.max(0.4, Math.round(computedSize * 0.018 * 10) / 10)
+  const computedSize = Math.max(9, size * style.scale)
+  const accentMain = palette.acc || '#A855F7'
+  const accentLight = palette.acc2 || '#E9D5FF'
   const bevelStyle = isYellowDisplay
     ? {
         fontFamily: "'Anton', sans-serif",
         fontWeight: 400,
         fontStyle: 'normal',
         textTransform: 'uppercase',
-        letterSpacing: '0.09em',
-        wordSpacing: '0.12em',
-        WebkitTextStroke: `${strokePx}px #ffee00`,
-        background: 'linear-gradient(180deg, #fff94d 0%, #ffee00 50%, #e6d500 100%)',
+        letterSpacing: '0.14em',
+        wordSpacing: '0.24em',
+        background: `linear-gradient(180deg, #FFFFFF 0%, ${accentLight} 38%, ${accentMain} 100%)`,
         WebkitBackgroundClip: 'text',
         backgroundClip: 'text',
         WebkitTextFillColor: 'transparent',
-        filter: `url(#arfa-bevel-yellow) drop-shadow(0 0 ${8 * style.scale}px rgba(255, 238, 0, 0.45))`,
+        filter: `drop-shadow(0 0 ${10 * style.scale}px ${accentMain}88)`,
       }
     : {
         fontFamily: "'Montserrat', sans-serif",
         fontWeight: 900,
         fontStyle: 'italic',
-        letterSpacing: '0.03em',
-        wordSpacing: '0.08em',
-        background: 'linear-gradient(180deg, #a78bfa 0%, #7c3aed 50%, #5b21b6 100%)',
+        letterSpacing: '0.06em',
+        wordSpacing: '0.14em',
+        background: `linear-gradient(180deg, ${accentLight} 0%, ${accentMain} 100%)`,
         WebkitBackgroundClip: 'text',
         backgroundClip: 'text',
         WebkitTextFillColor: 'transparent',
-        filter: `url(#arfa-bevel-purple) drop-shadow(0 ${6 * style.scale}px ${14 * style.scale}px rgba(124, 58, 237, 0.5))`,
+        filter: `drop-shadow(0 ${4 * style.scale}px ${12 * style.scale}px ${accentMain}77)`,
       }
 
   return (
@@ -926,7 +926,7 @@ function TextLayer({ layer, preset, palette, style }) {
         width: style.width,
         color,
         fontSize: computedSize,
-        lineHeight: 1.18,
+        lineHeight: 1.25,
         textAlign: align,
         whiteSpace: 'pre-wrap',
         overflow: 'hidden',
@@ -963,7 +963,10 @@ export function RecipePreview({ recipe, ratio, playhead, playing, assetImages })
     return { w: 1920, h: 1080 }
   }, [ratio])
 
-  const palette = THEMES[recipe.theme] || THEMES.pink
+  const basePalette = THEMES[recipe.theme] || THEMES.purple
+  const palette = recipe.sceneAttrs?.acc
+    ? { ...basePalette, acc: recipe.sceneAttrs.acc, acc2: recipe.sceneAttrs.acc }
+    : basePalette
   const byName = useMemo(() => {
     const map = new Map()
     ;(recipe.layers || []).forEach((layer) => {

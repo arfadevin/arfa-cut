@@ -176,32 +176,28 @@ function renderFrame(ctx, width, height, recipe, t, imageMap, assetImages = {}) 
       if ('letterSpacing' in ctx) {
         ctx.letterSpacing =
           fontMeta.id === 'Anton'
-            ? `${Math.max(2, Math.round(fontSize * 0.09))}px`
-            : `${Math.max(1, Math.round(fontSize * 0.03))}px`
+            ? `${Math.max(3, Math.round(fontSize * 0.14))}px`
+            : `${Math.max(2, Math.round(fontSize * 0.06))}px`
       }
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
 
       if (textStyle === 'bevel-yellow') {
         const grad = ctx.createLinearGradient(0, -fontSize / 2, 0, fontSize / 2)
-        grad.addColorStop(0, '#fff94d')
-        grad.addColorStop(0.5, '#ffee00')
-        grad.addColorStop(1, '#e6d500')
-        ctx.shadowColor = 'rgba(255, 238, 0, 0.45)'
-        ctx.shadowBlur = 12 * baseScale
-        ctx.strokeStyle = '#ffee00'
-        ctx.lineWidth = Math.max(1, fontSize * 0.02)
-        ctx.strokeText(clipped, 0, 0)
+        grad.addColorStop(0, '#FFFFFF')
+        grad.addColorStop(0.4, palette.acc2 || '#fff94d')
+        grad.addColorStop(1, palette.acc || '#ffee00')
+        ctx.shadowColor = palette.acc || 'rgba(255, 238, 0, 0.45)'
+        ctx.shadowBlur = 14 * baseScale
         ctx.fillStyle = grad
         ctx.fillText(clipped, 0, 0)
       } else if (textStyle === 'bevel-purple') {
         const grad = ctx.createLinearGradient(0, -fontSize / 2, 0, fontSize / 2)
-        grad.addColorStop(0, '#a78bfa')
-        grad.addColorStop(0.5, '#7c3aed')
-        grad.addColorStop(1, '#5b21b6')
-        ctx.shadowColor = 'rgba(124, 58, 237, 0.5)'
+        grad.addColorStop(0, palette.acc2 || '#a78bfa')
+        grad.addColorStop(1, palette.acc || '#7c3aed')
+        ctx.shadowColor = palette.acc || 'rgba(124, 58, 237, 0.5)'
         ctx.shadowBlur = 16 * baseScale
-        ctx.shadowOffsetY = 6 * baseScale
+        ctx.shadowOffsetY = 5 * baseScale
         ctx.fillStyle = grad
         ctx.fillText(clipped, 0, 0)
       } else if (textStyle === 'highlight') {

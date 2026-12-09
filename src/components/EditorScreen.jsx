@@ -953,11 +953,11 @@ export function EditorScreen({
         {/* Tab body */}
         <div
           className={`min-h-0 flex-1 px-4 ${
-            tab === 'code' ? 'flex flex-col overflow-hidden pb-20' : 'overflow-y-auto pb-6'
+            tab === 'code' ? 'flex flex-col overflow-hidden pb-[74px]' : 'overflow-y-auto pb-6'
           }`}
         >
           {tab === 'code' && (
-            <div className="mt-3 flex min-h-0 flex-1 flex-col gap-3">
+            <div className="mt-2 flex min-h-0 flex-1 flex-col gap-2">
               <div className="grid shrink-0 grid-cols-4 gap-2">
                 {[
                   { label: 'Save', icon: 'content-save-outline', action: () => saveCode(false) },
@@ -969,9 +969,9 @@ export function EditorScreen({
                     key={chip.label}
                     type="button"
                     onClick={chip.action}
-                    className="flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[#FACC15]/30 bg-[#35185E] text-[12.5px] font-bold text-white transition-colors hover:bg-[#432075]"
+                    className="flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[#FACC15]/30 bg-[#35185E] text-[12px] font-bold text-white transition-colors hover:bg-[#432075]"
                   >
-                    <Mdi name={chip.icon} size={15} />
+                    <Mdi name={chip.icon} size={14} />
                     {chip.label}
                   </button>
                 ))}
@@ -981,17 +981,17 @@ export function EditorScreen({
                 type="button"
                 aria-label="Edit the code"
                 onClick={() => setCodeEditorOpen(true)}
-                className="relative flex min-h-[110px] w-full flex-1 cursor-pointer items-start overflow-hidden rounded-2xl border border-[#FACC15]/30 bg-[#17082B] p-4 text-left transition-colors hover:border-[#FACC15]/60"
+                className="relative flex min-h-0 w-full flex-1 cursor-pointer items-start overflow-hidden rounded-2xl border border-[#FACC15]/30 bg-[#17082B] p-3 text-left transition-colors hover:border-[#FACC15]/60"
               >
                 {!code ? (
-                  <div className="pointer-events-none flex h-full w-full flex-col items-center justify-center gap-1.5">
-                    <Mdi name="code-braces" size={34} className="text-[#FACC15]/60" />
-                    <span className="text-[12px] font-semibold text-white/45">
+                  <div className="pointer-events-none flex h-full w-full flex-col items-center justify-center gap-1">
+                    <Mdi name="code-braces" size={26} className="text-[#FACC15]/60" />
+                    <span className="text-[11.5px] font-semibold text-white/45">
                       Tap to paste or edit code
                     </span>
                   </div>
                 ) : (
-                  <pre className="h-full w-full overflow-hidden whitespace-pre-wrap break-words font-mono text-[12.5px] leading-relaxed text-white/90">
+                  <pre className="h-full w-full overflow-hidden whitespace-pre-wrap break-words font-mono text-[12px] leading-relaxed text-white/90">
                     {code}
                   </pre>
                 )}
