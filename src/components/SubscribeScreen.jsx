@@ -2,7 +2,8 @@ import { Mdi } from './Mdi'
 
 const PLAN_FEATURES = ['Every editing feature', 'Unlimited exports', 'Renew monthly, at no cost']
 
-export function SubscribeScreen({ onBack, onOpenSheet, onSignOut }) {
+export function SubscribeScreen({ user, onBack, onOpenSheet, onSignOut }) {
+  const userEmail = user?.email || user?.displayName || 'Google Account'
   return (
     <main className="mx-auto flex min-h-0 w-full max-w-[720px] flex-1 flex-col overflow-y-auto px-6 pb-4 pt-5">
         <header className="flex items-center gap-3">
@@ -28,7 +29,7 @@ export function SubscribeScreen({ onBack, onOpenSheet, onSignOut }) {
               <Mdi name="account-box-outline" size={22} />
             </span>
             <div className="min-w-0">
-              <div className="truncate text-[14.5px] font-semibold">softy11mm@gmail.com</div>
+              <div className="truncate text-[14.5px] font-semibold">{userEmail}</div>
               <div className="text-[12.5px] text-white/40">Renews in 29 days</div>
             </div>
             <button

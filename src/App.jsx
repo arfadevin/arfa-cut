@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { BottomNav } from './components/BottomNav'
 import { EditorScreen } from './components/EditorScreen'
 import { HomeScreen } from './components/HomeScreen'
+import { LoginScreen } from './components/LoginScreen'
 import { Mdi } from './components/Mdi'
 import { ProfileScreen } from './components/ProfileScreen'
 import { ProjectsScreen } from './components/ProjectsScreen'
@@ -9,6 +10,12 @@ import { PromptScreen } from './components/PromptScreen'
 import { Sheet, SheetRow } from './components/Sheet'
 import { SubscribeScreen } from './components/SubscribeScreen'
 import { triggerTapFeedback } from './data/feedback'
+import {
+  checkGoogleRedirectResult,
+  formatAuthError,
+  signOutUser,
+  subscribeAuthState,
+} from './data/firebase'
 import {
   APP_VERSION,
   GUIDE_SECTIONS,
@@ -35,7 +42,7 @@ const SHEET_TITLES = {
   renew: 'Renew your plan',
 }
 
-function AppSheetContent({ sheetId, onNavigate, onOpenSheet }) {
+function AppSheetContent({ sheetId, user, onNavigate, onOpenSheet, onSignOut }) {
   switch (sheetId) {
     case 'get-app':
       return (
@@ -53,11 +60,16 @@ function AppSheetContent({ sheetId, onNavigate, onOpenSheet }) {
         <div className="flex flex-col gap-2">
           <div className="rounded-2xl border border-[#FACC15]/30 bg-[#1E0B36] p-4">
             <div className="text-[13px] text-white/40">Signed in as</div>
-            <div className="mt-1 text-[15px] font-semibold">softy11mm@gmail.com</div>
+            <div className="mt-1 text-[15px] font-semibold">
+              {user?.email || user?.displayName || 'Google Account'}
+            </div>
           </div>
           <button
             type="button"
-            onClick={() => onOpenSheet(null)}
+            onClick={() => {
+              onOpenSheet(null)
+              onSignOut?.()
+            }}
             className="mt-2 h-11 cursor-pointer rounded-full bg-white text-[14px] font-extrabold text-[#1E0B36] hover:bg-white/90"
           >
             Sign out
@@ -208,6 +220,7 @@ function AppSheetContent({ sheetId, onNavigate, onOpenSheet }) {
 
 function pathToScreen(pathname) {
   const clean = (pathname || '/').replace(/\/+$/, '') || '/'
+  if (clean === '/login') return 'login'
   if (clean === '/editor') return 'editor'
   if (clean === '/prompt') return 'prompt'
   if (clean === '/projects') return 'projects'
@@ -217,6 +230,7 @@ function pathToScreen(pathname) {
 }
 
 function screenToPath(screen) {
+  if (screen === 'login') return '/login'
   if (screen === 'editor') return '/editor'
   if (screen === 'prompt') return '/prompt'
   if (screen === 'projects') return '/projects'
@@ -227,10 +241,34 @@ function screenToPath(screen) {
 
 export default function App() {
   const [screen, setScreen] = useState(() => pathToScreen(window.location.pathname))
+  const [user, setUser] = useState(null)
+  const [authReady, setAuthReady] = useState(false)
+  const [authError, setAuthError] = useState('')
   const [editorSeed, setEditorSeed] = useState(null)
   const [editorKey, setEditorKey] = useState(0)
   const [sheetId, setSheetId] = useState(null)
   const [recentProjects, setRecentProjects] = useState(() => loadRecentProjects())
+
+  useEffect(() => {
+    checkGoogleRedirectResult().catch((err) => {
+      setAuthError(formatAuthError(err))
+    })
+    const unsubscribe = subscribeAuthState((firebaseUser) => {
+      setUser(firebaseUser)
+      setAuthReady(true)
+      try {
+        if (!firebaseUser && window.location.pathname !== '/login') {
+          window.history.replaceState(null, '', '/login')
+        } else if (firebaseUser && window.location.pathname === '/login') {
+          window.history.replaceState(null, '', '/')
+          setScreen('home')
+        }
+      } catch {
+        // Ignore history errors in restricted origins.
+      }
+    })
+    return () => unsubscribe()
+  }, [])
 
   useEffect(() => {
     const onPopState = () => {
@@ -293,6 +331,16 @@ export default function App() {
     setRecentProjects([])
   }
 
+  const handleSignOut = async () => {
+    try {
+      await signOutUser()
+      setSheetId(null)
+      goTo('login')
+    } catch (err) {
+      setAuthError(formatAuthError(err))
+    }
+  }
+
   const navigate = (route) => {
     if (route === 'editor') {
       goTo('editor')
@@ -313,6 +361,19 @@ export default function App() {
     }
   }
 
+  if (!authReady) {
+    return (
+      <div className="flex h-[100dvh] w-full flex-col items-center justify-center bg-[#1E0B36] text-white">
+        <div className="text-[24px] font-extrabold tracking-[-0.5px]">Arfa Cut</div>
+        <div className="mt-3 text-[13px] font-semibold text-[#FACC15]">Connecting...</div>
+      </div>
+    )
+  }
+
+  if (!user) {
+    return <LoginScreen initialError={authError} />
+  }
+
   const showBottomCards = screen === 'home' || screen === 'subscribe' || screen === 'profile'
 
   return (
@@ -331,19 +392,21 @@ export default function App() {
 
           {screen === 'subscribe' && (
             <SubscribeScreen
+              user={user}
               onBack={() => navigate('home')}
               onOpenSheet={setSheetId}
-              onSignOut={() => navigate('home')}
+              onSignOut={handleSignOut}
             />
           )}
 
           {screen === 'profile' && (
             <ProfileScreen
+              user={user}
               recentCount={recentProjects.length}
               onBack={() => navigate('home')}
               onClearProjects={handleClearProjects}
               onOpenSheet={setSheetId}
-              onSignOut={() => navigate('home')}
+              onSignOut={handleSignOut}
             />
           )}
 
@@ -388,7 +451,13 @@ export default function App() {
         title={SHEET_TITLES[sheetId] || ''}
         onClose={() => setSheetId(null)}
       >
-        <AppSheetContent sheetId={sheetId} onNavigate={navigate} onOpenSheet={setSheetId} />
+        <AppSheetContent
+          sheetId={sheetId}
+          user={user}
+          onNavigate={navigate}
+          onOpenSheet={setSheetId}
+          onSignOut={handleSignOut}
+        />
       </Sheet>
     </>
   )

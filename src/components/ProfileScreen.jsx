@@ -21,6 +21,7 @@ const RESOURCES = [
 ]
 
 export function ProfileScreen({
+  user,
   recentCount = 0,
   onBack,
   onClearProjects,
@@ -30,6 +31,13 @@ export function ProfileScreen({
   const [prefs, setPrefs] = useState(loadPrefs)
   const [feedback, setFeedback] = useState(loadFeedbackPrefs)
   const [toast, setToast] = useState('')
+  const displayName = user?.displayName || 'Arfa Cut Creator'
+  const userEmail = user?.email || 'Signed in with Google'
+  const initials = (user?.displayName || user?.email || 'AC')
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || '')
+    .join('') || 'AC'
 
   const toggleFeedback = (key) => {
     const next = saveFeedbackPrefs({ ...feedback, [key]: !feedback[key] })
@@ -70,18 +78,30 @@ export function ProfileScreen({
         {/* Account Card */}
         <section className="mt-6 rounded-2xl border border-[#FACC15]/25 bg-[#2A124C] p-4">
           <div className="flex items-center gap-3.5">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#FACC15] text-[17px] font-black text-[#1E0B36]">
-              AC
-            </div>
+            {user?.photoURL ? (
+              <img
+                src={user.photoURL}
+                alt={displayName}
+                referrerPolicy="no-referrer"
+                className="h-12 w-12 shrink-0 rounded-full border border-[#FACC15]/50 object-cover"
+              />
+            ) : (
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#FACC15] text-[17px] font-black text-[#1E0B36]">
+                {initials}
+              </div>
+            )}
             <div className="min-w-0 flex-1">
               <div className="truncate text-[15.5px] font-bold text-white">
-                softy11mm@gmail.com
+                {displayName}
               </div>
-              <div className="mt-0.5 flex items-center gap-2">
+              <div className="truncate text-[12.5px] text-white/65">
+                {userEmail}
+              </div>
+              <div className="mt-1 flex items-center gap-2">
                 <span className="rounded-full bg-[#FACC15]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#FACC15]">
-                  Beta Plan
+                  Google Account
                 </span>
-                <span className="text-[12px] text-white/50">Synced locally</span>
+                <span className="text-[12px] text-white/50">Firebase Auth</span>
               </div>
             </div>
           </div>
