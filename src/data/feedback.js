@@ -60,11 +60,21 @@ function playClickSound() {
   }
 }
 
+let lastTapAt = 0
+
 export function triggerTapFeedback() {
+  const now = Date.now()
+  if (now - lastTapAt < 65) return
+  lastTapAt = now
+
   const prefs = loadFeedbackPrefs()
-  if (prefs.haptics && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+  if (prefs.haptics) {
     try {
-      navigator.vibrate(14)
+      if (typeof window !== 'undefined' && typeof window.AndroidBridge?.vibrate === 'function') {
+        window.AndroidBridge.vibrate(25)
+      } else if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate(25)
+      }
     } catch {
       // Ignore vibration errors.
     }

@@ -337,11 +337,13 @@ export default function App() {
     }
     window.addEventListener('popstate', onPopState)
     window.addEventListener('keydown', blockRefresh)
-    document.addEventListener('pointerdown', onPointerDown, { passive: true })
+    document.addEventListener('pointerdown', onPointerDown, { passive: true, capture: true })
+    document.addEventListener('click', onPointerDown, { passive: true, capture: true })
     return () => {
       window.removeEventListener('popstate', onPopState)
       window.removeEventListener('keydown', blockRefresh)
-      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('pointerdown', onPointerDown, { capture: true })
+      document.removeEventListener('click', onPointerDown, { capture: true })
     }
   }, [])
 
@@ -435,9 +437,37 @@ export default function App() {
 
   if (!authReady) {
     return (
-      <div className="flex h-[100dvh] w-full flex-col items-center justify-center bg-[#1E0B36] text-white">
-        <div className="text-[24px] font-extrabold tracking-[-0.5px]">Arfa Cut</div>
-        <div className="mt-3 text-[13px] font-semibold text-[#FACC15]">Connecting...</div>
+      <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-[#1E0B36] text-white">
+        <main className="mx-auto flex min-h-0 w-full max-w-[720px] flex-1 flex-col px-6 pb-3 pt-6">
+          {/* Skeleton Header */}
+          <div className="h-8 w-32 animate-pulse rounded-xl bg-[#2A124C]" />
+
+          {/* Skeleton Hero Cards */}
+          <div className="mt-7 flex flex-col gap-4">
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className="flex h-[84px] w-full animate-pulse items-center gap-4 rounded-2xl border border-[#FACC15]/15 bg-[#2A124C] p-2 pr-4"
+              >
+                <div className="h-[68px] w-[68px] shrink-0 rounded-xl bg-[#35185E]" />
+                <div className="flex flex-1 flex-col gap-2">
+                  <div className="h-5 w-36 rounded-lg bg-[#35185E]" />
+                  <div className="h-3 w-24 rounded-md bg-[#35185E]/70" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </main>
+
+        {/* Skeleton Bottom Nav */}
+        <div className="mx-auto grid w-full max-w-[720px] grid-cols-3 gap-2.5 px-6 pb-5 pt-2">
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className="h-[68px] animate-pulse rounded-2xl border border-[#FACC15]/15 bg-[#2A124C]"
+            />
+          ))}
+        </div>
       </div>
     )
   }
