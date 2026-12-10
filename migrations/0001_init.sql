@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, amount REAL NOT NULL, email TEXT, claim_hash TEXT NOT NULL, status TEXT NOT NULL, txn_id TEXT, utr TEXT, token_plain TEXT, created_at INTEGER NOT NULL, paid_at INTEGER);
+CREATE TABLE IF NOT EXISTS tokens (hash TEXT PRIMARY KEY, order_id TEXT NOT NULL, token_hint TEXT NOT NULL, expires_at INTEGER NOT NULL, status TEXT NOT NULL, created_at INTEGER NOT NULL, redeemed_at INTEGER);
+CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, token_hash TEXT NOT NULL, expires_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);

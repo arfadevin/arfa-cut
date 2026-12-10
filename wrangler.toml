@@ -1,0 +1,8 @@
+name = "arfa-cut"
+compatibility_date = "2026-12-10"
+pages_build_output_dir = "dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "arfacut-product"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
