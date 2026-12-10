@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AdminPanelScreen } from './components/AdminPanelScreen'
+import { BuyScreen } from './components/BuyScreen'
 import { ArfaBevelFilters } from './components/ArfaBevelFilters'
 import { BottomNav } from './components/BottomNav'
 import { EditorScreen } from './components/EditorScreen'
@@ -12,6 +13,7 @@ import { PromptScreen } from './components/PromptScreen'
 import { Sheet, SheetRow } from './components/Sheet'
 import { SubscribeScreen } from './components/SubscribeScreen'
 import { triggerTapFeedback } from './data/feedback'
+import { getProductSession } from './data/productAccess'
 import {
   checkUserAccess,
   DEFAULT_APP_CONFIG,
@@ -254,25 +256,29 @@ function AppSheetContent({ sheetId, user, onNavigate, onOpenSheet, onSignOut }) 
 
 function pathToScreen(pathname) {
   const clean = (pathname || '/').replace(/\/+$/, '') || '/'
-  if (clean === '/adminpanelmeloginkro') return 'admin'
-  if (clean === '/login') return 'login'
-  if (clean === '/editor') return 'editor'
-  if (clean === '/prompt') return 'prompt'
-  if (clean === '/projects') return 'projects'
-  if (clean === '/subscription' || clean === '/subscribtion') return 'subscribe'
-  if (clean === '/profile') return 'profile'
+  if (clean === '/') return 'store'
+  const appPath = clean.replace(/^\/arfacutapp/, '') || '/'
+  if (appPath === '/') return 'home'
+  if (appPath === '/adminpanelmeloginkro') return 'admin'
+  if (appPath === '/login') return 'login'
+  if (appPath === '/editor') return 'editor'
+  if (appPath === '/prompt') return 'prompt'
+  if (appPath === '/projects') return 'projects'
+  if (appPath === '/subscription' || appPath === '/subscribtion') return 'subscribe'
+  if (appPath === '/profile') return 'profile'
   return 'home'
 }
 
 function screenToPath(screen) {
-  if (screen === 'admin') return '/adminpanelmeloginkro'
-  if (screen === 'login') return '/login'
-  if (screen === 'editor') return '/editor'
-  if (screen === 'prompt') return '/prompt'
-  if (screen === 'projects') return '/projects'
-  if (screen === 'subscribe') return '/subscription'
-  if (screen === 'profile') return '/profile'
-  return '/'
+  if (screen === 'store') return '/'
+  if (screen === 'admin') return '/arfacutapp/adminpanelmeloginkro'
+  if (screen === 'login') return '/arfacutapp/login'
+  if (screen === 'editor') return '/arfacutapp/editor'
+  if (screen === 'prompt') return '/arfacutapp/prompt'
+  if (screen === 'projects') return '/arfacutapp/projects'
+  if (screen === 'subscribe') return '/arfacutapp/subscription'
+  if (screen === 'profile') return '/arfacutapp/profile'
+  return '/arfacutapp'
 }
 
 export default function App() {
@@ -310,11 +316,12 @@ export default function App() {
       setUser(firebaseUser)
       setAuthReady(true)
       try {
-        if (window.location.pathname === '/adminpanelmeloginkro') return
-        if (!firebaseUser && window.location.pathname !== '/login') {
-          window.history.replaceState(null, '', '/login')
-        } else if (firebaseUser && window.location.pathname === '/login') {
-          window.history.replaceState(null, '', '/')
+        if (window.location.pathname === '/' || window.location.pathname === '/arfacutapp/adminpanelmeloginkro') return
+        if (getProductSession()) return
+        if (!firebaseUser && !window.location.pathname.endsWith('/login')) {
+          window.history.replaceState(null, '', '/arfacutapp/login')
+        } else if (firebaseUser && window.location.pathname.endsWith('/login')) {
+          window.history.replaceState(null, '', '/arfacutapp')
           setScreen('home')
         }
       } catch {
@@ -370,7 +377,10 @@ export default function App() {
     setRecentProjects(deleteRecentProject(id))
   }
 
-  const accessStatus = checkUserAccess(userDoc, appConfig)
+  const productSession = getProductSession()
+  const accessStatus = productSession
+    ? { allowed: true, reason: 'product', label: 'Arfa Cut Product', expiresAt: productSession.expiresAt }
+    : checkUserAccess(userDoc, appConfig)
 
   const handleSaveProject = (projectData) => {
     if (!accessStatus.allowed) {
@@ -426,6 +436,10 @@ export default function App() {
     }
   }
 
+  if (screen === 'store') {
+    return <BuyScreen />
+  }
+
   if (screen === 'admin') {
     return (
       <AdminPanelScreen
@@ -473,7 +487,7 @@ export default function App() {
     )
   }
 
-  if (!user) {
+  if (!user && !getProductSession()) {
     return <LoginScreen initialError={authError} />
   }
 

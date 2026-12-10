@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { redeemAccessToken, TOKEN_PREFIX } from '../data/adminBackend'
+import { redeemProductToken } from '../data/productAccess'
 import { Mdi } from './Mdi'
 
 const PLAN_FEATURES = ['Every editing feature', 'Unlimited exports', 'AI Prompt Builder & JSON import']
@@ -42,9 +42,9 @@ export function SubscribeScreen({ user, userDoc, accessStatus, onBack }) {
     setTokenError('')
     setActivating(true)
     try {
-      const updated = await redeemAccessToken(user, tokenInput)
+      const updated = await redeemProductToken(tokenInput)
       setTokenInput('')
-      setCongratsPlan(updated.tokenPlan || 'Access Pass')
+      setCongratsPlan(`Access active until ${new Date(updated.expiresAt).toLocaleDateString()}`)
     } catch (err) {
       setTokenError(err?.message || 'Unable to activate token.')
     } finally {
@@ -144,7 +144,7 @@ export function SubscribeScreen({ user, userDoc, accessStatus, onBack }) {
               type="text"
               value={tokenInput}
               onChange={(e) => setTokenInput(e.target.value)}
-              placeholder={`${TOKEN_PREFIX}...`}
+              placeholder="ARFA-..."
               className="h-11 w-full rounded-2xl border border-[#FACC15]/35 bg-[#1E0B36] px-3.5 font-mono text-[13px] text-white placeholder-white/35 outline-none focus:border-[#FACC15]"
             />
             {tokenError && (

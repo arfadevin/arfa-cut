@@ -35,6 +35,13 @@ npm run dev      # dev server on http://localhost:5173
 npm run build    # production build into dist/
 ```
 
+## Digital product deployment
+
+- `/` is the one-time product checkout page.
+- `/arfacutapp` is the editor app.
+- Set `VITE_PRODUCT_WORKER_URL` from `.env.example` to the deployed product Worker URL before building.
+- The Worker and D1 setup is documented in `/sdcard/ANTIGEM/ArfaCutWorker/README.md`.
+
 ## Notes
 - The app is a UI clone for learning; it is not affiliated with the original product.
 - Video export is simulated (a progress sheet). The recipe can be saved as a `.txt` file instead.
