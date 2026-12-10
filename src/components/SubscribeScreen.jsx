@@ -171,6 +171,16 @@ export function SubscribeScreen({ user, userDoc, accessStatus, onBack }) {
             </div>
           ))}
         </div>
+
+        <a
+          href="https://arfacut.pages.dev/"
+          target="_blank"
+          rel="noreferrer"
+          className="mt-5 flex h-11 w-full items-center justify-center gap-2 rounded-full border border-[#FACC15]/40 bg-[#1E0B36] text-[14px] font-bold text-[#FACC15] hover:bg-[#35185E]"
+        >
+          <Mdi name="open-in-new" size={18} />
+          Open arfacut.pages.dev
+        </a>
       </div>
 
       {/* Congratulations Popup */}
