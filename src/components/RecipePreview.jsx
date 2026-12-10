@@ -1,4 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  computeAEMotion,
+  computeCameraState,
+  getKineticWordTokens,
+  getStageParticles,
+} from '../data/aeMotionEngine'
+import { resolveMotionIconKey } from '../data/motionIcons'
+import { formatAnimatedStat } from '../data/motionWidgets'
+import { MotionIcon } from './MotionIcon'
 
 const THEMES = {
   pink: {
@@ -54,18 +63,6 @@ const PRESETS = {
   'stamp.accent': { surface: 'stamp', color: '$acc' },
 }
 
-const WORD_EMOJI = {
-  rocket: '🚀', money: '💰', app: '📱', video: '🎬', test: '🧪', time: '⏱️',
-  idea: '💡', growth: '📈', code: '⌨️', chat: '💬', ai: '🤖', music: '🎧',
-  photo: '📸', final: '✅', warning: '⚠️', subscribe: '🔔', edit: '✂️',
-}
-
-const ITEM_EMOJI = {
-  'edu.flowchart': '🧭', 'edu.chapter': '📖', 'fin.compound': '💰', 'fin.growth': '📈',
-  'ai.prompt': '🤖', 'ai.chat': '💬', 'grow.chart': '📊', 'biz.funnel': '🕳️',
-  'saas.glassCard': '🪟', 'saas.statNumber': '🔢', 'saas.badge': '🏷️', 'saas.toast': '🔔',
-  'health.pulse': '❤️', 'timeline.dots': '⏱️',
-}
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value))
@@ -162,143 +159,8 @@ function attrPos(layer) {
 
 function motionFor(layer, time) {
   const attrs = layer.attrs || {}
-  const local = time - layer.start
-  const remain = layer.end - time
-  const inDur = Number(attrs.inDur) || 0.45
-  const outDur = Number(attrs.outDur) || 0.35
-  const inName = attrs.in || 'fadeUp'
-  const outName = attrs.out === undefined ? 'fadeOut' : attrs.out
-
-  let opacity = 1
-  let tx = 0
-  let ty = 0
-  let scale = 1
-  let rot = Number(attrs.rot) || 0
-  let clip = null
-  let blur = 0
-  let bright = 1
-
-  if (local < inDur && inName !== 'none') {
-    const p = clamp(local / inDur, 0, 1)
-    const e = easeOut(p)
-    if (inName !== 'typeOn' && inName !== 'none') opacity *= p
-    switch (inName) {
-      case 'fadeUp': ty = (1 - e) * 34; break
-      case 'slideL': tx = -(1 - e) * 120; break
-      case 'slideR': tx = (1 - e) * 120; break
-      case 'slideU': ty = -(1 - e) * 90; break
-      case 'slideD': ty = (1 - e) * 90; break
-      case 'riseIn': ty = (1 - e) * 60; scale = 0.9 + 0.1 * e; break
-      case 'dropIn': ty = -(1 - e) * 130; break
-      case 'flyIn': tx = -(1 - e) * 190; ty = (1 - e) * 40; break
-      case 'scaleIn': scale = 0.7 + 0.3 * e; break
-      case 'popIn': scale = 0.55 + 0.45 * e; break
-      case 'zoomIn': scale = 1.45 - 0.45 * e; break
-      case 'blurIn':
-      case 'blurReveal': blur = (1 - e) * 12; break
-      case 'bounceDrop': ty -= (1 - e) * 65 + Math.sin(p * Math.PI * 1.35) * (1 - p) * 16; break
-      case 'springRise': ty += (1 - e) * 55; break
-      case 'tilt3d': rot -= (1 - e) * 10; scale = 0.85 + 0.15 * e; break
-      case 'kenBurns': scale = 1 + 0.12 * clamp(local / Math.max(0.8, layer.end - layer.start), 0, 1); break
-      case 'glitchSnap':
-        if (local < 0.28) {
-          tx += Math.sin(local * 95) * 6
-          ty += Math.cos(local * 70) * 3
-        }
-        break
-      case 'glowPulse':
-        scale = 1 + 0.045 * Math.sin(local * 5)
-        break
-      case 'beatPunch':
-        scale = 1 + 0.08 * Math.max(0, 1 - Math.abs((local % 0.8) - 0.1) * 5)
-        break
-      case 'floatLoop':
-        ty += Math.sin(local * 3.2) * 6
-        rot += Math.sin(local * 2.1) * 1.5
-        break
-      case 'spinIn': rot -= (1 - e) * 45; break
-      case 'swingIn': rot -= (1 - e) * 24; break
-      case 'typeOn':
-      case 'typewriter':
-      case 'wipeReveal':
-        clip = `inset(0 ${Math.round((1 - p) * 100)}% 0 0)`; opacity = 1; break
-      case 'charIn':
-      case 'charFade':
-      case 'wordIn':
-      case 'wordFade':
-      case 'lineIn':
-        opacity = p; break
-      case 'charPop':
-      case 'wordPop':
-        opacity = p; scale = 0.85 + 0.15 * e; break
-      default: break
-    }
-  }
-
-  if (remain < outDur && outName !== 'none') {
-    const p = clamp(1 - remain / outDur, 0, 1)
-    const e = easeOut(p)
-    if (outName !== 'none') opacity *= 1 - p
-    switch (outName) {
-      case 'slideOut': tx -= e * 90; break
-      case 'slideLOut': tx -= e * 120; break
-      case 'slideUOut': ty -= e * 80; break
-      case 'slideDOut': ty += e * 80; break
-      case 'dropOut': ty += e * 150; break
-      case 'flyOut': tx += e * 180; ty -= e * 30; break
-      case 'scaleDown': scale *= 1 - e * 0.35; break
-      case 'popOut': scale *= 1 - e * 0.25; break
-      case 'zoomOut': scale *= 1 + e * 0.4; break
-      case 'blurOut': blur += e * 10; break
-      case 'spinOut': rot += e * 40; break
-      default: break
-    }
-  }
-
-  // Designed moves (move=pop / slam / drop / rise / slide.l / bump@T ...)
-  if (attrs.move) {
-    attrs.move.split(',').forEach((token) => {
-      const [nameRaw, atRaw] = token.split('@')
-      const name = nameRaw.trim()
-      const at = atRaw !== undefined ? Number(atRaw) : layer.start
-      const moveLocal = time - at
-      const moveDur = 0.65
-      if (name === 'bump') {
-        if (moveLocal >= 0 && moveLocal <= 0.24) scale *= 1 + Math.sin((moveLocal / 0.24) * Math.PI) * 0.1
-        return
-      }
-      if (moveLocal < 0 || moveLocal > moveDur) return
-      const p = clamp(moveLocal / moveDur, 0, 1)
-      if (name === 'pop') {
-        const bump = Math.sin(Math.min(1, p) * Math.PI) * 0.16
-        scale *= clamp(0.68 + p * 0.32 + bump, 0, 1.2)
-        opacity *= clamp(0.4 + p * 0.6, 0, 1)
-      } else if (name === 'slam') {
-        scale *= 1.7 - 0.7 * easeOut(p) + Math.sin(p * Math.PI) * 0.04
-        opacity *= clamp(0.3 + p * 0.7, 0, 1)
-        rot += (1 - easeOut(p)) * -4
-      } else if (name === 'drop') {
-        ty -= (1 - easeOut(p)) * 120
-        scale *= 1 - Math.sin(p * Math.PI) * 0.06
-      } else if (name === 'rise') {
-        ty += (1 - easeOut(p)) * 70
-        scale *= 0.9 + 0.1 * p
-      } else if (name === 'slide.l') {
-        tx -= (1 - easeOut(p)) * 90
-      } else if (name === 'slide.r') {
-        tx += (1 - easeOut(p)) * 90
-      } else if (name === 'draw') {
-        clip = `inset(0 ${Math.round((1 - p) * 100)}% 0 0)`
-      } else if (name === 'burst') {
-        scale *= 0.6 + p * 1.5
-        opacity *= clamp(1 - p, 0, 1)
-      } else if (name === 'shake') {
-        tx += Math.sin(p * Math.PI * 8) * (1 - p) * 16
-      } else if (name === 'blink') {
-        opacity *= p > 0.9 ? 1 : Math.abs(Math.sin(p * Math.PI * 3)) > 0.35 ? 1 : 0.25
-      }
-    })
-  }
+  const ae = computeAEMotion(layer, time)
+  let { opacity, tx, ty, scale, rot, rotX, rotY, clip, blur, shockwave, sheenProgress } = ae
 
   const keys = parseKeys(attrs.keys)
   if (keys) {
@@ -314,13 +176,13 @@ function motionFor(layer, time) {
     if (keyBlur !== null) blur += keyBlur
     if (keyX !== null || keyY !== null) {
       return {
-        opacity, tx, ty, scale, rot, clip, blur, bright,
+        opacity, tx, ty, scale, rot, rotX, rotY, clip, blur, shockwave, sheenProgress,
         keyPos: { x: keyX, y: keyY },
       }
     }
   }
 
-  return { opacity, tx, ty, scale, rot, clip, blur, bright }
+  return { opacity, tx, ty, scale, rot, rotX, rotY, clip, blur, shockwave, sheenProgress }
 }
 
 /**
@@ -484,18 +346,25 @@ function Shape({ layer, preset, palette, style, progress = 1 }) {
     )
   }
 
-  let radius = 24
+  let radius = 26 * style.scale
   if (kind === 'circle' || kind === 'ring' || kind === 'star' || kind === 'burst') radius = '50%'
   else if (kind === 'pill') radius = 999
-  else if (radiusAttr !== undefined) radius = radiusAttr <= 1 ? `${radiusAttr * 100}%` : radiusAttr
-  else if (surface === 'card' || surface === 'hero' || surface === 'warn') radius = 42
+  else if (radiusAttr !== undefined) radius = radiusAttr <= 1 ? `${radiusAttr * 100}%` : radiusAttr * style.scale
+  else if (surface === 'card' || surface === 'hero' || surface === 'warn') radius = 34 * style.scale
   else if (surface === 'pill' || surface === 'field' || surface === 'line') radius = 999
-  else if (surface === 'stamp') radius = 20
+  else if (surface === 'stamp') radius = 20 * style.scale
+
+  const isRounded3D =
+    !outline &&
+    ['rect', 'pill', 'card', 'chip', 'field'].includes(kind) &&
+    kind !== 'line'
 
   const background = outline ? 'transparent' : shapeBackground(attrs, preset, palette)
   const border = outline
     ? `${Math.max(2, (Number(attrs.stroke) || 5) * style.scale)}px solid ${tokenColor(attrs.strokeColor || preset.color || '$acc', palette)}`
-    : 'none'
+    : isRounded3D
+      ? `${Math.max(1, 1.5 * style.scale)}px solid ${palette.acc}66`
+      : 'none'
 
   const clipPaths = {
     triangle: 'polygon(50% 0%, 100% 100%, 0% 100%)',
@@ -521,10 +390,11 @@ function Shape({ layer, preset, palette, style, progress = 1 }) {
   }
 
   const glow = Number(attrs.glow) || 0
+  const depth3DShadow = `0 ${6 * style.scale}px 0 rgba(8,4,18,0.82), 0 ${18 * style.scale}px ${38 * style.scale}px rgba(0,0,0,0.55), inset 0 ${1.5 * style.scale}px 0 rgba(255,255,255,0.28), inset 0 -${3 * style.scale}px 0 rgba(0,0,0,0.32)`
   const shadow = preset.surface === 'hdisc'
     ? `0 0 ${42 * style.scale}px ${palette.acc}88, inset 0 ${2 * style.scale}px ${8 * style.scale}px rgba(255,255,255,0.28)`
-    : preset.surface === 'card' || preset.surface === 'hero'
-      ? `0 ${18 * style.scale}px ${40 * style.scale}px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.18)`
+    : isRounded3D || preset.surface === 'card' || preset.surface === 'hero'
+      ? depth3DShadow
       : undefined
 
   return (
@@ -572,13 +442,110 @@ function ItemGraphic({ layer, palette, style, progress = 1 }) {
   const slotMatch = raw.match(/"([^"]*)"/)
   const slots =
     layer.slots && layer.slots.length ? layer.slots : slotMatch ? slotMatch[1].split('|') : []
-  const emoji = ITEM_EMOJI[name] || '✦'
+  const iconKey = resolveMotionIconKey(name)
   const draw = easeOut(clamp(progress * 1.25, 0, 1))
   const isChart = name === 'grow.chart' || name === 'fin.growth' || name === 'fin.compound'
   const isFlow = name === 'edu.flowchart' || name === 'biz.funnel'
   const isStat = name === 'saas.statNumber' || name === 'saas.glassCard'
+  const isRing = name === 'progress.ring' || name === 'stat.ring'
+  const isBadge = name === 'badge.pill' || name === 'cta.badge'
+  const isSocial = name === 'social.card' || name === 'quote.card'
+  const isCallout = name === 'callout.box' || name === 'alert.card'
   const isPulse = name === 'health.pulse'
   const isTimeline = name === 'timeline.dots'
+
+  if (isBadge) {
+    const badgeIconSize = Math.max(18, Math.min(style.heightPx * 0.68, style.widthPx * 0.22))
+    return (
+      <div
+        style={{
+          width: style.width,
+          height: style.height,
+          borderRadius: 9999,
+          background: `linear-gradient(145deg, ${palette.acc}30, rgba(18,10,34,0.9) 55%, rgba(9,4,20,0.95))`,
+          border: `${Math.max(1, 2 * style.scale)}px solid ${palette.acc}88`,
+          boxShadow: `0 ${14 * style.scale}px ${32 * style.scale}px rgba(0,0,0,0.48), 0 0 ${24 * style.scale}px ${palette.acc}33, inset 0 1px 0 rgba(255,255,255,0.24)`,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 14 * style.scale,
+          padding: `0 ${18 * style.scale}px`,
+          color: palette.ink,
+          overflow: 'hidden',
+          fontFamily: '"Sora", "Space Grotesk", system-ui, sans-serif',
+        }}
+      >
+        <MotionIcon
+          name={resolveMotionIconKey(slots[0] || name)}
+          variant="pro"
+          size={badgeIconSize}
+          accent={palette.acc}
+        />
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <div style={{ fontSize: Math.max(10, style.heightPx * 0.3), fontWeight: 800, letterSpacing: 0.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {(slots[0] || 'PRO TIP').toUpperCase()}
+          </div>
+          {slots[1] && (
+            <div style={{ fontSize: Math.max(8, style.heightPx * 0.2), fontWeight: 700, color: palette.acc2 || palette.acc, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {slots[1]}
+            </div>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  if (isSocial || isCallout) {
+    const cardIconSize = Math.max(20, Math.min(style.heightPx * 0.56, style.widthPx * 0.22))
+    return (
+      <div
+        style={{
+          position: 'relative',
+          width: style.width,
+          height: style.height,
+          borderRadius: 28 * style.scale,
+          background: `linear-gradient(145deg, ${palette.acc}28, rgba(18,10,34,0.92) 55%, rgba(9,4,20,0.95))`,
+          border: `${Math.max(1, 2 * style.scale)}px solid ${palette.acc}88`,
+          boxShadow: `0 ${18 * style.scale}px ${40 * style.scale}px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.22)`,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 16 * style.scale,
+          padding: `0 ${22 * style.scale}px`,
+          color: palette.ink,
+          overflow: 'hidden',
+          fontFamily: '"Sora", "Space Grotesk", system-ui, sans-serif',
+        }}
+      >
+        {isCallout && (
+          <div
+            style={{
+              position: 'absolute',
+              left: 8 * style.scale,
+              top: '16%',
+              bottom: '16%',
+              width: Math.max(3, 5 * style.scale),
+              borderRadius: 4,
+              background: palette.acc,
+              boxShadow: `0 0 ${12 * style.scale}px ${palette.acc}`,
+            }}
+          />
+        )}
+        <MotionIcon
+          name={resolveMotionIconKey(slots[0] || (isSocial ? 'chat' : 'idea'))}
+          variant="pro"
+          size={cardIconSize}
+          accent={palette.acc}
+        />
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <div style={{ fontSize: Math.max(10, style.heightPx * 0.15), fontWeight: 800, color: palette.acc2 || palette.acc }}>
+            {slots[0] || (isSocial ? '@arfacut' : 'KEY INSIGHT')}
+          </div>
+          <div style={{ marginTop: 4 * style.scale, fontSize: Math.max(9, style.heightPx * 0.13), fontWeight: 600, color: 'rgba(255,255,255,0.9)', lineHeight: 1.25 }}>
+            {slots[1] || (isSocial ? 'Motion graphics ready' : 'Highlight your key point here')}
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div
@@ -679,6 +646,49 @@ function ItemGraphic({ layer, palette, style, progress = 1 }) {
             </g>
           ))}
         </svg>
+      ) : isRing ? (
+        (() => {
+          const rawPct = String(slots[0] || '84%')
+          const numMatch = rawPct.match(/[\d.]+/)
+          const pct = Math.max(0, Math.min(100, numMatch ? Number(numMatch[0]) : 84))
+          const ringR = 38
+          const circ = 2 * Math.PI * ringR
+          return (
+            <div style={{ position: 'relative', width: '58%', aspectRatio: '1 / 1', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <svg viewBox="0 0 100 100" style={{ width: '100%', height: '100%', transform: 'rotate(-90deg)', overflow: 'visible' }}>
+                <defs>
+                  <linearGradient id={`ring-${layer.id}`} x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor={palette.acc} />
+                    <stop offset="100%" stopColor={palette.acc2 || '#FFFFFF'} />
+                  </linearGradient>
+                </defs>
+                <circle cx="50" cy="50" r={ringR} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="9" />
+                <circle
+                  cx="50"
+                  cy="50"
+                  r={ringR}
+                  fill="none"
+                  stroke={`url(#ring-${layer.id})`}
+                  strokeWidth="9"
+                  strokeLinecap="round"
+                  strokeDasharray={circ}
+                  strokeDashoffset={circ * (1 - (pct / 100) * draw)}
+                  style={{ filter: `drop-shadow(0 0 6px ${palette.acc})` }}
+                />
+              </svg>
+              <div
+                style={{
+                  position: 'absolute',
+                  fontSize: Math.max(12, Math.min(style.widthPx, style.heightPx) * 0.16),
+                  fontWeight: 900,
+                  color: '#FFFFFF',
+                }}
+              >
+                {formatAnimatedStat(rawPct, draw)}
+              </div>
+            </div>
+          )
+        })()
       ) : isStat ? (
         <div style={{ textAlign: 'center' }}>
           <div
@@ -691,7 +701,7 @@ function ItemGraphic({ layer, palette, style, progress = 1 }) {
               WebkitTextFillColor: 'transparent',
             }}
           >
-            {slots[0] || '+240%'}
+            {formatAnimatedStat(slots[0] || '+240%', draw)}
           </div>
         </div>
       ) : isPulse ? (
@@ -721,27 +731,18 @@ function ItemGraphic({ layer, palette, style, progress = 1 }) {
           ))}
         </svg>
       ) : (
-        <div
-          style={{
-            width: Math.min(style.widthPx, style.heightPx) * 0.28,
-            height: Math.min(style.widthPx, style.heightPx) * 0.28,
-            borderRadius: '50%',
-            background: `radial-gradient(circle at 32% 24%, ${palette.acc2}, ${palette.acc} 60%, ${palette.bg2})`,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: Math.min(style.widthPx, style.heightPx) * 0.14,
-            boxShadow: `0 0 ${26 * style.scale}px ${palette.acc}66`,
-          }}
-        >
-          {emoji}
-        </div>
+        <MotionIcon
+          name={iconKey}
+          variant="pro"
+          size={Math.max(22, Math.min(style.widthPx, style.heightPx) * 0.42)}
+          accent={palette.acc}
+        />
       )}
       <div style={{ fontSize: Math.max(9, 24 * style.scale), fontWeight: 800, letterSpacing: 1.5, textTransform: 'uppercase', color: palette.muted }}>
         {name.replace(/\./g, ' ')}
       </div>
       <div style={{ display: 'flex', gap: 8 * style.scale, flexWrap: 'wrap', justifyContent: 'center' }}>
-        {slots.slice(isStat ? 1 : 0, 4).map((slot, index) => (
+        {slots.slice(isStat || isRing ? 1 : 0, 4).map((slot, index) => (
           <span
             key={`${slot}-${index}`}
             style={{
@@ -768,21 +769,57 @@ function ItemGraphic({ layer, palette, style, progress = 1 }) {
 function ImageLayer({ layer, palette, style, src }) {
   const name = layer.content || 'image'
   const clean = name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ')
+  const useFrame = layer.attrs?.frame !== 'none'
+  const frameRadius = 26 * style.scale
+  const frameShadow = `0 ${6 * style.scale}px 0 rgba(8,4,18,0.85), 0 ${18 * style.scale}px ${36 * style.scale}px rgba(0,0,0,0.55), inset 0 ${1.5 * style.scale}px 0 rgba(255,255,255,0.26), inset 0 -${3 * style.scale}px 0 rgba(0,0,0,0.34)`
 
   if (src) {
+    if (!useFrame) {
+      return (
+        <img
+          src={src}
+          alt={clean}
+          draggable={false}
+          style={{
+            width: '100%',
+            height: '100%',
+            objectFit: 'contain',
+            filter: `drop-shadow(0 ${10 * style.scale}px ${22 * style.scale}px rgba(0,0,0,0.5))`,
+            pointerEvents: 'none',
+          }}
+        />
+      )
+    }
     return (
-      <img
-        src={src}
-        alt={clean}
-        draggable={false}
+      <div
         style={{
           width: '100%',
           height: '100%',
-          objectFit: 'contain',
-          filter: `drop-shadow(0 ${10 * style.scale}px ${22 * style.scale}px rgba(0,0,0,0.5))`,
-          pointerEvents: 'none',
+          borderRadius: frameRadius,
+          background: `linear-gradient(155deg, ${palette.acc}28 0%, rgba(22,12,42,0.92) 55%, rgba(8,4,18,0.96) 100%)`,
+          border: `${Math.max(1, 1.5 * style.scale)}px solid ${palette.acc}66`,
+          boxShadow: frameShadow,
+          padding: 8 * style.scale,
+          boxSizing: 'border-box',
+          overflow: 'hidden',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
         }}
-      />
+      >
+        <img
+          src={src}
+          alt={clean}
+          draggable={false}
+          style={{
+            width: '100%',
+            height: '100%',
+            objectFit: 'contain',
+            borderRadius: Math.max(8, frameRadius - 6 * style.scale),
+            pointerEvents: 'none',
+          }}
+        />
+      </div>
     )
   }
 
@@ -791,16 +828,18 @@ function ImageLayer({ layer, palette, style, src }) {
       style={{
         width: style.width,
         height: style.height,
-        borderRadius: 24 * style.scale,
-        background: `linear-gradient(150deg, ${palette.acc}26, rgba(255,255,255,0.05) 55%, rgba(0,0,0,0.42))`,
-        border: `${Math.max(1, 2 * style.scale)}px dashed rgba(255,255,255,0.28)`,
+        borderRadius: frameRadius,
+        background: `linear-gradient(155deg, ${palette.acc}26, rgba(22,12,42,0.9) 55%, rgba(8,4,18,0.95))`,
+        border: `${Math.max(1, 1.5 * style.scale)}px solid ${palette.acc}55`,
+        boxShadow: frameShadow,
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
         color: palette.muted,
         gap: 6 * style.scale,
-        padding: 10 * style.scale,
+        padding: 12 * style.scale,
+        boxSizing: 'border-box',
         overflow: 'hidden',
         textAlign: 'center',
       }}
@@ -871,14 +910,15 @@ function VideoLayer({ layer, palette, style }) {
   )
 }
 
-function TextLayer({ layer, preset, palette, style }) {
+function TextLayer({ layer, preset, palette, style, playhead = 0 }) {
   const attrs = layer.attrs || {}
   const font = attrs.font || preset.font || 'sans'
-  const weight = attrs.weight ? Number(attrs.weight) : preset.weight || 800
   const size = Number(attrs.size) || preset.size || 44
   const color = tokenColor(attrs.color || preset.color || '$ink', palette)
   const align = attrs.align || 'center'
-  const glow = preset.glow || attrs.glow
+  const animName = attrs.in || layer.anim || 'springPop'
+  const localTime = Math.max(0, playhead - layer.start)
+  const kineticTokens = getKineticWordTokens(layer.content, animName, localTime)
   const gradStyle = attrs.grad
     ? {
         background: `linear-gradient(135deg, ${attrs.grad
@@ -890,7 +930,25 @@ function TextLayer({ layer, preset, palette, style }) {
       }
     : {}
   const isYellowDisplay = font === 'display'
-  const computedSize = Math.max(9, size * style.scale)
+  const has3DBox = Boolean(
+    attrs.bg ||
+    attrs.box ||
+    preset.surface === 'card' ||
+    preset.surface === 'pill' ||
+    preset.surface === 'chip' ||
+    attrs.style === 'highlight',
+  )
+  const padX = has3DBox ? Math.max(8, 22 * style.scale) : 4 * style.scale
+  const padY = has3DBox ? Math.max(6, 14 * style.scale) : 2 * style.scale
+  const availWidth = Math.max(24, (style.widthPx || 200) - padX * 2)
+  const rawText = String(layer.content || '')
+  const longestWordLen = Math.max(
+    1,
+    ...rawText.split(/\s+/).map((w) => w.length),
+  )
+  const charFactor = isYellowDisplay ? 0.78 : 0.68
+  const maxSafeFontForWord = availWidth / (longestWordLen * charFactor)
+  const computedSize = Math.max(8, Math.min(size * style.scale, maxSafeFontForWord))
   const accentMain = palette.acc || '#A855F7'
   const accentLight = palette.acc2 || '#E9D5FF'
   const bevelStyle = isYellowDisplay
@@ -899,8 +957,8 @@ function TextLayer({ layer, preset, palette, style }) {
         fontWeight: 400,
         fontStyle: 'normal',
         textTransform: 'uppercase',
-        letterSpacing: '0.14em',
-        wordSpacing: '0.24em',
+        letterSpacing: '0.1em',
+        wordSpacing: '0.18em',
         background: `linear-gradient(180deg, #FFFFFF 0%, ${accentLight} 38%, ${accentMain} 100%)`,
         WebkitBackgroundClip: 'text',
         backgroundClip: 'text',
@@ -911,8 +969,8 @@ function TextLayer({ layer, preset, palette, style }) {
         fontFamily: "'Montserrat', sans-serif",
         fontWeight: 900,
         fontStyle: 'italic',
-        letterSpacing: '0.06em',
-        wordSpacing: '0.14em',
+        letterSpacing: '0.04em',
+        wordSpacing: '0.12em',
         background: `linear-gradient(180deg, ${accentLight} 0%, ${accentMain} 100%)`,
         WebkitBackgroundClip: 'text',
         backgroundClip: 'text',
@@ -920,22 +978,68 @@ function TextLayer({ layer, preset, palette, style }) {
         filter: `drop-shadow(0 ${4 * style.scale}px ${12 * style.scale}px ${accentMain}77)`,
       }
 
+  const boxWrapperStyle = has3DBox
+    ? {
+        borderRadius: preset.surface === 'pill' ? 999 : 22 * style.scale,
+        background: `linear-gradient(155deg, ${accentMain}32 0%, rgba(22,12,42,0.92) 55%, rgba(8,4,18,0.96) 100%)`,
+        border: `${Math.max(1, 1.5 * style.scale)}px solid ${accentMain}77`,
+        boxShadow: `0 ${6 * style.scale}px 0 rgba(8,4,18,0.85), 0 ${16 * style.scale}px ${32 * style.scale}px rgba(0,0,0,0.52), inset 0 ${1.5 * style.scale}px 0 rgba(255,255,255,0.26), inset 0 -${3 * style.scale}px 0 rgba(0,0,0,0.32)`,
+        padding: `${padY}px ${padX}px`,
+      }
+    : {
+        padding: `${padY}px ${padX}px`,
+      }
+
   return (
     <div
       style={{
         width: style.width,
-        color,
-        fontSize: computedSize,
-        lineHeight: 1.25,
-        textAlign: align,
-        whiteSpace: 'pre-wrap',
-        overflow: 'hidden',
+        maxWidth: style.width,
+        boxSizing: 'border-box',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: align === 'left' ? 'flex-start' : align === 'right' ? 'flex-end' : 'center',
         opacity: attrs.opacity !== undefined ? Number(attrs.opacity) : 1,
-        ...bevelStyle,
-        ...(gradStyle || {}),
+        ...boxWrapperStyle,
       }}
     >
-      {layer.content}
+      <div
+        style={{
+          width: '100%',
+          color,
+          fontSize: computedSize,
+          lineHeight: 1.22,
+          textAlign: align,
+          whiteSpace: 'pre-wrap',
+          wordBreak: 'break-word',
+          overflowWrap: 'anywhere',
+          overflow: 'hidden',
+          ...bevelStyle,
+          ...(gradStyle || {}),
+        }}
+      >
+        {kineticTokens ? (
+          kineticTokens.map((tok, i) =>
+            tok.isSpace ? (
+              tok.text
+            ) : (
+              <span
+                key={`${i}-${tok.text}`}
+                style={{
+                  display: 'inline-block',
+                  opacity: tok.opacity,
+                  transform: `translateY(${tok.ty * style.scale}px) scale(${tok.scale})`,
+                  filter: tok.blur ? `blur(${tok.blur * style.scale}px)` : undefined,
+                }}
+              >
+                {tok.text}
+              </span>
+            ),
+          )
+        ) : (
+          layer.content
+        )}
+      </div>
     </div>
   )
 }
@@ -981,26 +1085,14 @@ export function RecipePreview({ recipe, ratio, playhead, playing, assetImages })
   const frameH = dims.h * fit
   const scale = fit
 
-  const camera = useMemo(() => {
-    const cameras = recipe.cameras || []
-    if (!cameras.length) return { x: 0.5, y: 0.5, zoom: 1, rz: 0 }
-    let previous = { x: 0.5, y: 0.5, zoom: 1, rz: 0 }
-    for (let index = 0; index < cameras.length; index += 1) {
-      const current = cameras[index]
-      if (playhead < current.start) return previous
-      if (playhead <= current.end) {
-        const p = easeInOut((playhead - current.start) / Math.max(0.001, current.end - current.start))
-        return {
-          x: previous.x + (current.x - previous.x) * p,
-          y: previous.y + (current.y - previous.y) * p,
-          zoom: previous.zoom + (current.zoom - previous.zoom) * p,
-          rz: previous.rz + (current.rz - previous.rz) * p,
-        }
-      }
-      previous = current
-    }
-    return previous
-  }, [recipe.cameras, playhead])
+  const camera = useMemo(
+    () => computeCameraState(recipe.cameras || [], playhead, recipe.sceneAttrs || {}),
+    [recipe.cameras, recipe.sceneAttrs, playhead],
+  )
+  const stageParticles = useMemo(
+    () => (recipe.sceneAttrs?.particles === '0' ? [] : getStageParticles(playhead, frameW || 1, frameH || 1, 20)),
+    [playhead, frameW, frameH, recipe.sceneAttrs?.particles],
+  )
 
   const visible = (recipe.layers || []).filter(
     (layer) => playhead >= layer.start - 0.001 && playhead <= layer.end + 0.001,
@@ -1048,6 +1140,24 @@ export function RecipePreview({ recipe, ratio, playhead, playing, assetImages })
             zIndex: 40,
           }}
         />
+        {stageParticles.length > 0 && (
+          <svg
+            width={frameW}
+            height={frameH}
+            style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 1 }}
+          >
+            {stageParticles.map((p, idx) => (
+              <circle
+                key={idx}
+                cx={p.x}
+                cy={p.y}
+                r={p.r}
+                fill={p.accent ? (palette.acc2 || palette.acc) : '#FFFFFF'}
+                opacity={p.alpha}
+              />
+            ))}
+          </svg>
+        )}
         <div
           style={{
             position: 'absolute',
@@ -1100,15 +1210,15 @@ export function RecipePreview({ recipe, ratio, playhead, playing, assetImages })
               scale,
             }
 
-            const transform = `translate(-50%, -50%) translate(${pose.tx * scale}px, ${pose.ty * scale}px) rotate(${pose.rot}deg) scale(${pose.scale})`
+            const transform = `translate(-50%, -50%) perspective(900px) translate(${pose.tx * scale}px, ${pose.ty * scale}px) rotate(${pose.rot}deg) rotateX(${pose.rotX || 0}deg) rotateY(${pose.rotY || 0}deg) scale(${pose.scale})`
 
             const progress = clamp((playhead - layer.start) / Math.max(0.45, (layer.end - layer.start) * 0.65), 0, 1)
 
             let content = null
             if (layer.type === 'text') {
-              content = <TextLayer layer={layer} preset={preset} palette={palette} style={style} />
+              content = <TextLayer layer={layer} preset={preset} palette={palette} style={style} playhead={playhead} />
             } else if (layer.type === 'sticker') {
-              const emoji = WORD_EMOJI[layer.content?.toLowerCase()] || layer.content || '✨'
+              const iconKey = resolveMotionIconKey(layer.content)
               content = (
                 <div
                   style={{
@@ -1117,11 +1227,16 @@ export function RecipePreview({ recipe, ratio, playhead, playing, assetImages })
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    fontSize: Math.max(10, wStyle * 0.82),
-                    filter: `drop-shadow(0 ${6 * scale}px ${14 * scale}px rgba(0,0,0,0.45))`,
                   }}
                 >
-                  {emoji}
+                  <MotionIcon
+                    name={iconKey}
+                    variant="pro"
+                    size={Math.max(16, wStyle * 0.92)}
+                    accent={attrs.accent || null}
+                    badge={attrs.badge !== 'false'}
+                    strokeWidth={1.85}
+                  />
                 </div>
               )
             } else if (layer.type === 'shape') {
@@ -1168,7 +1283,46 @@ export function RecipePreview({ recipe, ratio, playhead, playing, assetImages })
                   willChange: 'transform, opacity',
                 }}
               >
+                {motion.shockwave > 0 && motion.shockwave < 1 && (layer.type === 'sticker' || layer.type === 'item') && (
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      position: 'absolute',
+                      width: (wStyle || 80) * (0.65 + motion.shockwave * 0.95),
+                      height: (wStyle || 80) * (0.65 + motion.shockwave * 0.95),
+                      borderRadius: '50%',
+                      border: `${Math.max(1.5, (1 - motion.shockwave) * 4 * scale)}px solid ${palette.acc}`,
+                      opacity: (1 - motion.shockwave) * 0.72,
+                      boxShadow: `0 0 ${14 * scale}px ${palette.acc}`,
+                      pointerEvents: 'none',
+                    }}
+                  />
+                )}
                 {content}
+                {motion.sheenProgress >= 0 && motion.sheenProgress <= 1 && (layer.type === 'card' || layer.type === 'item' || layer.type === 'sticker') && (
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      borderRadius: layer.type === 'sticker' ? '28%' : 28 * scale,
+                      overflow: 'hidden',
+                      pointerEvents: 'none',
+                    }}
+                  >
+                    <span
+                      style={{
+                        position: 'absolute',
+                        top: '-20%',
+                        bottom: '-20%',
+                        left: `${-40 + motion.sheenProgress * 160}%`,
+                        width: '34%',
+                        transform: 'skewX(-22deg)',
+                        background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent)',
+                      }}
+                    />
+                  </span>
+                )}
               </div>
             )
           })}

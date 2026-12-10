@@ -9,9 +9,13 @@ import {
   TEXT_STYLE_PRESETS,
 } from '../data/fontLibrary'
 import { MOCK_ASSETS, SHORTCUTS } from '../data/mockData'
+import { MOTION_ICON_KEYS } from '../data/motionIcons'
+import { MOTION_WIDGETS } from '../data/motionWidgets'
+import { PRO_ICON_CATEGORIES } from '../data/proIconStyles'
 import { isRecipeText, parseRecipeText } from '../data/recipeParser'
 import { exportRecipeVideo } from '../data/videoExporter'
 import { Mdi } from './Mdi'
+import { MotionIcon } from './MotionIcon'
 import { RecipePreview } from './RecipePreview'
 import { Sheet } from './Sheet'
 
@@ -170,6 +174,34 @@ export function EditorScreen({
   const canvasBoxRef = useRef(null)
   const pinchRef = useRef(null)
   const dragRef = useRef(null)
+  const dirtyRef = useRef(false)
+  const leavingRef = useRef(false)
+
+  // Keep the current edit state visible to the hardware/browser back guard.
+  useEffect(() => {
+    dirtyRef.current = Boolean(recipe || code.trim())
+  }, [recipe, code])
+
+  // Hardware and browser back open the save prompt instead of leaving silently.
+  useEffect(() => {
+    const guardState = { arfaEditorGuard: true }
+    try {
+      window.history.pushState(guardState, '')
+    } catch {
+      // Ignore history errors in restricted origins.
+    }
+    const onPopState = () => {
+      if (leavingRef.current || !dirtyRef.current) return
+      try {
+        window.history.pushState(guardState, '')
+      } catch {
+        // Ignore history errors in restricted origins.
+      }
+      setSheet('back-confirm')
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
 
   const duration = recipe?.duration || 0
   const recipeAssets = recipe?.format === 'recipe' ? recipe.assets || [] : []
@@ -304,6 +336,7 @@ export function EditorScreen({
   const confirmBack = (save) => {
     if (save) saveCode(true)
     setSheet(null)
+    leavingRef.current = true
     onBack()
   }
 
@@ -339,14 +372,15 @@ export function EditorScreen({
     addLayerToTimeline(kind, file.name, url)
   }
 
-  const addLayerToTimeline = (kind, label, src = '') => {
+  const addLayerToTimeline = (kind, label, src = '', extra = {}) => {
     const base = recipe || normalizeRecipe({ project: 'Untitled cut', ratio, fps: 30, duration: 12, tracks: [] })
     const start = Math.max(0, +playhead.toFixed(2))
     const end = +(start + 3).toFixed(2)
     const defaultLabel =
       kind === 'text' ? 'Your Text' : label || `${kind.charAt(0).toUpperCase() + kind.slice(1)} layer`
+    const id = `layer-${Date.now()}`
     const newTrack = {
-      id: `layer-${Date.now()}`,
+      id,
       kind,
       label: defaultLabel,
       start,
@@ -364,7 +398,35 @@ export function EditorScreen({
     }
     const nextTracks = [...(base.tracks || []), newTrack]
     const nextDuration = Math.max(base.duration || 6, end)
-    setRecipe({ ...base, tracks: nextTracks, duration: nextDuration })
+    let nextLayers = base.layers
+    if (base.format === 'recipe') {
+      const layerContent = extra.content || defaultLabel
+      const slots = extra.slots ? String(extra.slots).split('|') : []
+      nextLayers = [
+        ...(base.layers || []),
+        {
+          id,
+          name: null,
+          parent: null,
+          index: (base.layers || []).length,
+          type: kind,
+          content: layerContent,
+          slots,
+          start,
+          end,
+          z: (base.layers || []).length + 10,
+          attrs: {
+            x: '0.5',
+            y: '0.5',
+            w: String(extra.w || (kind === 'sticker' ? 0.16 : 0.36)),
+            ...(extra.h ? { h: String(extra.h) } : null),
+            move: 'pop',
+            out: 'fade',
+          },
+        },
+      ]
+    }
+    setRecipe({ ...base, tracks: nextTracks, layers: nextLayers, duration: nextDuration })
     setSelectedTrackId(newTrack.id)
     setSheet(kind === 'text' ? 'edit-text' : null)
     setTab('timeline')
@@ -642,7 +704,7 @@ export function EditorScreen({
       setExportedFile(result)
       setExportProgress(null)
       onExportSuccess?.()
-      flash(`Downloaded ${result.filename}`)
+      flash(result.savedNatively ? `Saved to Downloads: ${result.filename}` : `Downloaded ${result.filename}`)
     } catch {
       setExportProgress(null)
       flash('Export failed in this browser')
@@ -814,6 +876,8 @@ export function EditorScreen({
                             >
                               {visibleText}
                             </div>
+                          ) : track.kind === 'sticker' ? (
+                            <MotionIcon name={track.label} variant="pro" size={56} />
                           ) : (
                             <div className="rounded-lg bg-[#FACC15] px-3 py-1.5 text-[12.5px] font-extrabold text-[#1E0B36] shadow-md">
                               {track.label}
@@ -1553,11 +1617,23 @@ export function EditorScreen({
           </div>
           <div className="flex items-center justify-between text-[13.5px]">
             <span className="text-white/60">Format</span>
-            <span className="font-semibold">MP4 (H.264)</span>
+            <span className="font-semibold">MP4 / WebM (auto)</span>
           </div>
           <div className="flex items-center justify-between text-[13.5px]">
             <span className="text-white/60">Resolution</span>
-            <span className="font-semibold">1080p</span>
+            <span className="font-semibold">
+              {ratio === '9:16'
+                ? '720 × 1280'
+                : ratio === '1:1'
+                  ? '1080 × 1080'
+                  : ratio === '4:5'
+                    ? '864 × 1080'
+                    : '1280 × 720'}
+            </span>
+          </div>
+          <div className="flex items-center justify-between text-[13.5px]">
+            <span className="text-white/60">Layers &amp; audio</span>
+            <span className="font-semibold text-[#FACC15]">Included</span>
           </div>
           {exportProgress !== null && (
             <div className="h-2 overflow-hidden rounded-full bg-[#35185E]">
@@ -1576,14 +1652,21 @@ export function EditorScreen({
             {exportProgress !== null ? `Rendering video… ${exportProgress}%` : 'Export & Download'}
           </button>
           {exportedFile && (
-            <a
-              href={exportedFile.url}
-              download={exportedFile.filename}
-              className="flex h-10 items-center justify-center gap-2 rounded-full border border-[#FACC15]/40 bg-[#35185E] text-[13px] font-bold text-[#FACC15] hover:bg-[#432075]"
-            >
-              <Mdi name="download" size={16} />
-              Download {exportedFile.filename}
-            </a>
+            exportedFile.savedNatively ? (
+              <div className="flex items-center justify-center gap-2 rounded-full border border-[#FACC15]/40 bg-[#35185E] px-4 py-2.5 text-[13px] font-bold text-[#FACC15]">
+                <Mdi name="check-circle-outline" size={16} />
+                Saved to Downloads · {exportedFile.filename}
+              </div>
+            ) : (
+              <a
+                href={exportedFile.url}
+                download={exportedFile.filename}
+                className="flex h-10 items-center justify-center gap-2 rounded-full border border-[#FACC15]/40 bg-[#35185E] text-[13px] font-bold text-[#FACC15] hover:bg-[#432075]"
+              >
+                <Mdi name="download" size={16} />
+                Download {exportedFile.filename}
+              </a>
+            )
           )}
         </div>
       </Sheet>
@@ -1593,15 +1676,21 @@ export function EditorScreen({
         <div className="grid grid-cols-2 gap-2.5">
           {[
             { kind: 'text', label: 'TEXT', icon: 'format-text' },
+            { kind: 'sticker', label: 'PRO ICON', icon: 'creation' },
+            { kind: 'item', label: 'WIDGET', icon: 'chart-box-outline' },
+            { kind: 'shape', label: 'SHAPE', icon: 'shape-plus' },
             { kind: 'image', label: 'IMAGE', icon: 'image-multiple' },
             { kind: 'audio', label: 'AUDIO', icon: 'music-note-plus' },
-            { kind: 'shape', label: 'SHAPE', icon: 'shape-plus' },
           ].map((item) => (
             <button
               key={item.label}
               type="button"
               onClick={() => {
-                if (item.kind === 'video' || item.kind === 'image' || item.kind === 'audio') {
+                if (item.kind === 'sticker') {
+                  setSheet('pick-pro-icon')
+                } else if (item.kind === 'item') {
+                  setSheet('pick-widget')
+                } else if (item.kind === 'video' || item.kind === 'image' || item.kind === 'audio') {
                   setSheet(null)
                   openGalleryPicker(item.kind)
                 } else {
@@ -1612,6 +1701,58 @@ export function EditorScreen({
             >
               <Mdi name={item.icon} size={24} className="text-[#FACC15]" />
               <span className="text-[13px] font-bold">{item.label}</span>
+            </button>
+          ))}
+        </div>
+      </Sheet>
+
+      {/* Pro Motion Icon picker sheet */}
+      <Sheet open={sheet === 'pick-pro-icon'} title="Pro Motion Icons" onClose={() => setSheet(null)}>
+        <div className="grid max-h-[56vh] grid-cols-4 gap-2.5 overflow-y-auto pr-1">
+          {(PRO_ICON_CATEGORIES.flatMap((c) => c.keys || []).length
+            ? [...new Set([...PRO_ICON_CATEGORIES.flatMap((c) => c.keys || []), ...MOTION_ICON_KEYS])]
+            : MOTION_ICON_KEYS
+          ).map((key) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => addLayerToTimeline('sticker', key, '', { content: key, w: 0.16 })}
+              className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-white/10 bg-[#1E0B36] p-2.5 transition-colors hover:border-[#FACC15]/60 hover:bg-[#35185E]"
+            >
+              <MotionIcon name={key} variant="pro" size={44} />
+              <span className="w-full truncate text-center text-[10.5px] font-bold text-white/75">
+                {key}
+              </span>
+            </button>
+          ))}
+        </div>
+      </Sheet>
+
+      {/* Motion Graphic Widgets picker sheet */}
+      <Sheet open={sheet === 'pick-widget'} title="Motion Graphic Widgets" onClose={() => setSheet(null)}>
+        <div className="flex max-h-[56vh] flex-col gap-2 overflow-y-auto pr-1">
+          {MOTION_WIDGETS.map((widget) => (
+            <button
+              key={widget.id}
+              type="button"
+              onClick={() =>
+                addLayerToTimeline('item', widget.id, '', {
+                  content: `${widget.id} "${widget.defaultSlots}"`,
+                  slots: widget.defaultSlots,
+                  w: widget.defaultW,
+                  h: widget.defaultH,
+                })
+              }
+              className="flex cursor-pointer items-center gap-3 rounded-2xl border border-[#FACC15]/25 bg-[#1E0B36] p-3 text-left transition-colors hover:border-[#FACC15] hover:bg-[#35185E]"
+            >
+              <MotionIcon name={widget.icon} variant="pro" size={42} />
+              <div className="min-w-0 flex-1">
+                <div className="text-[13.5px] font-extrabold text-white">{widget.label}</div>
+                <div className="truncate text-[11.5px] text-white/50">
+                  {widget.id} · {widget.defaultSlots.replace(/\|/g, ' · ')}
+                </div>
+              </div>
+              <Mdi name="plus-circle-outline" size={20} className="text-[#FACC15]" />
             </button>
           ))}
         </div>
