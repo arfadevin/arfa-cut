@@ -1,9 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { loadFeedbackPrefs, saveFeedbackPrefs } from '../data/feedback'
-import { AI_PROVIDERS, clearAISettings, getProvider, loadAISettings, saveAISettings } from '../data/aiSettings'
-import { listProviderModels, testAIConnection } from '../data/aiEditor'
 import { Mdi } from './Mdi'
-import { AppSelect } from './AppSelect'
 
 const PREFS_KEY = 'arfa-cut-prefs'
 
@@ -33,11 +30,6 @@ export function ProfileScreen({
 }) {
   const [prefs, setPrefs] = useState(loadPrefs)
   const [feedback, setFeedback] = useState(loadFeedbackPrefs)
-  const [ai, setAi] = useState(loadAISettings)
-  const [aiTesting, setAiTesting] = useState(false)
-  const [modelOptions, setModelOptions] = useState([])
-  const [modelLoading, setModelLoading] = useState(false)
-  const [modelLoadedFor, setModelLoadedFor] = useState('')
   const [toast, setToast] = useState('')
   const displayName = user?.displayName || 'Arfa Cut Creator'
   const userEmail = user?.email || 'Signed in with Google'
@@ -51,66 +43,6 @@ export function ProfileScreen({
     const next = saveFeedbackPrefs({ ...feedback, [key]: !feedback[key] })
     setFeedback(next)
     flash(`${key === 'haptics' ? 'Touch vibration' : 'Click sound'} ${next[key] ? 'on' : 'off'}`)
-  }
-
-  const saveAi = () => {
-    const next = saveAISettings(ai)
-    setAi(next)
-    flash(next.apiKey ? 'AI settings saved' : 'AI settings saved (no key)')
-  }
-  const removeAi = () => {
-    clearAISettings()
-    setAi({ provider: '', apiKey: '', model: '' })
-    flash('AI key removed')
-  }
-  const loadModels = async (silent = false) => {
-    if (!ai.provider || !ai.apiKey) {
-      if (!silent) flash('Provider aur API key pehle daalo')
-      return
-    }
-    setModelLoading(true)
-    try {
-      const models = await listProviderModels({ provider: ai.provider, apiKey: ai.apiKey.trim() })
-      setModelOptions(models)
-      setModelLoadedFor(`${ai.provider}:${ai.apiKey.trim()}`)
-      if (!models.length) {
-        if (!silent) flash('Koi model available nahi mila')
-      } else if (!ai.model) {
-        setAi((v) => ({ ...v, model: models[0].value }))
-        flash('Default model set ho gaya')
-      } else if (!models.some((m) => m.value === ai.model) && !silent) {
-        flash('Ye model available nahi hai — list se choose karo')
-      }
-    } catch (err) {
-      if (!silent) flash(err.message || 'Models load nahi hue')
-    } finally {
-      setModelLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    if (!ai.provider || !ai.apiKey) return undefined
-    const key = `${ai.provider}:${ai.apiKey.trim()}`
-    if (modelLoadedFor === key) return undefined
-    const timer = setTimeout(() => loadModels(true), 700)
-    return () => clearTimeout(timer)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ai.provider, ai.apiKey])
-
-  const testAi = async () => {
-    setAiTesting(true)
-    try {
-      const usedModel = await testAIConnection(ai)
-      if (usedModel && usedModel !== ai.model) {
-        const next = { ...ai, model: usedModel }
-        setAi(next)
-        flash(`API connected — model ${usedModel}`)
-      } else {
-        flash('API connected')
-      }
-    } catch (err) {
-      flash(err.message || 'API test failed')
-    } finally { setAiTesting(false) }
   }
 
   const flash = (msg) => {
@@ -171,72 +103,6 @@ export function ProfileScreen({
                 </span>
                 <span className="text-[12px] text-white/50">Firebase Auth</span>
               </div>
-            </div>
-          </div>
-        </section>
-
-        {/* AI Settings */}
-        <section className="mt-4 rounded-2xl border border-[#FACC15]/25 bg-[#2A124C] p-4">
-          <div className="flex items-center gap-2">
-            <Mdi name="robot-outline" size={18} className="text-[#FACC15]" />
-            <h2 className="text-[15px] font-bold text-white">AI Settings (Chat Edit)</h2>
-          </div>
-          <p className="mt-2 text-[12px] leading-5 text-white/55">API key local device me save hogi. Key daloge to prompt se direct AI edit hoga. Key nahi hogi to purana manual prompt flow chalega.</p>
-          <div className="mt-3 space-y-3">
-            <div>
-              <div className="mb-1.5 text-[12px] font-semibold text-white/60">Provider</div>
-              <AppSelect
-                value={ai.provider}
-                placeholder="Select provider"
-                options={AI_PROVIDERS.map((p) => ({ value: p.id, label: p.name, hint: p.defaultModel }))}
-                onChange={(value) => {
-                  const provider = getProvider(value)
-                  setModelOptions([])
-                  setModelLoadedFor('')
-                  setAi((v) => ({ ...v, provider: value, model: provider?.defaultModel || '' }))
-                }}
-              />
-            </div>
-            <div>
-              <div className="mb-1.5 flex items-center justify-between gap-2">
-                <span className="text-[12px] font-semibold text-white/60">Model</span>
-                <button
-                  type="button"
-                  onClick={() => loadModels(false)}
-                  disabled={modelLoading || !ai.provider || !ai.apiKey}
-                  className="text-[11px] font-bold text-[#FACC15] disabled:text-white/25"
-                >
-                  {modelLoading ? 'Loading...' : 'Load models'}
-                </button>
-              </div>
-              <input value={ai.model} onChange={(e)=>setAi((v)=>({...v, model:e.target.value}))} placeholder={getProvider(ai.provider)?.defaultModel || 'model name'} className="h-11 w-full rounded-xl border border-white/10 bg-[#1E0B36] px-3 text-[13px] text-white outline-none placeholder:text-white/30" />
-              {modelOptions.length > 0 && (
-                <AppSelect
-                  className="mt-2"
-                  title="Available models"
-                  value={modelOptions.some((m) => m.value === ai.model) ? ai.model : ''}
-                  placeholder={`Pick from ${modelOptions.length} available model${modelOptions.length === 1 ? '' : 's'}`}
-                  options={modelOptions}
-                  onChange={(value) => setAi((v) => ({ ...v, model: value }))}
-                />
-              )}
-              {modelOptions.length > 0 && ai.model && !modelOptions.some((m) => m.value === ai.model) && (
-                <p className="mt-1.5 text-[11px] leading-4 text-amber-300/90">
-                  Ye model aapke account me available nahi lagta. List se valid model choose karo.
-                </p>
-              )}
-            </div>
-            <div>
-              <div className="mb-1.5 text-[12px] font-semibold text-white/60">API Key</div>
-              <input type="password" value={ai.apiKey} onChange={(e)=>setAi((v)=>({...v, apiKey:e.target.value}))} placeholder={getProvider(ai.provider)?.keyPlaceholder || 'API key'} className="h-11 w-full rounded-xl border border-white/10 bg-[#1E0B36] px-3 text-[13px] text-white outline-none placeholder:text-white/30" />
-            </div>
-            <div className="flex gap-2">
-              <button type="button" onClick={saveAi} className="h-10 flex-1 rounded-full bg-[#FACC15] text-[13px] font-extrabold text-[#1E0B36]">Save</button>
-              <button type="button" onClick={testAi} disabled={aiTesting || !ai.provider || !ai.apiKey} className="h-10 flex-1 rounded-full border border-[#FACC15]/40 bg-[#1E0B36] text-[13px] font-bold text-[#FACC15] disabled:opacity-40">{aiTesting ? 'Testing...' : 'Test'}</button>
-              <button type="button" onClick={removeAi} className="h-10 rounded-full border border-white/15 px-4 text-[13px] font-semibold text-white/70">Remove</button>
-            </div>
-            <div className={`rounded-xl px-3 py-2 text-[12px] font-semibold ${ai.provider && ai.apiKey ? 'bg-emerald-500/15 text-emerald-300' : 'bg-white/5 text-white/45'}`}>
-              {ai.provider && ai.apiKey ? `Ready: ${getProvider(ai.provider)?.name}` : 'API not set — manual prompt flow active'}
             </div>
           </div>
         </section>

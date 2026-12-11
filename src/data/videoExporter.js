@@ -18,15 +18,6 @@ const EXPORT_THEMES = {
   amber: { acc: '#F59E0B', acc2: '#FCD34D', bg: '#0C0803', bg2: '#2A1B06', ink: '#FFFFFF' },
 }
 
-const EXPORT_TEXT_PRESETS = {
-  'title.hero': { font: 'display', weight: 800, size: 120, color: '$ink' },
-  'title.neon': { font: 'display', weight: 800, size: 84, color: '$ink' },
-  'title.accent': { font: 'display', weight: 800, size: 90, color: '$acc' },
-  'sub.muted': { font: 'sans', weight: 600, size: 40, color: '$muted' },
-  'label.ink': { font: 'sans', weight: 700, size: 30, color: '$ink' },
-  'label.dark': { font: 'sans', weight: 700, size: 30, color: '$dark' },
-}
-
 function getCanvasDimensions(ratio) {
   if (ratio === '9:16') return { width: 720, height: 1280 }
   if (ratio === '1:1') return { width: 1080, height: 1080 }
@@ -143,6 +134,77 @@ async function preloadVideos(recipe, assetImages = {}) {
   return states
 }
 
+async function prepareAudio(recipe, assetImages, videoStates) {
+  const AudioCtx = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext)
+  const audioLayers = allLayers(recipe).filter((layer) => {
+    if ((layer.type || layer.kind) !== 'audio') return false
+    return Boolean(sourceFor(layer, assetImages))
+  })
+  const playableVideos = [...videoStates.values()].filter((state) => state.el)
+  if (!AudioCtx || (!audioLayers.length && !playableVideos.length)) {
+    return { ctx: null, destination: null, buffers: [], sources: [], videoConnected: 0 }
+  }
+
+  let ctx
+  try {
+    ctx = new AudioCtx()
+    if (ctx.state === 'suspended') await ctx.resume()
+  } catch {
+    return { ctx: null, destination: null, buffers: [], sources: [], videoConnected: 0 }
+  }
+
+  const destination = ctx.createMediaStreamDestination()
+  const buffers = []
+
+  for (const layer of audioLayers) {
+    try {
+      const response = await fetch(sourceFor(layer, assetImages))
+      const arrayBuffer = await response.arrayBuffer()
+      const buffer = await ctx.decodeAudioData(arrayBuffer)
+      buffers.push({ layer, buffer })
+    } catch {
+      // Skip audio that cannot be decoded.
+    }
+  }
+
+  let videoConnected = 0
+  for (const state of playableVideos) {
+    try {
+      const source = ctx.createMediaElementSource(state.el)
+      const gain = ctx.createGain()
+      gain.gain.value = state.el.volume !== undefined ? state.el.volume : 1
+      source.connect(gain)
+      gain.connect(destination)
+      state.el.muted = false
+      state.mediaSource = source
+      videoConnected += 1
+    } catch {
+      try {
+        state.el.muted = true
+      } catch {
+        // Ignore.
+      }
+    }
+  }
+
+  return { ctx, destination, buffers, sources: [], videoConnected }
+}
+
+function startAudioLayer(bufferItem, ctx, destination) {
+  try {
+    const source = ctx.createBufferSource()
+    source.buffer = bufferItem.buffer
+    source.connect(destination)
+    const layerStart = Number(bufferItem.layer.start) || 0
+    const layerEnd = Number(bufferItem.layer.end) || layerStart + bufferItem.buffer.duration
+    const playFor = Math.max(0.05, Math.min(bufferItem.buffer.duration, layerEnd - layerStart))
+    source.start(ctx.currentTime + Math.max(0, layerStart), 0, playFor)
+    return source
+  } catch {
+    return null
+  }
+}
+
 function drawRoundedRect(ctx, x, y, w, h, r) {
   const radius = Math.min(r, w / 2, h / 2)
   ctx.beginPath()
@@ -197,27 +259,24 @@ function drawHeart(ctx, cx, cy, size) {
   ctx.closePath()
 }
 
-function drawShape(ctx, kind, boxW, boxH, palette, options = {}) {
-  const { progress = 1, recipe = true, designScale = 1 } = options
+function drawShape(ctx, kind, boxW, boxH, palette, { progress = 1, recipe = true, designScale = 1 } = {}) {
   const w = Math.max(2, boxW)
   const h = Math.max(2, boxH)
-  const accent = options.color ? resolveColor(options.color, palette, palette.acc) : palette.acc
-  const strokeWidth = Number(options.stroke) || 0
-  const strokeColor = resolveColor(options.strokeColor, palette, accent)
+  const accent = palette.acc
 
   if (kind === 'circle' || kind === 'disc' || kind === 'ring') {
     const r = Math.min(w, h) / 2
+    const grad = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.15, 0, 0, r)
+    grad.addColorStop(0, palette.acc2 || '#FFFFFF')
+    grad.addColorStop(0.55, accent)
+    grad.addColorStop(1, palette.bg2 || '#1B1033')
     ctx.beginPath()
     ctx.arc(0, 0, r, 0, Math.PI * 2)
-    if (kind === 'ring' || strokeWidth > 0) {
-      ctx.strokeStyle = strokeColor
-      ctx.lineWidth = Math.max(2, (strokeWidth || r * 0.14) * (kind === 'ring' ? 1 : designScale))
+    if (kind === 'ring') {
+      ctx.strokeStyle = accent
+      ctx.lineWidth = Math.max(2, r * 0.14)
       ctx.stroke()
     } else {
-      const grad = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.15, 0, 0, r)
-      grad.addColorStop(0, palette.acc2 || '#FFFFFF')
-      grad.addColorStop(0.55, accent)
-      grad.addColorStop(1, palette.bg2 || '#1B1033')
       ctx.fillStyle = recipe ? grad : accent
       ctx.fill()
     }
@@ -364,7 +423,7 @@ function drawVideoLayer(ctx, video, boxW, boxH, radius, designScale) {
 }
 
 function renderFrame(ctx, width, height, recipe, t, imageMap, assetImages = {}, options = {}) {
-  const { design, videoStates, playingVideos, deterministic } = options
+  const { design, videoStates, playingVideos } = options
   const isRecipeFormat = recipe?.format === 'recipe'
   const palette = EXPORT_THEMES[recipe?.theme] || EXPORT_THEMES.purple
   const designScale = Math.min(width / design.width, height / design.height)
@@ -409,21 +468,8 @@ function renderFrame(ctx, width, height, recipe, t, imageMap, assetImages = {}, 
     const progress = Math.min(1, local / Math.max(0.4, (end - start) * 0.6))
 
     const attrs = layer.attrs || {}
-    const posParts = attrs.pos !== undefined ? String(attrs.pos).split(',') : []
-    const posX = Number(posParts[0])
-    const posY = Number(posParts[1])
-    const rawX = Number.isFinite(posX)
-      ? posX
-      : attrs.x !== undefined
-        ? Number(attrs.x)
-        : layer.x ?? 0.5
-    const rawY = Number.isFinite(posY)
-      ? posY
-      : attrs.y !== undefined
-        ? Number(attrs.y)
-        : layer.y ?? 0.5
-    const cx = (rawX > 1 ? rawX / 100 : rawX) * width
-    const cy = (rawY > 1 ? rawY / 100 : rawY) * height
+    const cx = (attrs.x !== undefined ? Number(attrs.x) : layer.x ?? 0.5) * width
+    const cy = (attrs.y !== undefined ? Number(attrs.y) : layer.y ?? 0.5) * height
     const layerScale = Number(layer.scale ?? attrs.scale ?? 1)
     const type = layer.type || layer.kind || 'text'
     const label = layer.content || layer.label || ''
@@ -492,7 +538,7 @@ function renderFrame(ctx, width, height, recipe, t, imageMap, assetImages = {}, 
       if (video) {
         const stateTimes = playingVideos.get(state)
         if (t >= start && t <= end) {
-          if (!deterministic && !state.started) {
+          if (!state.started) {
             try {
               video.currentTime = 0
               const playResult = video.play()
@@ -513,7 +559,7 @@ function renderFrame(ctx, width, height, recipe, t, imageMap, assetImages = {}, 
             ? Number(attrs.radius) * Math.min(boxW, boxH)
             : 0
           drawVideoLayer(ctx, video, boxW, boxH, radius, designScale)
-        } else if (!deterministic && state.started) {
+        } else if (state.started) {
           try {
             video.pause()
           } catch {
@@ -523,17 +569,15 @@ function renderFrame(ctx, width, height, recipe, t, imageMap, assetImages = {}, 
         }
       }
     } else if (type === 'text') {
-      const presetName = String(attrs.use || '').split(',')[0]
-      const preset = EXPORT_TEXT_PRESETS[presetName] || {}
-      const fontMeta = getFontMeta(attrs.font || layer.font || preset.font)
-      const weight = Number(attrs.weight || layer.weight || preset.weight || fontMeta.defaultWeight || 400)
+      const fontMeta = getFontMeta(layer.font)
+      const weight = Number(layer.weight || attrs.weight || fontMeta.defaultWeight || 400)
       const fontStylePrefix = fontMeta.fontStyle === 'italic' ? 'italic ' : ''
-      const rawSize = Number(attrs.size || layer.size || preset.size || 28)
+      const rawSize = Number(layer.size || attrs.size || 28)
       const fontSize = Math.round(
         rawSize * (isRecipeFormat ? designScale : baseScale * 2.1),
       )
-      const color = resolveColor(attrs.color || layer.textColor || preset.color, palette, '#FFFFFF')
-      const textStyle = attrs.style || layer.textStyle || fontMeta.defaultStyle || 'bevel-yellow'
+      const color = resolveColor(layer.textColor || attrs.color, palette, '#FFFFFF')
+      const textStyle = layer.textStyle || fontMeta.defaultStyle || 'bevel-yellow'
       const localT = Math.max(0, t - start)
       const rawText = fontMeta.id === 'Anton' ? label.toUpperCase() : label
       const displayLabel = getVisibleAnimatedText(rawText, animName, localT)
@@ -725,9 +769,6 @@ function renderFrame(ctx, width, height, recipe, t, imageMap, assetImages = {}, 
         progress,
         recipe: isRecipeFormat,
         designScale,
-        color: attrs.color,
-        stroke: attrs.stroke,
-        strokeColor: attrs.strokeColor,
       })
       if (kind === 'plus' || kind === 'check' || kind === 'heart' || kind === 'star') {
         // Icon shapes already draw their own glyph.
@@ -777,397 +818,6 @@ async function saveThroughAndroidBridge(blob, filename) {
   }
 }
 
-function cleanupVideoStates(videoStates) {
-  try {
-    videoStates?.forEach((state) => {
-      state.el?.pause?.()
-      if (state.el) {
-        state.el.removeAttribute('src')
-        state.el.load?.()
-      }
-    })
-  } catch {
-    // Ignore.
-  }
-}
-
-function seekVideoElement(video, time) {
-  if (!video) return Promise.resolve()
-  const limit = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : time
-  const target = Math.max(0, Math.min(limit, time))
-  if (Math.abs((video.currentTime || 0) - target) < 0.06) return Promise.resolve()
-  return new Promise((resolve) => {
-    let done = false
-    const finish = () => {
-      if (done) return
-      done = true
-      video.removeEventListener('seeked', finish)
-      resolve()
-    }
-    video.addEventListener('seeked', finish)
-    try {
-      video.currentTime = target
-    } catch {
-      finish()
-    }
-    setTimeout(finish, 320)
-  })
-}
-
-async function renderAudioMix(recipe, assetImages, duration) {
-  const audioLayers = allLayers(recipe).filter(
-    (layer) => (layer.type || layer.kind) === 'audio' && sourceFor(layer, assetImages),
-  )
-  if (!audioLayers.length) return null
-  const AudioCtx = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext)
-  if (!AudioCtx || typeof OfflineAudioContext === 'undefined') return null
-  let decodeCtx
-  try {
-    decodeCtx = new AudioCtx()
-  } catch {
-    return null
-  }
-  try {
-    const sampleRate = 48000
-    const offline = new OfflineAudioContext(2, Math.ceil(Math.max(1, duration) * sampleRate), sampleRate)
-    let placed = 0
-    for (const layer of audioLayers) {
-      try {
-        const response = await fetch(sourceFor(layer, assetImages))
-        const data = await response.arrayBuffer()
-        const buffer = await decodeCtx.decodeAudioData(data)
-        const start = Math.max(0, Number(layer.start) || 0)
-        const end = Math.min(duration, Number(layer.end) || start + buffer.duration)
-        if (end <= start) continue
-        const source = offline.createBufferSource()
-        source.buffer = buffer
-        source.connect(offline.destination)
-        source.start(start, 0, Math.min(buffer.duration, end - start))
-        placed += 1
-      } catch {
-        // Skip audio that cannot be decoded.
-      }
-    }
-    if (!placed) return null
-    return await offline.startRendering()
-  } catch {
-    return null
-  } finally {
-    try {
-      await decodeCtx.close()
-    } catch {
-      // Ignore.
-    }
-  }
-}
-
-async function audioConfigFor(audioBuffer) {
-  if (typeof AudioEncoder === 'undefined' || !audioBuffer) return null
-  const config = {
-    codec: 'mp4a.40.2',
-    sampleRate: audioBuffer.sampleRate,
-    numberOfChannels: Math.min(2, audioBuffer.numberOfChannels),
-    bitrate: 128_000,
-  }
-  try {
-    const support = await AudioEncoder.isConfigSupported(config)
-    return support.supported ? config : null
-  } catch {
-    return null
-  }
-}
-
-async function encodeAudioTrack(muxer, audioBuffer, config) {
-  let failure = null
-  const encoder = new AudioEncoder({
-    output: (chunk, meta) => {
-      try {
-        muxer.addAudioChunk(chunk, meta)
-      } catch (error) {
-        failure = failure || error
-      }
-    },
-    error: (error) => {
-      failure = failure || error
-    },
-  })
-  encoder.configure(config)
-  const channels = config.numberOfChannels
-  const frames = audioBuffer.length
-  const chunkFrames = 1024
-  const scratch = new Float32Array(chunkFrames * channels)
-  for (let offset = 0; offset < frames; offset += chunkFrames) {
-    if (failure) throw failure
-    const count = Math.min(chunkFrames, frames - offset)
-    for (let channel = 0; channel < channels; channel += 1) {
-      const source = audioBuffer.getChannelData(Math.min(channel, audioBuffer.numberOfChannels - 1))
-      scratch.set(source.subarray(offset, offset + count), channel * chunkFrames)
-    }
-    const audioData = new AudioData({
-      format: 'f32-planar',
-      sampleRate: audioBuffer.sampleRate,
-      numberOfFrames: count,
-      numberOfChannels: channels,
-      timestamp: Math.round((offset / audioBuffer.sampleRate) * 1_000_000),
-      data: count === chunkFrames ? scratch : scratch.slice(0, count * channels),
-    })
-    encoder.encode(audioData)
-    audioData.close()
-    if (encoder.encodeQueueSize > 20) await new Promise((resolve) => setTimeout(resolve, 2))
-  }
-  await encoder.flush()
-  encoder.close()
-}
-
-async function exportWithWebCodecs({ recipe, ratio, fps, assetImages, onProgress }) {
-  const { Muxer, ArrayBufferTarget } = await import('mp4-muxer')
-  onProgress?.(2)
-  const [imageMap, videoStates] = await Promise.all([
-    preloadLayerImages(recipe, assetImages),
-    preloadVideos(recipe, assetImages),
-  ])
-  try {
-    const { width, height } = getCanvasDimensions(ratio)
-    const design = getDesignDimensions(ratio)
-    const canvas = document.createElement('canvas')
-    canvas.width = width
-    canvas.height = height
-    const ctx = canvas.getContext('2d')
-    if (!ctx) throw new Error('Canvas 2D is not available')
-
-    const duration = Math.max(1, Number(recipe?.duration) || 6)
-    const rate = Math.min(60, Math.max(12, Math.round(Number(fps) || 30)))
-    const frameCount = Math.max(1, Math.round(duration * rate))
-    const audioBuffer = await renderAudioMix(recipe, assetImages, duration)
-    const audioConfig = await audioConfigFor(audioBuffer)
-    onProgress?.(8)
-
-    const muxer = new Muxer({
-      target: new ArrayBufferTarget(),
-      video: { codec: 'avc', width, height, frameRate: rate },
-      ...(audioConfig
-        ? {
-            audio: {
-              codec: 'aac',
-              sampleRate: audioConfig.sampleRate,
-              numberOfChannels: audioConfig.numberOfChannels,
-            },
-          }
-        : {}),
-      fastStart: 'in-memory',
-    })
-
-    const codec = width * height > 921_600 ? 'avc1.4d0028' : 'avc1.42001f'
-    let encoderError = null
-    const encoder = new VideoEncoder({
-      output: (chunk, meta) => {
-        try {
-          muxer.addVideoChunk(chunk, meta)
-        } catch (error) {
-          encoderError = encoderError || error
-        }
-      },
-      error: (error) => {
-        encoderError = encoderError || error
-      },
-    })
-    encoder.configure({
-      codec,
-      width,
-      height,
-      bitrate: Math.min(14_000_000, Math.max(3_500_000, Math.round(width * height * rate * 0.16))),
-      framerate: rate,
-      avc: { format: 'avc' },
-      latencyMode: 'quality',
-    })
-
-    if (audioConfig && audioBuffer) {
-      await encodeAudioTrack(muxer, audioBuffer, audioConfig)
-    }
-
-    const playingVideos = new Map()
-    const videoLayers = allLayers(recipe).filter((layer) => (layer.type || layer.kind) === 'video')
-    for (let index = 0; index < frameCount; index += 1) {
-      if (encoderError) throw encoderError
-      const time = Math.min(duration, index / rate)
-      if (videoLayers.length) {
-        for (const layer of videoLayers) {
-          const state = videoStates.get(layer.id)
-          if (state?.el) await seekVideoElement(state.el, time - (Number(layer.start) || 0))
-        }
-      }
-      renderFrame(ctx, width, height, recipe, time, imageMap, assetImages, {
-        design,
-        videoStates,
-        playingVideos,
-        deterministic: true,
-      })
-      const frame = new VideoFrame(canvas, {
-        timestamp: Math.round((index * 1_000_000) / rate),
-        duration: Math.round(1_000_000 / rate),
-      })
-      encoder.encode(frame, { keyFrame: index % (rate * 2) === 0 })
-      frame.close()
-      if (index % Math.max(1, Math.round(rate / 3)) === 0) {
-        onProgress?.(Math.min(96, 10 + Math.round((index / frameCount) * 86)))
-      }
-      if (encoder.encodeQueueSize > 6) {
-        await new Promise((resolve) => setTimeout(resolve, 3))
-      }
-    }
-    if (encoderError) throw encoderError
-    await encoder.flush()
-    encoder.close()
-    muxer.finalize()
-    const buffer = muxer.target.buffer
-    const blob = new Blob([buffer], { type: 'video/mp4' })
-    if (!blob.size || blob.size < 2048) throw new Error('Video encoder returned an empty file')
-    onProgress?.(100)
-    return blob
-  } finally {
-    cleanupVideoStates(videoStates)
-  }
-}
-
-async function exportWithMediaRecorder({ recipe, ratio, fps, assetImages, onProgress }) {
-  if (
-    typeof MediaRecorder === 'undefined' ||
-    typeof HTMLCanvasElement === 'undefined' ||
-    typeof HTMLCanvasElement.prototype.captureStream !== 'function'
-  ) {
-    throw new Error('This browser cannot record video')
-  }
-  const [imageMap, videoStates] = await Promise.all([
-    preloadLayerImages(recipe, assetImages),
-    preloadVideos(recipe, assetImages),
-  ])
-  try {
-    const { width, height } = getCanvasDimensions(ratio)
-    const design = getDesignDimensions(ratio)
-    const canvas = document.createElement('canvas')
-    canvas.width = width
-    canvas.height = height
-    const ctx = canvas.getContext('2d')
-    if (!ctx) throw new Error('Canvas 2D is not available')
-
-    const duration = Math.max(1, Number(recipe?.duration) || 6)
-    const rate = Math.min(60, Math.max(12, Math.round(Number(fps) || 30)))
-    const mimeType = pickMimeType(false)
-    const stream = canvas.captureStream(rate)
-    const recorder = mimeType
-      ? new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 8_000_000 })
-      : new MediaRecorder(stream)
-    const chunks = []
-    recorder.ondataavailable = (event) => {
-      if (event.data && event.data.size > 0) chunks.push(event.data)
-    }
-
-    return await new Promise((resolve, reject) => {
-      let settled = false
-      const finish = (callback) => {
-        if (settled) return
-        settled = true
-        try {
-          stream.getTracks().forEach((track) => track.stop())
-        } catch {
-          // Ignore.
-        }
-        callback()
-      }
-      recorder.onerror = () => finish(() => reject(new Error('Recording failed')))
-      recorder.onstop = () => {
-        const blob = new Blob(chunks, { type: mimeType || 'video/webm' })
-        if (!blob.size) {
-          finish(() => reject(new Error('Recorder produced an empty file')))
-          return
-        }
-        finish(() => resolve(blob))
-      }
-      recorder.start(100)
-      const startTime = performance.now()
-      const playingVideos = new Map()
-      const step = (now) => {
-        try {
-          const elapsed = Math.min(duration, (now - startTime) / 1000)
-          renderFrame(ctx, width, height, recipe, elapsed, imageMap, assetImages, {
-            design,
-            videoStates,
-            playingVideos,
-          })
-          onProgress?.(Math.min(99, Math.max(6, Math.round((elapsed / duration) * 92) + 4)))
-          if ((now - startTime) / 1000 < duration) {
-            requestAnimationFrame(step)
-          } else {
-            setTimeout(() => {
-              if (recorder.state !== 'inactive') recorder.stop()
-            }, 160)
-          }
-        } catch (error) {
-          finish(() => reject(error))
-        }
-      }
-      requestAnimationFrame(step)
-    })
-  } finally {
-    cleanupVideoStates(videoStates)
-  }
-}
-
-export function triggerDownload(url, filename) {
-  try {
-    const link = document.createElement('a')
-    link.href = url
-    link.download = filename
-    link.rel = 'noopener'
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    return true
-  } catch {
-    return false
-  }
-}
-
-export async function shareVideoBlob(blob, filename) {
-  try {
-    if (typeof File === 'undefined' || typeof navigator === 'undefined' || typeof navigator.share !== 'function') {
-      return false
-    }
-    const file = new File([blob], filename, { type: blob.type || 'video/mp4' })
-    if (typeof navigator.canShare === 'function' && !navigator.canShare({ files: [file] })) return false
-    await navigator.share({ files: [file], title: filename })
-    return true
-  } catch {
-    return false
-  }
-}
-
-export async function saveVideoToDevice(blob, filename) {
-  if (!blob) return 'failed'
-  if (await saveThroughAndroidBridge(blob, filename)) return 'bridge'
-  const picker = typeof window !== 'undefined' ? window.showSaveFilePicker : null
-  if (typeof picker === 'function') {
-    try {
-      const extension = filename.toLowerCase().endsWith('.webm') ? '.webm' : '.mp4'
-      const mime = String(blob.type || 'video/mp4').split(';')[0]
-      const handle = await picker({
-        suggestedName: filename,
-        types: [{ description: 'Video', accept: { [mime]: [extension] } }],
-      })
-      const writable = await handle.createWritable()
-      await writable.write(blob)
-      await writable.close()
-      return 'picker'
-    } catch (error) {
-      if (error?.name === 'AbortError') return 'cancelled'
-    }
-  }
-  const url = URL.createObjectURL(blob)
-  if (await shareVideoBlob(blob, filename)) return 'share'
-  triggerDownload(url, filename)
-  return 'download'
-}
-
 export async function exportRecipeVideo({
   recipe,
   ratio = '16:9',
@@ -1175,44 +825,144 @@ export async function exportRecipeVideo({
   assetImages = {},
   onProgress,
 }) {
-  let blob = null
-  let encoder = 'webcodecs'
-  if (typeof VideoEncoder !== 'undefined' && typeof VideoFrame !== 'undefined' && typeof VideoEncoder.isConfigSupported === 'function') {
-    try {
-      blob = await exportWithWebCodecs({ recipe, ratio, fps, assetImages, onProgress })
-    } catch (error) {
-      console.warn('WebCodecs export failed, trying MediaRecorder', error)
-      blob = null
-    }
-  } else {
-    encoder = 'media-recorder'
+  if (typeof MediaRecorder === 'undefined') {
+    throw new Error('Video export is not supported in this browser')
   }
 
-  if (!blob) {
-    encoder = 'media-recorder'
-    blob = await exportWithMediaRecorder({ recipe, ratio, fps, assetImages, onProgress })
-  }
-  if (!blob || !blob.size) {
-    throw new Error('Video export produced an empty file. Update Chrome/WebView and try again.')
+  onProgress?.(2)
+  const [imageMap, videoStates] = await Promise.all([
+    preloadLayerImages(recipe, assetImages),
+    preloadVideos(recipe, assetImages),
+  ])
+  const { width, height } = getCanvasDimensions(ratio)
+  const design = getDesignDimensions(ratio)
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+
+  onProgress?.(6)
+  const audio = await prepareAudio(recipe, assetImages, videoStates)
+  const hasAudio = Boolean(
+    audio.destination &&
+      (audio.buffers.length || audio.videoConnected) &&
+      audio.destination.stream.getAudioTracks().length,
+  )
+  const mimeType = pickMimeType(hasAudio)
+  const canvasStream = canvas.captureStream(fps)
+  const stream = new MediaStream()
+  canvasStream.getVideoTracks().forEach((track) => stream.addTrack(track))
+  if (hasAudio) {
+    audio.destination.stream.getAudioTracks().forEach((track) => stream.addTrack(track))
   }
 
+  const recorder = mimeType
+    ? new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 8_000_000 })
+    : new MediaRecorder(stream)
+  const chunks = []
+
+  recorder.ondataavailable = (event) => {
+    if (event.data && event.data.size > 0) chunks.push(event.data)
+  }
+
+  const duration = Math.max(1, Number(recipe?.duration) || 6)
   const safeSlug = String(recipe?.project || 'arfa-cut')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
-  const ext = blob.type.includes('mp4') ? 'mp4' : 'webm'
+  const ext = mimeType.includes('mp4') ? 'mp4' : 'webm'
   const filename = `${safeSlug || 'arfa-cut'}-${Date.now().toString().slice(-4)}.${ext}`
-  const url = URL.createObjectURL(blob)
-  const savedNatively = await saveThroughAndroidBridge(blob, filename)
-  if (!savedNatively) triggerDownload(url, filename)
-  onProgress?.(100)
-  return {
-    url,
-    blob,
-    filename,
-    mimeType: blob.type,
-    sizeBytes: blob.size,
-    savedNatively,
-    encoder,
-  }
+
+  const playingVideos = new Map()
+
+  return new Promise((resolve, reject) => {
+    const cleanup = () => {
+      try {
+        videoStates.forEach((state) => {
+          state.el?.pause?.()
+          if (state.el) {
+            state.el.removeAttribute('src')
+            state.el.load?.()
+          }
+        })
+      } catch {
+        // Ignore.
+      }
+      try {
+        audio.sources?.forEach((source) => source?.stop?.())
+        audio.ctx?.close?.()
+      } catch {
+        // Ignore.
+      }
+      try {
+        canvasStream.getTracks().forEach((track) => track.stop())
+      } catch {
+        // Ignore.
+      }
+    }
+
+    recorder.onerror = () => {
+      cleanup()
+      reject(new Error('Recording failed'))
+    }
+
+    recorder.onstop = async () => {
+      try {
+        const blob = new Blob(chunks, { type: mimeType || 'video/webm' })
+        const url = URL.createObjectURL(blob)
+        const savedNatively = await saveThroughAndroidBridge(blob, filename)
+        if (!savedNatively) {
+          const link = document.createElement('a')
+          link.href = url
+          link.download = filename
+          link.rel = 'noopener'
+          document.body.appendChild(link)
+          link.click()
+          link.remove()
+        }
+        cleanup()
+        resolve({
+          url,
+          filename,
+          mimeType: blob.type,
+          sizeBytes: blob.size,
+          savedNatively,
+        })
+      } catch (error) {
+        cleanup()
+        reject(error)
+      }
+    }
+
+    recorder.start(100)
+    const startTime = performance.now()
+
+    // Schedule decoded audio and unpause the audio graph exactly at t=0.
+    if (audio.ctx && audio.buffers.length) {
+      audio.buffers.forEach((item) => {
+        const source = startAudioLayer(item, audio.ctx, audio.destination)
+        if (source) audio.sources.push(source)
+      })
+    }
+
+    const step = (now) => {
+      const elapsed = (now - startTime) / 1000
+      const clamped = Math.min(duration, elapsed)
+      renderFrame(ctx, width, height, recipe, clamped, imageMap, assetImages, {
+        design,
+        videoStates,
+        playingVideos,
+      })
+      onProgress?.(Math.min(99, Math.max(6, Math.round((clamped / duration) * 96) + 3)))
+
+      if (elapsed < duration) {
+        requestAnimationFrame(step)
+      } else {
+        onProgress?.(100)
+        setTimeout(() => recorder.stop(), 160)
+      }
+    }
+
+    requestAnimationFrame(step)
+  })
 }
