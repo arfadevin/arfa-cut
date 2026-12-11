@@ -25,6 +25,7 @@ import {
   subscribeNativeGoogleAuth,
 } from '../data/firebase'
 import { Mdi } from './Mdi'
+import { AppSelect } from './AppSelect'
 
 const SIDEBAR_ITEMS = [
   { id: 'dashboard', icon: 'view-dashboard-outline', label: 'Dashboard' },
@@ -1150,36 +1151,40 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
 
                   <div className="min-w-0">
                     <label className="text-[12px] font-bold text-white/70">Expiry Duration</label>
-                    <select
+                    <AppSelect
+                      className="mt-1.5"
+                      buttonClassName="h-11 rounded-2xl border-[#FACC15]/30 text-[13.5px] font-semibold"
                       value={expiryDays}
-                      onChange={(e) => setExpiryDays(Number(e.target.value))}
-                      className="mt-1.5 h-11 w-full rounded-2xl border border-[#FACC15]/30 bg-[#1E0B36] px-3.5 text-[13.5px] font-semibold text-white outline-none focus:border-[#FACC15]"
-                    >
-                      <option value={1}>1 Day (24 Hours)</option>
-                      <option value={7}>7 Days (1 Week)</option>
-                      <option value={30}>30 Days (1 Month)</option>
-                      <option value={90}>90 Days (3 Months)</option>
-                      <option value={365}>365 Days (1 Year)</option>
-                      <option value={0}>Lifetime (No Expiry)</option>
-                    </select>
+                      onChange={(value) => setExpiryDays(Number(value))}
+                      options={[
+                        { value: 1, label: '1 Day (24 Hours)' },
+                        { value: 7, label: '7 Days (1 Week)' },
+                        { value: 30, label: '30 Days (1 Month)' },
+                        { value: 90, label: '90 Days (3 Months)' },
+                        { value: 365, label: '365 Days (1 Year)' },
+                        { value: 0, label: 'Lifetime (No Expiry)' },
+                      ]}
+                    />
                   </div>
 
                   <div className="min-w-0">
                     <label className="text-[12px] font-bold text-white/70">
                       Max Accounts Allowed
                     </label>
-                    <select
+                    <AppSelect
+                      className="mt-1.5"
+                      buttonClassName="h-11 rounded-2xl border-[#FACC15]/30 text-[13.5px] font-semibold"
                       value={maxUsers}
-                      onChange={(e) => setMaxUsers(Number(e.target.value))}
-                      className="mt-1.5 h-11 w-full rounded-2xl border border-[#FACC15]/30 bg-[#1E0B36] px-3.5 text-[13.5px] font-semibold text-white outline-none focus:border-[#FACC15]"
-                    >
-                      <option value={1}>1 Account Only</option>
-                      <option value={3}>3 Accounts</option>
-                      <option value={5}>5 Accounts</option>
-                      <option value={10}>10 Accounts</option>
-                      <option value={50}>50 Accounts</option>
-                      <option value={0}>Unlimited Accounts</option>
-                    </select>
+                      onChange={(value) => setMaxUsers(Number(value))}
+                      options={[
+                        { value: 1, label: '1 Account Only' },
+                        { value: 3, label: '3 Accounts' },
+                        { value: 5, label: '5 Accounts' },
+                        { value: 10, label: '10 Accounts' },
+                        { value: 50, label: '50 Accounts' },
+                        { value: 0, label: 'Unlimited Accounts' },
+                      ]}
+                    />
                   </div>
                 </div>
 

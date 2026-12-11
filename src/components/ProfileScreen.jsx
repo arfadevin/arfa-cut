@@ -3,6 +3,7 @@ import { loadFeedbackPrefs, saveFeedbackPrefs } from '../data/feedback'
 import { AI_PROVIDERS, clearAISettings, getProvider, loadAISettings, saveAISettings } from '../data/aiSettings'
 import { testAIConnection } from '../data/aiEditor'
 import { Mdi } from './Mdi'
+import { AppSelect } from './AppSelect'
 
 const PREFS_KEY = 'arfa-cut-prefs'
 
@@ -141,10 +142,15 @@ export function ProfileScreen({
           <div className="mt-3 space-y-3">
             <div>
               <div className="mb-1.5 text-[12px] font-semibold text-white/60">Provider</div>
-              <select value={ai.provider} onChange={(e)=>{ const p=getProvider(e.target.value); setAi((v)=>({...v, provider:e.target.value, model:v.model || p?.defaultModel || ''})) }} className="h-11 w-full rounded-xl border border-white/10 bg-[#1E0B36] px-3 text-[13px] text-white outline-none">
-                <option value="">Select provider</option>
-                {AI_PROVIDERS.map((p)=><option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
+              <AppSelect
+                value={ai.provider}
+                placeholder="Select provider"
+                options={AI_PROVIDERS.map((p) => ({ value: p.id, label: p.name, hint: p.defaultModel }))}
+                onChange={(value) => {
+                  const provider = getProvider(value)
+                  setAi((v) => ({ ...v, provider: value, model: v.model || provider?.defaultModel || '' }))
+                }}
+              />
             </div>
             <div>
               <div className="mb-1.5 text-[12px] font-semibold text-white/60">Model</div>
