@@ -7,9 +7,9 @@ import { Mdi } from './Mdi'
 import { RecipePreview } from './RecipePreview'
 import { Sheet } from './Sheet'
 
-const TAB_ITEMS = [
+const EDITOR_TABS = [
   { id: 'chat', label: 'Chat', icon: 'message-text-outline' },
-  { id: 'assets', label: 'Assets', icon: 'image-multiple-outline' },
+  { id: 'video', label: 'Video', icon: 'movie-open-outline' },
 ]
 
 function parseCode(code, options = {}) {
@@ -199,6 +199,7 @@ export function EditorScreen({ initialRecipe, canEdit = true, onRequireToken, on
         ...(switched ? [{ role: 'system', content: `Model \"${settings.model}\" available nahi tha, isliye automatically \"${result.model}\" use kiya. Profile me ye model save ho gaya.` }] : []),
         { role: 'assistant', content: ok ? 'Done. Preview update ho gaya. Koi change chahiye to chat me bolo.' : 'Recipe aaya, lekin apply nahi ho saka. Thoda clear instruction do.' },
       ])
+      if (opts.autoBuild && ok) setTab('video')
     } catch (err) {
       if (err?.name === 'AbortError') {
         setChatMessages((m) => [...m, { role: 'system', content: 'Generation stop kar diya.' }])
@@ -215,7 +216,7 @@ export function EditorScreen({ initialRecipe, canEdit = true, onRequireToken, on
     const auto = autoBuildRef.current
     if (!auto?.instruction) return
     autoBuildRef.current = null
-    sendChat(auto.instruction)
+    sendChat(auto.instruction, { autoBuild: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -263,7 +264,6 @@ export function EditorScreen({ initialRecipe, canEdit = true, onRequireToken, on
     }
   }
 
-  const visibleTabs = TAB_ITEMS.filter((item) => item.id !== 'assets' || Object.keys(importedAssets).length > 0 || (recipe?.assets?.length || 0) > 0)
   const ratioBoxStyle = ratio === '9:16'
     ? { height: '100%', width: 'auto', aspectRatio: '9 / 16', maxWidth: '100%' }
     : ratio === '1:1'
@@ -289,50 +289,45 @@ export function EditorScreen({ initialRecipe, canEdit = true, onRequireToken, on
           </div>
         </header>
 
-        <div className="shrink-0 px-4">
-          <div className="flex w-full items-center justify-center overflow-hidden rounded-xl bg-[#1E0B36]" style={{ height: 240 }}>
-            <div style={ratioBoxStyle} className="relative flex items-center justify-center overflow-hidden rounded-lg bg-black">
-              {!recipe ? (
-                <div className="px-4 text-center">
-                  <Mdi name="movie-open-outline" size={34} className="mx-auto text-[#FACC15]/70" />
-                  <div className="mt-2 text-[13px] font-semibold text-white/85">AI se video banao</div>
-                  <div className="mt-1 text-[11px] text-white/45">Chat me script bhejo, preview yahan dikhega</div>
-                </div>
-              ) : recipe.format === 'recipe' ? (
-                <RecipePreview recipe={recipe} ratio={ratio} playhead={playhead} playing={playing} assetImages={importedAssets} />
-              ) : (
-                <div className="p-4 text-center text-[12px] text-white/60">Recipe preview ready nahi hai. AI se naya recipe banao.</div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex h-[52px] shrink-0 items-center justify-center gap-4 px-4">
-          <button type="button" onClick={() => { setPlaying(false); setPlayhead(0) }} disabled={!recipe} className="flex h-10 w-10 items-center justify-center text-white disabled:text-white/35"><Mdi name="skip-backward" size={22} /></button>
-          <button type="button" onClick={() => setPlaying((v) => !v)} disabled={!recipe} className={`flex h-11 w-11 items-center justify-center rounded-full ${recipe ? 'bg-[#FACC15] text-[#1E0B36]' : 'bg-[#35185E] text-[#1E0B36]/40'}`}>
-            <Mdi name={playing ? 'pause' : 'play'} size={24} />
-          </button>
-          <button type="button" onClick={() => { setPlaying(false); setPlayhead(duration) }} disabled={!recipe} className="flex h-10 w-10 items-center justify-center text-white disabled:text-white/35"><Mdi name="skip-forward" size={22} /></button>
-          <div className="ml-2 text-[11px] font-semibold text-white/45">{Math.round(playhead * 10) / 10}s / {Math.round(duration * 10) / 10}s</div>
-        </div>
-
-        <div className="shrink-0 px-4">
-          <div className={`grid h-12 rounded-full border border-[#FACC15]/40 bg-[#2A124C] p-1 ${visibleTabs.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
-            {visibleTabs.map((item) => {
+        <div className="shrink-0 px-4 pb-2">
+          <div className="grid grid-cols-2 rounded-2xl border border-[#FACC15]/30 bg-[#17082B] p-1">
+            {EDITOR_TABS.map((item) => {
               const active = tab === item.id
               return (
-                <button key={item.id} type="button" onClick={() => setTab(item.id)} className={`flex items-center justify-center gap-1.5 rounded-full text-[14px] font-bold ${active ? 'bg-[#FACC15] text-[#1E0B36]' : 'text-white/80'}`}>
-                  <Mdi name={item.icon} size={16} />
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setTab(item.id)}
+                  className={`relative flex h-11 items-center justify-center gap-2 rounded-xl text-[14px] font-extrabold transition-all ${
+                    active ? 'bg-[#FACC15] text-[#1E0B36] shadow-lg shadow-[#FACC15]/25' : 'text-white/60'
+                  }`}
+                >
+                  <Mdi name={item.icon} size={18} />
                   {item.label}
+                  {item.id === 'video' && recipe && !active && (
+                    <span className="absolute right-3 top-3 h-1.5 w-1.5 rounded-full bg-[#FACC15]" />
+                  )}
                 </button>
               )
             })}
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-hidden px-4 pb-2">
+        <div className="min-h-0 flex-1 px-4 pb-2">
           {tab === 'chat' && (
-            <div className="flex h-full min-h-0 flex-col pt-3">
+            <div className="flex h-full min-h-0 flex-col">
+              <div className="flex items-center justify-between px-0.5 pb-2">
+                <span className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-white/35">Chat</span>
+                <button
+                  type="button"
+                  onClick={() => setSheet('assets')}
+                  className="flex items-center gap-1.5 rounded-full border border-[#FACC15]/25 bg-[#2A124C] px-3 py-1.5 text-[11px] font-bold text-[#FACC15]"
+                >
+                  <Mdi name="image-multiple-outline" size={14} />
+                  Assets{Object.keys(importedAssets).length ? ` (${Object.keys(importedAssets).length})` : ''}
+                </button>
+              </div>
+
               <div className="flex-1 overflow-y-auto rounded-2xl border border-[#FACC15]/20 bg-[#17082B] p-3">
                 <div className="space-y-3">
                   {chatMessages.map((m, i) => (
@@ -356,7 +351,7 @@ export function EditorScreen({ initialRecipe, canEdit = true, onRequireToken, on
               </div>
 
               <div className="mt-2 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
-                {['Make it faster', 'Change color to yellow', 'Add bold captions', 'Fix timing', 'Code do'].map((chip) => (
+                {['Add motion graphics', 'Make it faster', 'Change color to yellow', 'Add bold captions', 'Code do'].map((chip) => (
                   <button key={chip} type="button" onClick={() => chip === 'Code do' ? sendChat('code do') : setChatInput(chip)} className="shrink-0 rounded-full border border-[#FACC15]/25 bg-[#2A124C] px-3 py-1.5 text-[11px] font-semibold text-white/80">{chip}</button>
                 ))}
               </div>
@@ -386,6 +381,7 @@ export function EditorScreen({ initialRecipe, canEdit = true, onRequireToken, on
               <div className="mt-1 flex items-center justify-between px-1 text-[10px] text-white/35">
                 <span>{aiReady ? `AI ready (${getProvider(aiSettings.provider)?.name || 'provider'})` : 'Manual mode: Profile me API key daalo'}</span>
                 <div className="flex items-center gap-3">
+                  {recipe && <button type="button" onClick={()=>setTab('video')} className="font-bold text-[#FACC15]/90">Video dekho</button>}
                   {lastInstructionRef.current && !chatBusy && <button type="button" onClick={()=>sendChat(lastInstructionRef.current, {skipUser:true})} className="text-white/55">Retry</button>}
                   <button type="button" onClick={()=>{ setChatMessages([{role:'assistant', content:'Naya chat shuru. Script ya edit instruction bhejo.'}]); try{localStorage.removeItem(chatKey)}catch{} }} className="text-white/55">New chat</button>
                   <button type="button" onClick={downloadRecipeFile} className="text-[#FACC15]/80">Download code</button>
@@ -394,31 +390,42 @@ export function EditorScreen({ initialRecipe, canEdit = true, onRequireToken, on
             </div>
           )}
 
-          {tab === 'assets' && (
-            <div className="h-full overflow-y-auto pt-4 pb-6">
-              <div className="mb-4 flex items-center justify-between">
-                <div>
-                  <div className="text-[17px] font-bold text-white">Assets</div>
-                  <p className="mt-0.5 text-[12px] text-white/45">Chat me attach karo ya yahan se add karo.</p>
-                </div>
-                <button type="button" onClick={() => fileInputRef.current?.click()} className="rounded-full bg-[#FACC15] px-4 py-2 text-[12px] font-bold text-[#1E0B36]">Add</button>
-              </div>
-              {Object.keys(importedAssets).length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-[#FACC15]/30 bg-[#2A124C] px-4 py-8 text-center text-[13px] text-white/50">No assets yet. Chat me image/video attach karo.</div>
-              ) : (
-                <div className="grid grid-cols-2 gap-2">
-                  {Object.entries(importedAssets).map(([name, src]) => (
-                    <div key={name} className="overflow-hidden rounded-xl border border-[#FACC15]/20 bg-[#17082B]">
-                      {/\.(mp4|webm|mov)$/i.test(name) ? <div className="flex aspect-[4/3] items-center justify-center bg-black text-[#FACC15]"><Mdi name="video-outline" size={28} /></div> : <img src={src} alt={name} className="aspect-[4/3] w-full object-cover" />}
-                      <div className="flex items-center gap-2 px-2 py-2">
-                        <div className="min-w-0 flex-1 truncate text-[10px] text-white/70">{name}</div>
-                        <button type="button" onClick={()=>{ setChatInput(`Use asset ${name} at 00:00.00 to 00:03.00 in the video.`); setTab('chat') }} className="text-[10px] font-bold text-[#FACC15]">Use</button>
-                        <button type="button" onClick={()=>removeAsset(name)} className="text-[10px] text-white/40">Remove</button>
-                      </div>
+          {tab === 'video' && (
+            <div className="flex h-full min-h-0 flex-col">
+              <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-2xl border border-[#FACC15]/20 bg-black">
+                <div style={ratioBoxStyle} className="relative flex items-center justify-center overflow-hidden bg-black">
+                  {!recipe ? (
+                    <div className="px-6 text-center">
+                      <Mdi name="movie-open-outline" size={38} className="mx-auto text-[#FACC15]/70" />
+                      <div className="mt-3 text-[14px] font-bold text-white/85">Abhi video nahi bana</div>
+                      <div className="mt-1 text-[12px] leading-5 text-white/45">Chat tab me script bhejo — AI motion graphics ke sath video banayega</div>
+                      <button type="button" onClick={() => setTab('chat')} className="mt-3 rounded-full bg-[#FACC15] px-4 py-2 text-[12px] font-extrabold text-[#1E0B36]">Chat kholo</button>
                     </div>
-                  ))}
+                  ) : recipe.format === 'recipe' ? (
+                    <RecipePreview recipe={recipe} ratio={ratio} playhead={playhead} playing={playing} assetImages={importedAssets} />
+                  ) : (
+                    <div className="p-4 text-center text-[12px] text-white/60">Recipe preview ready nahi hai. AI se naya recipe banao.</div>
+                  )}
                 </div>
-              )}
+              </div>
+
+              <div className="mt-2 flex h-[52px] shrink-0 items-center justify-center gap-4">
+                <button type="button" onClick={() => { setPlaying(false); setPlayhead(0) }} disabled={!recipe} className="flex h-10 w-10 items-center justify-center text-white disabled:text-white/35"><Mdi name="skip-backward" size={22} /></button>
+                <button type="button" onClick={() => setPlaying((v) => !v)} disabled={!recipe} className={`flex h-11 w-11 items-center justify-center rounded-full ${recipe ? 'bg-[#FACC15] text-[#1E0B36]' : 'bg-[#35185E] text-[#1E0B36]/40'}`}>
+                  <Mdi name={playing ? 'pause' : 'play'} size={24} />
+                </button>
+                <button type="button" onClick={() => { setPlaying(false); setPlayhead(duration) }} disabled={!recipe} className="flex h-10 w-10 items-center justify-center text-white disabled:text-white/35"><Mdi name="skip-forward" size={22} /></button>
+                <div className="ml-2 text-[11px] font-semibold text-white/45">{Math.round(playhead * 10) / 10}s / {Math.round(duration * 10) / 10}s</div>
+              </div>
+
+              <div className="mt-1 flex gap-2">
+                <button type="button" onClick={() => setTab('chat')} className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full border border-[#FACC15]/30 bg-[#2A124C] text-[13px] font-bold text-[#FACC15]">
+                  <Mdi name="message-text-outline" size={17} />Chat me edit
+                </button>
+                <button type="button" onClick={handleExport} disabled={!recipe} className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-[#FACC15] text-[13px] font-extrabold text-[#1E0B36] disabled:opacity-40">
+                  <Mdi name="download" size={17} />Export
+                </button>
+              </div>
             </div>
           )}
         </div>
@@ -432,6 +439,31 @@ export function EditorScreen({ initialRecipe, canEdit = true, onRequireToken, on
           <div className="h-2 overflow-hidden rounded-full bg-white/10">
             <div className="h-full bg-[#FACC15]" style={{ width: `${Math.max(0, Math.min(100, exportProgress || 0))}%` }} />
           </div>
+        </div>
+      </Sheet>
+
+      <Sheet open={sheet === 'assets'} title="Assets" onClose={() => setSheet(null)}>
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <p className="text-[12px] leading-5 text-white/55">Image/video attach karo, phir batao kahan lagana hai.</p>
+            <button type="button" onClick={() => fileInputRef.current?.click()} className="shrink-0 rounded-full bg-[#FACC15] px-4 py-2 text-[12px] font-extrabold text-[#1E0B36]">Add</button>
+          </div>
+          {Object.keys(importedAssets).length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-[#FACC15]/30 bg-[#2A124C] px-4 py-8 text-center text-[13px] text-white/50">No assets yet.</div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2">
+              {Object.entries(importedAssets).map(([name, src]) => (
+                <div key={name} className="overflow-hidden rounded-xl border border-[#FACC15]/20 bg-[#17082B]">
+                  {/\.(mp4|webm|mov)$/i.test(name) ? <div className="flex aspect-[4/3] items-center justify-center bg-black text-[#FACC15]"><Mdi name="video-outline" size={28} /></div> : <img src={src} alt={name} className="aspect-[4/3] w-full object-cover" />}
+                  <div className="flex items-center gap-2 px-2 py-2">
+                    <div className="min-w-0 flex-1 truncate text-[10px] text-white/70">{name}</div>
+                    <button type="button" onClick={() => { setChatInput(`Use asset ${name} at 00:00.00 to 00:03.00 in the video.`); setSheet(null); setTab('chat') }} className="text-[10px] font-bold text-[#FACC15]">Use</button>
+                    <button type="button" onClick={() => removeAsset(name)} className="text-[10px] text-white/40">Remove</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </Sheet>
 
