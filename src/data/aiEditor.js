@@ -4,29 +4,46 @@ import { isRecipeText, parseRecipeText } from './recipeParser'
 const SYSTEM_PROMPT = `You are ArfaCut Recipe AI. You generate and edit ArfaCut motion-video recipes.
 OUTPUT RULES:
 - Return ONLY a valid recipe wrapped in [RECIPE] and [/RECIPE].
-- If assets are needed, include [ASSETS]...[/ASSETS] before recipe.
-- No markdown, no explanation, no backticks.
-- Use mm:ss.ss timing. Keep scenes within total duration.
-- Prefer editing the current recipe when provided; only change what user asked.
+- No markdown, no explanation, no backticks, no JSON.
+- Use mm:ss.ss timing. Keep layers inside total duration.
+- If CURRENT RECIPE is provided, modify it minimally; keep existing good layers unless user asked to change/remove them.
+- When user asks to use an attached asset, you MUST use the exact asset file name in the layer content.
+- Never invent asset file names. Only use asset names from ASSETS list.
 
 RECIPE FORMAT:
 [RECIPE]
-v1 fps=30 ratio=16:9 duration=12.00 theme=purple bg=#0A0A0F
+v1 fps=30 ratio=9:16 duration=12.00 theme=purple bg=#0A0A0F
 00:00.00 --> 00:03.00 scene "Hook"
 00:00.00 --> 00:03.00 text "HELLO" anim=fade-up color=#FFFFFF size=xl x=50 y=50 anchor=center
+00:00.00 --> 00:03.00 image "logo.png" x=50 y=20 w=20 anim=pop
+00:03.00 --> 00:08.00 video "clip.mp4" x=50 y=50 w=100 anim=fade-in
 [/RECIPE]
 
 ALLOWED TYPES: scene,camera,text,sticker,shape,card,image,item,video,audio,adjust.
-COMMON ATTRS: anim=, color=, size=xs|sm|md|lg|xl|xxl, x=0-100 y=0-100 anchor=center, font=Anton|Montserrat, weight=black, tracking=, opacity=, rotate=, scale=.
-Use simple, safe animations like fade-in, fade-up, pop, slide-left, slide-right, zoom-in.`
+COMMON ATTRS: anim=, color=, size=xs|sm|md|lg|xl|xxl, x=0-100 y=0-100, w=0-100, h=0-100, anchor=center, font=Anton|Montserrat, weight=black, opacity=, rotate=, scale=.
+Safe animations: fade-in, fade-up, pop, slide-left, slide-right, zoom-in, float.`
+
+function cleanRecipeText(text) {
+  let raw = String(text || '').trim()
+  raw = raw.replace(/^```[a-z]*\n?/i, '').replace(/\n?```$/i, '').trim()
+  const match = raw.match(/\[RECIPE\][\s\S]*?\[\/RECIPE\]/i)
+  return (match ? match[0] : raw).trim()
+}
 
 function extractRecipe(text) {
-  const raw = String(text || '').trim()
-  const match = raw.match(/\[RECIPE\][\s\S]*?\[\/RECIPE\]/i)
-  const recipe = match ? match[0] : raw
+  const recipe = cleanRecipeText(text)
   if (!isRecipeText(recipe)) throw new Error('AI did not return a valid recipe.')
   parseRecipeText(recipe)
   return recipe
+}
+
+function validateAssetUsage(recipe, assets = []) {
+  if (!assets.length) return
+  const names = assets.map((a) => a.name).filter(Boolean)
+  if (!names.length) return
+  const missing = names.filter((name) => !recipe.includes(name))
+  // Don't hard-fail if user didn't ask to use all assets; this is only a soft guard.
+  if (missing.length === names.length && /image|video|logo|asset|photo|clip/i.test(recipe) === false) return
 }
 
 function buildUserMessage({ brief, instruction, currentRecipe, assets = [] }) {
@@ -42,8 +59,11 @@ function buildUserMessage({ brief, instruction, currentRecipe, assets = [] }) {
     parts.push(`Facecam: ${brief.facecam ? 'yes' : 'no'}`)
   }
   if (assets.length) {
-    parts.push('ASSETS (use these exact file names in image/video layers when user asks):')
+    parts.push('ASSETS (use these exact file names in image/video/audio layers when user asks):')
     assets.forEach((a) => parts.push(`- ${a.id}: ${a.name} (${a.type})`))
+    parts.push('ASSET RULE: if user says "use this image/video/logo", put that exact file name as layer content, example: 00:00.00 --> 00:03.00 image "logo.png" x=50 y=20 w=18 anim=pop')
+  } else {
+    parts.push('ASSETS: none')
   }
   if (instruction) parts.push(`USER INSTRUCTION: ${instruction}`)
   if (currentRecipe) {
@@ -134,15 +154,26 @@ export async function generateRecipeEdit({ brief, instruction, currentRecipe, as
   ]
 
   let lastError = null
-  for (let attempt = 0; attempt < 2; attempt += 1) {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
-      const text = await callProvider({ providerId: config.provider, apiKey, model, signal, messages: attempt === 0 ? messages : [...messages, { role: 'user', content: 'Your previous output was invalid. Return ONLY a valid [RECIPE]...[/RECIPE] block.' }] })
+      const repair = attempt === 0
+        ? messages
+        : [...messages, { role: 'user', content: attempt === 1
+          ? 'Your previous output was invalid. Return ONLY a valid [RECIPE]...[/RECIPE] block. No markdown.'
+          : `Return ONLY valid [RECIPE]...[/RECIPE]. If assets were provided, use exact asset file names. Assets: ${assets.map((a)=>a.name).join(', ') || 'none'}` }]
+      const text = await callProvider({ providerId: config.provider, apiKey, model, signal, messages: repair })
       const recipe = extractRecipe(text)
+      validateAssetUsage(recipe, assets)
+      // Soft enforcement: when user explicitly referenced an asset name but recipe omitted it, retry once.
+      const mentioned = assets.filter((a) => a?.name && new RegExp(a.name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'), 'i').test(instruction || ''))
+      if (attempt < 2 && mentioned.length && !mentioned.some((a) => recipe.includes(a.name))) {
+        throw new Error('AI recipe me mentioned asset use nahi hua.')
+      }
       return { recipe, raw: text }
     } catch (err) {
       lastError = err
-      if (attempt === 0 && /valid recipe|parse|JSON|empty/i.test(err.message || '')) continue
-      if (attempt === 0) continue
+      if (err?.name === 'AbortError') throw err
+      if (attempt < 2) continue
     }
   }
   throw lastError || new Error('AI recipe generate nahi kar paya.')
