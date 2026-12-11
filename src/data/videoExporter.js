@@ -1149,9 +1149,10 @@ export async function saveVideoToDevice(blob, filename) {
   if (typeof picker === 'function') {
     try {
       const extension = filename.toLowerCase().endsWith('.webm') ? '.webm' : '.mp4'
+      const mime = String(blob.type || 'video/mp4').split(';')[0]
       const handle = await picker({
         suggestedName: filename,
-        types: [{ description: 'Video', accept: { [blob.type || 'video/mp4']: [extension] } }],
+        types: [{ description: 'Video', accept: { [mime]: [extension] } }],
       })
       const writable = await handle.createWritable()
       await writable.write(blob)
