@@ -2,7 +2,13 @@ name = "arfa-cut"
 compatibility_date = "2026-12-10"
 pages_build_output_dir = "dist"
 
-[[d1_databases]]
-binding = "DB"
-database_name = "arfacut-product"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+# D1 binding add karne ke liye Cloudflare Pages Dashboard use karo:
+# Settings > Functions > D1 database bindings
+# Binding name: DB
+# Database: arfacut-product
+#
+# Ya phir yahan database_id daalo (real UUID) aur uncomment karo:
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "arfacut-product"
+# database_id = "YOUR_REAL_D1_DATABASE_ID"
