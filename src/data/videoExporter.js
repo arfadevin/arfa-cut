@@ -659,7 +659,7 @@ function renderFrame(ctx, width, height, recipe, t, imageMap, assetImages = {}, 
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
 
-      const kineticMap = getKineticWordTokens(displayLabel, animName, local)
+      const kineticMap = getKineticWordTokens(displayLabel, animName, local, { stagger: 0.045, wordDur: 0.32 })
       const drawLines = (fillStyle) => {
         lines.forEach((lineText, idx) => {
           const ly = -totalH / 2 + lineHeight * (idx + 0.5)
@@ -668,7 +668,7 @@ function renderFrame(ctx, width, height, recipe, t, imageMap, assetImages = {}, 
             ctx.fillText(lineText, 0, ly)
             return
           }
-          const lineTokens = getKineticWordTokens(lineText, animName, local) || []
+          const lineTokens = getKineticWordTokens(lineText, animName, local, { stagger: 0.045, wordDur: 0.32 }) || []
           const totalLineW = ctx.measureText(lineText).width
           let cursorX = -totalLineW / 2
           lineTokens.forEach((tok) => {

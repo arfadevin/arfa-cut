@@ -918,7 +918,7 @@ function TextLayer({ layer, preset, palette, style, playhead = 0 }) {
   const align = attrs.align || 'center'
   const animName = attrs.in || layer.anim || 'springPop'
   const localTime = Math.max(0, playhead - layer.start)
-  const kineticTokens = getKineticWordTokens(layer.content, animName, localTime)
+  const kineticTokens = getKineticWordTokens(layer.content, animName, localTime, { stagger: 0.045, wordDur: 0.32 })
   const gradStyle = attrs.grad
     ? {
         background: `linear-gradient(135deg, ${attrs.grad
@@ -1006,14 +1006,15 @@ function TextLayer({ layer, preset, palette, style, playhead = 0 }) {
       <div
         style={{
           width: '100%',
+          maxWidth: '100%',
           color,
           fontSize: computedSize,
-          lineHeight: 1.22,
+          lineHeight: 1.18,
           textAlign: align,
-          whiteSpace: 'pre-wrap',
-          wordBreak: 'break-word',
-          overflowWrap: 'anywhere',
-          overflow: 'hidden',
+          whiteSpace: 'normal',
+          wordBreak: 'normal',
+          overflowWrap: 'break-word',
+          overflow: 'visible',
           ...bevelStyle,
           ...(gradStyle || {}),
         }}
@@ -1021,15 +1022,16 @@ function TextLayer({ layer, preset, palette, style, playhead = 0 }) {
         {kineticTokens ? (
           kineticTokens.map((tok, i) =>
             tok.isSpace ? (
-              tok.text
+              <span key={`s-${i}`} style={{ whiteSpace: 'pre-wrap' }}>{tok.text}</span>
             ) : (
               <span
                 key={`${i}-${tok.text}`}
                 style={{
                   display: 'inline-block',
                   opacity: tok.opacity,
-                  transform: `translateY(${tok.ty * style.scale}px) scale(${tok.scale})`,
+                  transform: `translateY(${(tok.ty || 0) * style.scale}px) scale(${tok.scale ?? 1})`,
                   filter: tok.blur ? `blur(${tok.blur * style.scale}px)` : undefined,
+                  whiteSpace: 'pre',
                 }}
               >
                 {tok.text}
@@ -1037,7 +1039,7 @@ function TextLayer({ layer, preset, palette, style, playhead = 0 }) {
             ),
           )
         ) : (
-          layer.content
+          <span style={{ whiteSpace: 'pre-line' }}>{layer.content}</span>
         )}
       </div>
     </div>
@@ -1172,8 +1174,9 @@ export function RecipePreview({ recipe, ratio, playhead, playing, assetImages })
             const preset = resolveStyle(attrs)
             const motion = motionFor(layer, playhead)
             const pose = poseFor(layer, playhead, byName)
-            const posX = pose.x
-            const posY = pose.y
+            const clamp01 = (v) => Math.min(1, Math.max(0, v))
+            const posX = clamp01(pose.x)
+            const posY = clamp01(pose.y)
             const opacity = clamp(motion.opacity, 0, 1) * (attrs.opacity !== undefined ? Number(attrs.opacity) : 1)
 
             let widthPx = attrs.w !== undefined ? Number(attrs.w) : 0.4
@@ -1183,6 +1186,11 @@ export function RecipePreview({ recipe, ratio, playhead, playing, assetImages })
 
             let wStyle = widthPx * scale
             let hStyle = heightPx !== undefined ? heightPx * scale : undefined
+            // keep content inside frame
+            const maxWStyle = frameW * 0.92
+            if (layer.type === 'text' || layer.type === 'card' || layer.type === 'item') {
+              wStyle = Math.min(wStyle, maxWStyle)
+            }
 
             if (layer.type === 'text') hStyle = undefined
             if (layer.type === 'sticker') {

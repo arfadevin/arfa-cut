@@ -325,7 +325,7 @@ export function computeAEMotion(layer, time) {
  * Per-word kinetic typography tokens with staggered spring-pop / slam / rise.
  * Used identically by DOM TextLayer and Canvas videoExporter.
  */
-export function getKineticWordTokens(text, animName, localTime) {
+export function getKineticWordTokens(text, animName, localTime, opts = {}) {
   const words = String(text || '').split(/(\s+)/)
   const isKinetic =
     animName === 'wordPop' ||
@@ -336,8 +336,8 @@ export function getKineticWordTokens(text, animName, localTime) {
     animName === 'charPop'
   if (!isKinetic) return null
 
-  const stagger = 0.055
-  const wordDur = 0.36
+  const stagger = Number(opts.stagger) || 0.045
+  const wordDur = Number(opts.wordDur) || 0.32
   let wordIndex = 0
   return words.map((token) => {
     if (!token.trim()) return { text: token, isSpace: true }
@@ -349,16 +349,17 @@ export function getKineticWordTokens(text, animName, localTime) {
     let ty = 0
     let scale = 1
     let blur = 0
-    const opacity = clamp(p * 2.4, 0, 1)
+    // Avoid fully invisible words at t=0 (causes "missing text" feeling on static frames/exports).
+    const opacity = 0.18 + 0.82 * clamp(p * 1.8, 0, 1)
     if (animName === 'kineticSlam') {
-      scale = 1.55 - 0.55 * backOut(p, 1.9)
-      blur = (1 - e) * 6
+      scale = 1.35 - 0.35 * backOut(p, 1.7)
+      blur = (1 - e) * 4
     } else if (animName === 'charRise') {
-      ty = (1 - sp) * 28
-      scale = 0.85 + 0.15 * sp
-    } else {
-      scale = 0.45 + 0.55 * sp
       ty = (1 - sp) * 18
+      scale = 0.92 + 0.08 * sp
+    } else {
+      scale = 0.72 + 0.28 * sp
+      ty = (1 - sp) * 12
     }
     return { text: token, isSpace: false, opacity, ty, scale, blur }
   })
