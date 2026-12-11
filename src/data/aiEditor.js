@@ -20,13 +20,13 @@ COORDINATES AND UNITS (strict):
 
 MOTION GRAPHICS ARE MANDATORY:
 - Never return text-only recipes. Every scene needs at least 2 drawn objects: shape, sticker, card, item or image.
-- Recurring parts: glowing disc (shape circle), emoji sticker on the disc, glass card behind a group, accent underline (shape line), ring burst, accent badge (shape pill), floating small shape.
+- Recurring parts: glowing disc (shape circle), emoji sticker on the disc, glass card behind a group, accent underline (shape line), outline ring (shape circle + stroke), accent badge (shape pill), floating small shape.
 - Layer construction example (copy this style):
   00:00.10 --> 00:04.00 shape circle pos=0.5,0.22 w=0.15 use=disc.hero in=popIn out=fadeOut
   00:00.10 --> 00:04.00 sticker "🚀" pos=0.5,0.22 w=0.075 in=floatLoop out=fadeOut
   00:00.20 --> 00:04.00 text "YOUR HEADLINE" pos=0.5,0.47 w=0.86 use=title.neon in=fadeUp out=fadeOut
   00:00.45 --> 00:04.00 shape line pos=0.5,0.53 w=0.42 h=8 use=line.accent in=scaleIn out=fadeOut
-  00:01.00 --> 00:04.00 shape ring pos=0.5,0.22 w=0.24 thick=0.02 color=$acc in=elasticPop out=fadeOut
+  00:01.00 --> 00:04.00 shape circle pos=0.5,0.22 w=0.24 stroke=10 strokeColor=$acc in=elasticPop out=fadeOut
   00:04.10 --> 00:08.00 card pos=0.5,0.66 w=0.82 h=0.2 use=card.glass in=fadeUp out=fadeOut
   00:04.30 --> 00:08.00 text "Supporting line" pos=0.5,0.66 w=0.7 use=sub.muted in=fadeUp out=fadeOut
 

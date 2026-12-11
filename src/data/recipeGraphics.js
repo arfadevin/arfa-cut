@@ -164,7 +164,7 @@ export function boostRecipeGraphics(code, options = {}) {
 
     lines.push(`${secondsToTime(start)} --> ${secondsToTime(end)} shape circle pos=${discX},${discY} w=${discW} use=disc.hero in=popIn out=fadeOut`)
     lines.push(`${secondsToTime(start + 0.08)} --> ${secondsToTime(end)} sticker "${emoji}" pos=${discX},${discY} w=${+(discW * 0.52).toFixed(3)} in=popIn out=fadeOut`)
-    lines.push(`${secondsToTime(start + 0.16)} --> ${secondsToTime(Math.min(end, start + 0.86))} shape ring pos=${discX},${discY} w=${+(discW * 1.55).toFixed(3)} thick=0.02 color=$acc in=elasticPop out=fadeOut`)
+    lines.push(`${secondsToTime(start + 0.16)} --> ${secondsToTime(Math.min(end, start + 0.86))} shape circle pos=${discX},${discY} w=${+(discW * 1.55).toFixed(3)} stroke=10 strokeColor=$acc in=elasticPop out=fadeOut`)
 
     const singleLine = !String(hero.content).includes('\n') && String(hero.content).length <= 26
     if (singleLine) {
