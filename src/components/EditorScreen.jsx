@@ -58,12 +58,25 @@ export function EditorScreen({ initialRecipe, canEdit = true, onRequireToken, on
   const [importedAssets, setImportedAssets] = useState({})
   const [chatInput, setChatInput] = useState('')
   const [chatBusy, setChatBusy] = useState(false)
-  const [chatMessages, setChatMessages] = useState(() => seed.autoBuild
-    ? [{ role: 'system', content: 'Brief mila hai. AI se video generate ho raha hai...' }]
-    : [{ role: 'assistant', content: 'Hi! Script ya edit instruction bhejo. Main ArfaCut recipe bana kar preview me apply kar dunga.' }])
+  const chatKey = `arfa-ai-chat-${projectId}`
+  const [chatMessages, setChatMessages] = useState(() => {
+    try {
+      const raw = localStorage.getItem(chatKey)
+      if (raw) {
+        const parsed = JSON.parse(raw)
+        if (Array.isArray(parsed) && parsed.length) return parsed
+      }
+    } catch {}
+    return seed.autoBuild
+      ? [{ role: 'system', content: 'Brief mila hai. AI se video generate ho raha hai...' }]
+      : [{ role: 'assistant', content: 'Hi! Script ya edit instruction bhejo. Main ArfaCut recipe bana kar preview me apply kar dunga.' }]
+  })
   const autoBuildRef = useRef(seed.autoBuild)
   const fileInputRef = useRef(null)
   const toastTimer = useRef(null)
+  const chatEndRef = useRef(null)
+  const abortRef = useRef(null)
+  const lastInstructionRef = useRef('')
 
   const duration = recipe?.duration || 0
   const aiSettings = loadAISettings()
@@ -75,6 +88,12 @@ export function EditorScreen({ initialRecipe, canEdit = true, onRequireToken, on
     toastTimer.current = setTimeout(() => setToast(''), 2200)
   }
   useEffect(() => () => clearTimeout(toastTimer.current), [])
+
+  useEffect(() => {
+    try { localStorage.setItem(chatKey, JSON.stringify(chatMessages.slice(-30))) } catch {}
+  }, [chatMessages, chatKey])
+
+  useEffect(() => { chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [chatMessages, chatBusy])
 
   useEffect(() => {
     if (!playing || !recipe) return undefined
@@ -130,11 +149,18 @@ export function EditorScreen({ initialRecipe, canEdit = true, onRequireToken, on
     flash('Code file download ho gayi')
   }
 
-  const sendChat = async (forcedText) => {
+  const stopChat = () => {
+    try { abortRef.current?.abort() } catch {}
+    abortRef.current = null
+    setChatBusy(false)
+  }
+
+  const sendChat = async (forcedText, opts = {}) => {
     const text = String(forcedText ?? chatInput).trim()
     if (!text || chatBusy) return
+    lastInstructionRef.current = text
 
-    if (/\b(code|recipe)\b.*\b(do|de|dena|bhejo|send|download)\b|\bcode do\b|\brecipe do\b/i.test(text) && (recipe || code.trim())) {
+    if (/\b(code|recipe)\b.*\b(do|de|dena|bhejo|send|download|file)\b|\b(code do|recipe do)\b/i.test(text) && (recipe || code.trim())) {
       setChatMessages((m) => [...m, { role: 'user', content: text }, { role: 'assistant', content: 'Recipe code file ready hai. Download kar lo.' }])
       setChatInput('')
       downloadRecipeFile()
@@ -154,19 +180,26 @@ export function EditorScreen({ initialRecipe, canEdit = true, onRequireToken, on
       return
     }
 
-    const nextMessages = [...chatMessages, { role: 'user', content: text }]
-    setChatMessages(nextMessages)
+    const nextMessages = opts.skipUser ? chatMessages : [...chatMessages, { role: 'user', content: text }]
+    if (!opts.skipUser) setChatMessages(nextMessages)
     setChatInput('')
     setChatBusy(true)
+    const controller = new AbortController()
+    abortRef.current = controller
     try {
       const brief = autoBuildRef.current?.brief || { script: text, ratio, fps: recipe?.fps || 30, color: '#A855F7', styleName: 'Auto', facecam: false, complexity: 'mid' }
       const assets = Object.keys(importedAssets).map((name, i) => ({ id: `asset-${i + 1}`, name, type: /\.(mp4|webm|mov)$/i.test(name) ? 'video' : 'image' }))
-      const result = await generateRecipeEdit({ brief, instruction: text, currentRecipe: code, assets, history: nextMessages, settings })
+      const result = await generateRecipeEdit({ brief, instruction: text, currentRecipe: code, assets, history: nextMessages, settings, signal: controller.signal })
       const ok = applyRecipeCode(result.recipe, 'AI')
       setChatMessages((m) => [...m, { role: 'assistant', content: ok ? 'Done. Preview update ho gaya. Koi change chahiye to chat me bolo.' : 'Recipe aaya, lekin apply nahi ho saka. Thoda clear instruction do.' }])
     } catch (err) {
-      setChatMessages((m) => [...m, { role: 'assistant', content: `Error: ${err.message || 'AI request failed'}` }])
+      if (err?.name === 'AbortError') {
+        setChatMessages((m) => [...m, { role: 'system', content: 'Generation stop kar diya.' }])
+      } else {
+        setChatMessages((m) => [...m, { role: 'assistant', content: `Error: ${err.message || 'AI request failed'}` }])
+      }
     } finally {
+      if (abortRef.current === controller) abortRef.current = null
       setChatBusy(false)
     }
   }
@@ -287,10 +320,14 @@ export function EditorScreen({ initialRecipe, canEdit = true, onRequireToken, on
                     <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                       <div className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-[13px] leading-6 ${m.role === 'user' ? 'bg-[#FACC15] text-[#1E0B36]' : m.role === 'system' ? 'bg-white/10 text-white/70' : 'bg-[#2A124C] text-white/90 border border-[#FACC15]/15'}`}>
                         <div className="whitespace-pre-wrap break-words">{m.content}</div>
+                        {m.role === 'assistant' && /code file ready|Download/i.test(m.content || '') && (code || recipe) && (
+                          <button type="button" onClick={downloadRecipeFile} className="mt-2 rounded-full bg-[#FACC15] px-3 py-1.5 text-[11px] font-bold text-[#1E0B36]">Download code file</button>
+                        )}
                       </div>
                     </div>
                   ))}
                   {chatBusy && <div className="flex justify-start"><div className="rounded-2xl border border-[#FACC15]/15 bg-[#2A124C] px-3.5 py-2.5 text-[13px] text-white/70">AI video edit kar raha hai...</div></div>}
+                  <div ref={chatEndRef} />
                 </div>
               </div>
 
@@ -304,14 +341,31 @@ export function EditorScreen({ initialRecipe, canEdit = true, onRequireToken, on
                 <button type="button" onClick={() => fileInputRef.current?.click()} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#2A124C] text-[#FACC15]" aria-label="Attach asset">
                   <Mdi name="paperclip" size={20} />
                 </button>
-                <textarea value={chatInput} onChange={(e) => setChatInput(e.target.value)} placeholder={aiReady ? 'Script ya edit bolo...' : 'API key set nahi hai — Profile me AI Settings kholo'} rows={1} className="max-h-32 min-h-10 flex-1 resize-none bg-transparent py-2 text-[13px] text-white outline-none placeholder:text-white/35" />
-                <button type="button" onClick={() => sendChat()} disabled={chatBusy || !chatInput.trim()} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FACC15] text-[#1E0B36] disabled:opacity-40" aria-label="Send">
-                  <Mdi name="send" size={18} />
-                </button>
+                <textarea
+                  value={chatInput}
+                  onChange={(e) => setChatInput(e.target.value)}
+                  onKeyDown={(e)=>{ if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); sendChat(); } }}
+                  placeholder={aiReady ? 'Script ya edit bolo...' : 'API key set nahi hai — Profile me AI Settings kholo'}
+                  rows={1}
+                  className="max-h-32 min-h-10 flex-1 resize-none bg-transparent py-2 text-[13px] text-white outline-none placeholder:text-white/35"
+                />
+                {chatBusy ? (
+                  <button type="button" onClick={stopChat} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white" aria-label="Stop">
+                    <Mdi name="stop" size={18} />
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => sendChat()} disabled={!chatInput.trim()} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FACC15] text-[#1E0B36] disabled:opacity-40" aria-label="Send">
+                    <Mdi name="send" size={18} />
+                  </button>
+                )}
               </div>
               <div className="mt-1 flex items-center justify-between px-1 text-[10px] text-white/35">
                 <span>{aiReady ? `AI ready (${getProvider(aiSettings.provider)?.name || 'provider'})` : 'Manual mode: Profile me API key daalo'}</span>
-                <button type="button" onClick={downloadRecipeFile} className="text-[#FACC15]/80">Download code</button>
+                <div className="flex items-center gap-3">
+                  {lastInstructionRef.current && !chatBusy && <button type="button" onClick={()=>sendChat(lastInstructionRef.current, {skipUser:true})} className="text-white/55">Retry</button>}
+                  <button type="button" onClick={()=>{ setChatMessages([{role:'assistant', content:'Naya chat shuru. Script ya edit instruction bhejo.'}]); try{localStorage.removeItem(chatKey)}catch{} }} className="text-white/55">New chat</button>
+                  <button type="button" onClick={downloadRecipeFile} className="text-[#FACC15]/80">Download code</button>
+                </div>
               </div>
             </div>
           )}

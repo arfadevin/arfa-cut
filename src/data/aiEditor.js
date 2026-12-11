@@ -54,7 +54,7 @@ function buildUserMessage({ brief, instruction, currentRecipe, assets = [] }) {
   return parts.join('\n')
 }
 
-async function callProvider({ providerId, apiKey, model, messages }) {
+async function callProvider({ providerId, apiKey, model, messages, signal }) {
   const provider = getProvider(providerId)
   if (!provider) throw new Error('Provider select karo.')
   if (!apiKey) throw new Error('API key missing hai.')
@@ -69,6 +69,7 @@ async function callProvider({ providerId, apiKey, model, messages }) {
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
+      signal,
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: system }] },
         contents,
@@ -95,6 +96,7 @@ async function callProvider({ providerId, apiKey, model, messages }) {
   const res = await fetch(url, {
     method: 'POST',
     headers,
+    signal,
     body: JSON.stringify({
       model,
       messages,
@@ -109,7 +111,7 @@ async function callProvider({ providerId, apiKey, model, messages }) {
   return text
 }
 
-export async function generateRecipeEdit({ brief, instruction, currentRecipe, assets, history = [], settings }) {
+export async function generateRecipeEdit({ brief, instruction, currentRecipe, assets, history = [], settings, signal }) {
   const config = settings || loadAISettings()
   const provider = getProvider(config.provider)
   if (!provider) throw new Error('Profile me AI provider select karo.')
@@ -134,7 +136,7 @@ export async function generateRecipeEdit({ brief, instruction, currentRecipe, as
   let lastError = null
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
-      const text = await callProvider({ providerId: config.provider, apiKey, model, messages: attempt === 0 ? messages : [...messages, { role: 'user', content: 'Your previous output was invalid. Return ONLY a valid [RECIPE]...[/RECIPE] block.' }] })
+      const text = await callProvider({ providerId: config.provider, apiKey, model, signal, messages: attempt === 0 ? messages : [...messages, { role: 'user', content: 'Your previous output was invalid. Return ONLY a valid [RECIPE]...[/RECIPE] block.' }] })
       const recipe = extractRecipe(text)
       return { recipe, raw: text }
     } catch (err) {
