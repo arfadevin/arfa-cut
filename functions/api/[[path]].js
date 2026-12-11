@@ -53,8 +53,118 @@ async function zapRequest(env, endpoint, body, keyOverride) {
   return data
 }
 
-function adminOk(request, env) {
-  return request.headers.get('authorization') === `Bearer ${env.ADMIN_SECRET}`
+const CERT_URL = 'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com'
+let certCache = { at: 0, certs: {} }
+
+async function getCerts() {
+  if (Date.now() - certCache.at < 3600 * 1000 && Object.keys(certCache.certs).length) return certCache.certs
+  const res = await fetch(CERT_URL)
+  const certs = await res.json()
+  certCache = { at: Date.now(), certs }
+  return certs
+}
+
+function pemToDer(pem) {
+  const body = String(pem).replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')
+  const bin = atob(body)
+  const bytes = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i)
+  return bytes.buffer
+}
+
+function b64urlBytes(value) {
+  const normal = String(value).replace(/-/g, '+').replace(/_/g, '/')
+  const bin = atob(normal + '='.repeat((4 - (normal.length % 4)) % 4))
+  const bytes = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i)
+  return bytes
+}
+
+async function verifyFirebaseIdToken(token, env) {
+  const parts = String(token).split('.')
+  if (parts.length !== 3) throw new Error('Bad token format')
+  const header = JSON.parse(new TextDecoder().decode(b64urlBytes(parts[0])))
+  const payload = JSON.parse(new TextDecoder().decode(b64urlBytes(parts[1])))
+  const signature = b64urlBytes(parts[2])
+  const projectId = env.FIREBASE_PROJECT_ID || 'arfacutedit'
+  const now = Math.floor(Date.now() / 1000)
+  if (!payload.sub) throw new Error('Missing subject')
+  if (Number(payload.exp || 0) <= now) throw new Error('Token expired')
+  if (Number(payload.iat || 0) > now + 300) throw new Error('Token from the future')
+  if (payload.aud !== projectId) throw new Error('Wrong audience')
+  if (payload.iss !== `https://securetoken.google.com/${projectId}`) throw new Error('Wrong issuer')
+  const certs = await getCerts()
+  const cert = certs[header.kid]
+  if (!cert) throw new Error('Unknown signing key')
+  const key = await crypto.subtle.importKey(
+    'spki',
+    pemToDer(cert),
+    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+    false,
+    ['verify'],
+  )
+  const valid = await crypto.subtle.verify(
+    'RSASSA-PKCS1-v1_5',
+    key,
+    signature,
+    new TextEncoder().encode(`${parts[0]}.${parts[1]}`),
+  )
+  if (!valid) throw new Error('Bad signature')
+  return payload
+}
+
+function adminEmails(env) {
+  const list = String(env.ADMIN_EMAILS || 'arfadevowner@gmail.com')
+    .split(',')
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean)
+  return list
+}
+
+async function adminIdentity(request, env) {
+  const header = request.headers.get('authorization') || ''
+  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : ''
+  if (!token) return null
+
+  if (env.ADMIN_SECRET && token === env.ADMIN_SECRET) return { email: 'master-secret', via: 'secret' }
+
+  try {
+    const row = await env.DB.prepare("SELECT value FROM settings WHERE key = 'adminPassword'").first()
+    if (row?.value) {
+      const [salt, hash] = String(row.value).split(':')
+      if (salt && hash && (await sha256(`${salt}:${token}`)) === hash) return { email: 'admin-password', via: 'password' }
+    }
+  } catch {
+    // DB may not be ready; fall through to Firebase check.
+  }
+
+  try {
+    const payload = await verifyFirebaseIdToken(token, env)
+    if (!payload.email || !payload.email_verified) return null
+    if (!adminEmails(env).includes(String(payload.email).toLowerCase())) return null
+    return { email: payload.email, via: 'firebase' }
+  } catch {
+    return null
+  }
+}
+
+async function adminOk(request, env) {
+  return Boolean(await adminIdentity(request, env))
+}
+
+async function saveAdminPassword(request, env) {
+  const body = await request.json().catch(() => ({}))
+  const password = String(body.password || '').trim()
+  if (password.length < 6) return fail(400, 'Password must be at least 6 characters')
+  const salt = crypto.randomUUID()
+  const hash = await sha256(`${salt}:${password}`)
+  await env.DB.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('adminPassword', ?)").bind(`${salt}:${hash}`).run()
+  return json({ ok: true })
+}
+
+async function clearAdminPassword(env) {
+  await env.DB.prepare("DELETE FROM settings WHERE key = 'adminPassword'").run()
+  return json({ ok: true })
 }
 
 async function createOrder(request, env) {
@@ -140,20 +250,38 @@ export async function onRequest(context) {
     if (path === '/api/payment/webhook' && request.method === 'POST') return webhook(request, env)
     if (path === '/api/token/redeem' && request.method === 'POST') return redeem(request, env)
     if (path === '/api/payment/status' && request.method === 'POST') return paymentStatus(request, env)
-    if (path === '/api/admin/settings' && request.method === 'GET') { if (!adminOk(request, env)) return fail(401, 'Unauthorized'); return json(await getSettings(env)) }
+    if (path === '/api/admin/me' && request.method === 'GET') {
+      const who = await adminIdentity(request, env)
+      if (!who) return fail(401, 'Unauthorized')
+      return json({ email: who.email, via: who.via })
+    }
+    if (path === '/api/admin/password' && request.method === 'GET') {
+      if (!(await adminOk(request, env))) return fail(401, 'Unauthorized')
+      const row = await env.DB.prepare("SELECT value FROM settings WHERE key = 'adminPassword'").first()
+      return json({ configured: Boolean(row?.value) })
+    }
+    if (path === '/api/admin/password' && request.method === 'POST') {
+      if (!(await adminOk(request, env))) return fail(401, 'Unauthorized')
+      return saveAdminPassword(request, env)
+    }
+    if (path === '/api/admin/password' && request.method === 'DELETE') {
+      if (!(await adminOk(request, env))) return fail(401, 'Unauthorized')
+      return clearAdminPassword(env)
+    }
+    if (path === '/api/admin/settings' && request.method === 'GET') { if (!(await adminOk(request, env))) return fail(401, 'Unauthorized'); return json(await getSettings(env)) }
     if (path === '/api/admin/settings' && request.method === 'POST') {
-      if (!adminOk(request, env)) return fail(401, 'Unauthorized')
+      if (!(await adminOk(request, env))) return fail(401, 'Unauthorized')
       const body = await request.json().catch(() => ({}))
       await env.DB.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)').bind('product', JSON.stringify(body)).run()
       return json({ ok: true })
     }
     if (path === '/api/admin/orders' && request.method === 'GET') {
-      if (!adminOk(request, env)) return fail(401, 'Unauthorized')
+      if (!(await adminOk(request, env))) return fail(401, 'Unauthorized')
       const { results } = await env.DB.prepare('SELECT id, amount, email, status, txn_id, utr, created_at, paid_at, token_plain IS NOT NULL AS has_token FROM orders ORDER BY created_at DESC LIMIT 200').all()
       return json({ orders: results })
     }
     if (path === '/api/admin/tokens' && request.method === 'GET') {
-      if (!adminOk(request, env)) return fail(401, 'Unauthorized')
+      if (!(await adminOk(request, env))) return fail(401, 'Unauthorized')
       const { results } = await env.DB.prepare('SELECT hash, order_id, token_hint, expires_at, status, created_at, redeemed_at FROM tokens ORDER BY created_at DESC LIMIT 200').all()
       return json({ tokens: results })
     }

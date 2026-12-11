@@ -17,6 +17,7 @@ import {
 } from '../data/adminBackend'
 import { loadFeedbackPrefs, saveFeedbackPrefs } from '../data/feedback'
 import {
+  auth,
   formatAuthError,
   signInAdminWithEmail,
   signInWithGoogle,
@@ -33,6 +34,7 @@ const SIDEBAR_ITEMS = [
   { id: 'product', icon: 'cart-outline', label: 'Payment & Product' },
   { id: 'theme', icon: 'palette-outline', label: 'App Theme' },
   { id: 'branding', icon: 'image-edit-outline', label: 'Logo & Banner' },
+  { id: 'security', icon: 'shield-key-outline', label: 'Admin Security' },
   { id: 'settings', icon: 'cog-outline', label: 'Settings' },
 ]
 
@@ -157,6 +159,10 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
   const [adminSecret, setAdminSecret] = useState(() => localStorage.getItem('arfa-admin-secret') || '')
   const [productDraft, setProductDraft] = useState({ productName:'Arfa Cut Digital Product', price:199, tokenValidityDays:365, apkUrl:'', guideUrl:'', setupVideoUrl:'', referenceVideoUrl:'', supportText:'Payment ke baad token automatically milega.', zapupiKey:'' })
   const [productSaving, setProductSaving] = useState(false)
+  const [adminPassword, setAdminPassword] = useState('')
+  const [adminPasswordSaving, setAdminPasswordSaving] = useState(false)
+  const [adminPasswordSet, setAdminPasswordSet] = useState(false)
+  const [adminAuthLabel, setAdminAuthLabel] = useState('')
 
   useEffect(() => {
     setDraftConfig((prev) => ({ ...prev, ...appConfig }))
@@ -168,11 +174,64 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
     setProductApi(api)
   }, [isAuthorizedAdmin])
 
+  const adminHeaders = async () => {
+    let token = adminSecret.trim()
+    if (!token && auth.currentUser) {
+      try { token = await auth.currentUser.getIdToken() } catch { token = '' }
+    }
+    return token ? { authorization: `Bearer ${token}` } : {}
+  }
+
   useEffect(() => {
-    if (!isAuthorizedAdmin || !productApi || !adminSecret) return
-    fetch(`${productApi}/admin/settings`, { headers: { authorization: `Bearer ${adminSecret}` } })
-      .then((r) => r.json()).then((d) => { if (d && !d.error) setProductDraft((p) => ({ ...p, ...d, zapupiKey: '' })) }).catch(() => {})
+    if (!isAuthorizedAdmin || !productApi) return
+    let cancelled = false
+    adminHeaders()
+      .then(async (headers) => {
+        if (!headers.authorization) return
+        const me = await fetch(`${productApi}/admin/me`, { headers }).then((r) => r.json()).catch(() => ({}))
+        if (cancelled) return
+        if (me?.email) setAdminAuthLabel(me.via === 'firebase' ? `Google: ${me.email}` : me.via === 'password' ? 'Admin password' : 'Master secret')
+        const settings = await fetch(`${productApi}/admin/settings`, { headers }).then((r) => r.json()).catch(() => ({}))
+        if (cancelled) return
+        if (settings && !settings.error) setProductDraft((p) => ({ ...p, ...settings, zapupiKey: '' }))
+        const pw = await fetch(`${productApi}/admin/password`, { headers }).then((r) => r.json()).catch(() => ({}))
+        if (!cancelled) setAdminPasswordSet(Boolean(pw?.configured))
+      })
+      .catch(() => {})
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthorizedAdmin, productApi, adminSecret])
+
+  const saveAdminPassword = async () => {
+    if (!productApi) return flash('Product API URL nahi mila')
+    if (adminPassword.trim().length < 6) return flash('Password kam se kam 6 character ka rakho')
+    setAdminPasswordSaving(true)
+    try {
+      const headers = { ...(await adminHeaders()), 'content-type': 'application/json' }
+      const res = await fetch(`${productApi}/admin/password`, { method: 'POST', headers, body: JSON.stringify({ password: adminPassword.trim() }) })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || 'Save failed')
+      setAdminPassword('')
+      setAdminPasswordSet(true)
+      flash('Admin password set ho gaya')
+    } catch (err) {
+      flash(err.message || 'Save failed')
+    } finally { setAdminPasswordSaving(false) }
+  }
+
+  const removeAdminPassword = async () => {
+    if (!productApi) return flash('Product API URL nahi mila')
+    setAdminPasswordSaving(true)
+    try {
+      const headers = await adminHeaders()
+      const res = await fetch(`${productApi}/admin/password`, { method: 'DELETE', headers })
+      if (!res.ok) throw new Error('Remove failed')
+      setAdminPasswordSet(false)
+      flash('Admin password hata diya')
+    } catch (err) {
+      flash(err.message || 'Remove failed')
+    } finally { setAdminPasswordSaving(false) }
+  }
 
   useEffect(() => {
     return subscribeNativeGoogleAuth(({ loading: nextLoading, error: nextError }) => {
@@ -210,13 +269,14 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
 
   const saveProductSettings = async () => {
     if (!productApi) return flash('Product API URL nahi mila')
-    if (!adminSecret) return flash('Admin secret daalo')
+    if (!adminSecret.trim() && !auth.currentUser) return flash('Google se login karo ya master secret daalo')
     setProductSaving(true)
     try {
-      localStorage.setItem('arfa-admin-secret', adminSecret)
+      if (adminSecret.trim()) localStorage.setItem('arfa-admin-secret', adminSecret.trim())
+      else localStorage.removeItem('arfa-admin-secret')
       const body = { ...productDraft, price: Number(productDraft.price || 199), tokenValidityDays: Number(productDraft.tokenValidityDays || 365) }
       if (!body.zapupiKey) delete body.zapupiKey
-      const res = await fetch(`${productApi}/admin/settings`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${adminSecret}` }, body: JSON.stringify(body) })
+      const res = await fetch(`${productApi}/admin/settings`, { method: 'POST', headers: { ...(await adminHeaders()), 'content-type': 'application/json' }, body: JSON.stringify(body) })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || 'Save failed')
       setProductDraft((p) => ({ ...p, zapupiKey: '' }))
@@ -1538,7 +1598,11 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
               <h2 className="text-2xl font-black text-white">Payment & Product</h2>
               <p className="mt-1 text-sm text-white/45">ZapUPI key, price, token validity aur download links yahan se set karo. Ye settings Pages API (`/api/admin/settings`) me save hoti hain.</p>
               <div className="mt-5 space-y-4 rounded-2xl border border-white/10 bg-[#140A26] p-5">
-                <Field label="Admin Secret (Bearer)"><input type="password" value={adminSecret} onChange={(e)=>setAdminSecret(e.target.value)} placeholder="ADMIN_SECRET" className={inputCls} /></Field>
+                <div className="rounded-xl border border-emerald-400/25 bg-emerald-400/10 px-4 py-3 text-xs leading-5 text-emerald-100/90">
+                  {adminAuthLabel ? `Admin verified: ${adminAuthLabel}` : 'Admin verified: Google login'}
+                  <span className="mt-1 block text-emerald-100/60">Google login se hi admin API authorized hai. Master secret sirf optional backup hai.</span>
+                </div>
+                <Field label="Master Secret (optional)"><input type="password" value={adminSecret} onChange={(e)=>setAdminSecret(e.target.value)} placeholder="Optional: ADMIN_SECRET ya admin password" className={inputCls} /></Field>
                 <Field label="ZapUPI API Key"><input type="password" value={productDraft.zapupiKey || ''} onChange={(e)=>setProductDraft({...productDraft,zapupiKey:e.target.value})} placeholder="ZapUPI key (save karne par hidden ho jayegi)" className={inputCls} /></Field>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label="Product Name"><input value={productDraft.productName||''} onChange={(e)=>setProductDraft({...productDraft,productName:e.target.value})} className={inputCls} /></Field>
@@ -1554,6 +1618,39 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
                 <button type="button" onClick={saveProductSettings} disabled={productSaving} className="flex h-11 items-center gap-2 rounded-full bg-[#FACC15] px-6 text-sm font-extrabold text-[#1E0B36] disabled:opacity-60">
                   <Mdi name="content-save-outline" size={18} />{productSaving ? 'Saving...' : 'Save Product Settings'}
                 </button>
+              </div>
+            </div>
+          )}
+
+          {tab === 'security' && (
+            <div className="mx-auto max-w-3xl">
+              <h2 className="text-2xl font-black text-white">Admin Security</h2>
+              <p className="mt-1 text-sm text-white/45">Google login ke baad yahan se apna admin password set ya change kar sakte ho. Ye password admin API ke liye optional backup ke roop me kaam karta hai.</p>
+
+              <div className="mt-5 space-y-4 rounded-2xl border border-white/10 bg-[#140A26] p-5">
+                <div className="rounded-xl border border-[#FACC15]/25 bg-[#FACC15]/10 px-4 py-3 text-xs leading-5 text-[#FDE68A]">
+                  Signed in as: <span className="font-semibold">{user?.email || 'unknown'}</span>
+                  <span className="mt-1 block text-[#FDE68A]/70">Session Firebase Google se verify hota hai — alag se Cloudflare variable add karne ki zaroorat nahi.</span>
+                </div>
+
+                <Field label={adminPasswordSet ? 'New Admin Password (change)' : 'Admin Password (set)'}>
+                  <input type="password" value={adminPassword} onChange={(e)=>setAdminPassword(e.target.value)} placeholder="Min 6 characters" className={inputCls} />
+                </Field>
+
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={saveAdminPassword} disabled={adminPasswordSaving} className="flex h-11 items-center gap-2 rounded-full bg-[#FACC15] px-6 text-sm font-extrabold text-[#1E0B36] disabled:opacity-60">
+                    <Mdi name="shield-key-outline" size={18} />{adminPasswordSaving ? 'Saving...' : adminPasswordSet ? 'Update Password' : 'Set Password'}
+                  </button>
+                  {adminPasswordSet && (
+                    <button type="button" onClick={removeAdminPassword} disabled={adminPasswordSaving} className="flex h-11 items-center gap-2 rounded-full border border-red-400/40 px-5 text-sm font-bold text-red-300 disabled:opacity-60">
+                      <Mdi name="delete-outline" size={18} />Remove
+                    </button>
+                  )}
+                </div>
+
+                <div className={`rounded-xl px-4 py-3 text-xs font-semibold ${adminPasswordSet ? 'bg-emerald-500/15 text-emerald-300' : 'bg-white/5 text-white/45'}`}>
+                  {adminPasswordSet ? 'Admin password configured' : 'No admin password set (Google login still works)'}
+                </div>
               </div>
             </div>
           )}
