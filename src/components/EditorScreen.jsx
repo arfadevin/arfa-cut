@@ -143,7 +143,13 @@ export function EditorScreen({ initialRecipe, canEdit = true, onRequireToken, on
 
     const settings = loadAISettings()
     if (!isAIConfigured(settings)) {
-      setChatMessages((m) => [...m, { role: 'user', content: text }, { role: 'assistant', content: 'AI API set nahi hai. Profile > AI Settings me provider aur API key daalo. Tab tak manual prompt flow use kar sakte ho.' }])
+      if (isRecipeText(text) || text.trim().startsWith('{')) {
+        const ok = applyRecipeCode(text, 'Manual')
+        setChatMessages((m) => [...m, { role: 'user', content: '[Recipe pasted]' }, { role: 'assistant', content: ok ? 'Recipe apply ho gaya. Preview ready hai.' : 'Recipe read nahi ho paya. Format check karo.' }])
+        setChatInput('')
+        return
+      }
+      setChatMessages((m) => [...m, { role: 'user', content: text }, { role: 'assistant', content: 'AI API set nahi hai. Profile > AI Settings me provider + API key daalo for auto edit.\n\nManual mode: bahar se recipe/code copy karke yahin chat me paste kar do, main apply kar dunga.' }])
       setChatInput('')
       return
     }
