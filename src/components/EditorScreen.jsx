@@ -72,6 +72,7 @@ export function EditorScreen({ initialRecipe, canEdit = true, onRequireToken, on
       : [{ role: 'assistant', content: 'Hi! Script ya edit instruction bhejo. Main ArfaCut recipe bana kar preview me apply kar dunga.' }]
   })
   const autoBuildRef = useRef(seed.autoBuild)
+  const briefRef = useRef(seed.autoBuild?.brief || null)
   const fileInputRef = useRef(null)
   const toastTimer = useRef(null)
   const chatEndRef = useRef(null)
@@ -187,7 +188,8 @@ export function EditorScreen({ initialRecipe, canEdit = true, onRequireToken, on
     const controller = new AbortController()
     abortRef.current = controller
     try {
-      const brief = autoBuildRef.current?.brief || { script: text, ratio, fps: recipe?.fps || 30, color: '#A855F7', styleName: 'Auto', facecam: false, complexity: 'mid' }
+      const brief = briefRef.current || autoBuildRef.current?.brief || { script: text, ratio, fps: recipe?.fps || 30, color: '#A855F7', styleName: 'Auto', facecam: false, complexity: 'mid' }
+      if (!briefRef.current) briefRef.current = brief
       const assets = Object.keys(importedAssets).map((name, i) => ({ id: `asset-${i + 1}`, name, type: /\.(mp4|webm|mov)$/i.test(name) ? 'video' : 'image' }))
       const result = await generateRecipeEdit({ brief, instruction: text, currentRecipe: code, assets, history: nextMessages, settings, signal: controller.signal })
       const ok = applyRecipeCode(result.recipe, 'AI')
@@ -217,9 +219,21 @@ export function EditorScreen({ initialRecipe, canEdit = true, onRequireToken, on
     event.target.value = ''
     if (!file) return
     const url = URL.createObjectURL(file)
-    setImportedAssets((prev) => ({ ...prev, [file.name]: url }))
-    setChatMessages((m) => [...m, { role: 'system', content: `Asset added: ${file.name}. Ab chat me bolo is asset ko kaise use karna hai.` }])
-    flash(`Asset added: ${file.name}`)
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]+/g, '-') || `asset-${Date.now()}`
+    const assetType = file.type.startsWith('video/') ? 'video' : file.type.startsWith('audio/') ? 'audio' : 'image'
+    setImportedAssets((prev) => ({ ...prev, [safeName]: url }))
+    setChatMessages((m) => [...m, { role: 'user', content: `[Asset attached: ${safeName}]`, asset: { name: safeName, url, type: assetType } }, { role: 'assistant', content: `Asset mil gaya (${safeName}). Batao isko kahan lagana hai — jaise \"${safeName} ko intro me 0:00-0:03 par lagao\".` }])
+    setTab('chat')
+    flash(`Asset added: ${safeName}`)
+  }
+
+  const removeAsset = (name) => {
+    setImportedAssets((prev) => {
+      const next = { ...prev }
+      delete next[name]
+      return next
+    })
+    flash(`Asset removed: ${name}`)
   }
 
   const handleExport = async () => {
@@ -319,6 +333,11 @@ export function EditorScreen({ initialRecipe, canEdit = true, onRequireToken, on
                   {chatMessages.map((m, i) => (
                     <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                       <div className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-[13px] leading-6 ${m.role === 'user' ? 'bg-[#FACC15] text-[#1E0B36]' : m.role === 'system' ? 'bg-white/10 text-white/70' : 'bg-[#2A124C] text-white/90 border border-[#FACC15]/15'}`}>
+                        {m.asset?.url && (
+                          <div className="mb-2 overflow-hidden rounded-xl border border-black/10 bg-black/10">
+                            {m.asset.type === 'video' ? <div className="flex h-28 items-center justify-center text-[12px] font-semibold">Video: {m.asset.name}</div> : <img src={m.asset.url} alt={m.asset.name} className="max-h-40 w-full object-cover" />}
+                          </div>
+                        )}
                         <div className="whitespace-pre-wrap break-words">{m.content}</div>
                         {m.role === 'assistant' && /code file ready|Download/i.test(m.content || '') && (code || recipe) && (
                           <button type="button" onClick={downloadRecipeFile} className="mt-2 rounded-full bg-[#FACC15] px-3 py-1.5 text-[11px] font-bold text-[#1E0B36]">Download code file</button>
@@ -380,13 +399,17 @@ export function EditorScreen({ initialRecipe, canEdit = true, onRequireToken, on
                 <button type="button" onClick={() => fileInputRef.current?.click()} className="rounded-full bg-[#FACC15] px-4 py-2 text-[12px] font-bold text-[#1E0B36]">Add</button>
               </div>
               {Object.keys(importedAssets).length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-[#FACC15]/30 bg-[#2A124C] px-4 py-8 text-center text-[13px] text-white/50">No assets yet.</div>
+                <div className="rounded-2xl border border-dashed border-[#FACC15]/30 bg-[#2A124C] px-4 py-8 text-center text-[13px] text-white/50">No assets yet. Chat me image/video attach karo.</div>
               ) : (
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   {Object.entries(importedAssets).map(([name, src]) => (
                     <div key={name} className="overflow-hidden rounded-xl border border-[#FACC15]/20 bg-[#17082B]">
-                      {/\.(mp4|webm|mov)$/i.test(name) ? <div className="flex aspect-square items-center justify-center text-[#FACC15]"><Mdi name="video-outline" size={28} /></div> : <img src={src} alt={name} className="aspect-square w-full object-cover" />}
-                      <div className="truncate px-2 py-1.5 text-[10px] text-white/65">{name}</div>
+                      {/\.(mp4|webm|mov)$/i.test(name) ? <div className="flex aspect-[4/3] items-center justify-center bg-black text-[#FACC15]"><Mdi name="video-outline" size={28} /></div> : <img src={src} alt={name} className="aspect-[4/3] w-full object-cover" />}
+                      <div className="flex items-center gap-2 px-2 py-2">
+                        <div className="min-w-0 flex-1 truncate text-[10px] text-white/70">{name}</div>
+                        <button type="button" onClick={()=>{ setChatInput(`Use asset ${name} at 00:00.00 to 00:03.00 in the video.`); setTab('chat') }} className="text-[10px] font-bold text-[#FACC15]">Use</button>
+                        <button type="button" onClick={()=>removeAsset(name)} className="text-[10px] text-white/40">Remove</button>
+                      </div>
                     </div>
                   ))}
                 </div>

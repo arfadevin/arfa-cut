@@ -42,7 +42,7 @@ function buildUserMessage({ brief, instruction, currentRecipe, assets = [] }) {
     parts.push(`Facecam: ${brief.facecam ? 'yes' : 'no'}`)
   }
   if (assets.length) {
-    parts.push('ASSETS:')
+    parts.push('ASSETS (use these exact file names in image/video layers when user asks):')
     assets.forEach((a) => parts.push(`- ${a.id}: ${a.name} (${a.type})`))
   }
   if (instruction) parts.push(`USER INSTRUCTION: ${instruction}`)
