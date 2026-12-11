@@ -1,13 +1,22 @@
 import { getProvider, loadAISettings, saveAISettings } from './aiSettings'
 import { isRecipeText, parseRecipeText } from './recipeParser'
 import { boostRecipeGraphics } from './recipeGraphics'
+import { hasTimestampScript } from './timestampScript'
 
 const SYSTEM_PROMPT = `You are ArfaCut Recipe AI. You design and edit ArfaCut motion-graphics recipes.
 OUTPUT RULES:
 - Return ONLY [RECIPE] ... [/RECIPE]. No markdown, no backticks, no JSON, no explanation.
 - If CURRENT RECIPE is given, edit it minimally and keep its good layers.
+- When the user names a time range (for example "3s wala text" or "00:04-00:06"), change only the layers overlapping that range and keep their timings.
 - Use mm:ss.ss timing and keep layers inside the total duration.
 - When the user mentions an attached asset, use the exact file name from ASSETS. Never invent file names.
+
+TIMED SCRIPT INPUT:
+- The user may paste a script that already has timestamps, like "00:00-00:03 | Hook | Make it fast".
+- Treat every block's start and end as locked. Never shift, merge, reorder or retime the blocks.
+- For each block build: one headline text, optional supporting text, and at least 2 motion-graphic layers, all inside that exact time range.
+- Keep the writer's words; you may shorten a line to fit the frame, but do not invent a new story.
+- If a block has no end, end it where the next block starts.
 
 COORDINATES AND UNITS (strict):
 - pos=x,y places a layer CENTRE on the frame. Values are 0..1; 0,0 is top-left. Never use x= or y= or anchor=.
@@ -121,7 +130,15 @@ function buildUserMessage({ brief, instruction, currentRecipe, assets = [] }) {
   } else {
     parts.push('ASSETS: none')
   }
-  if (instruction) parts.push(`USER INSTRUCTION: ${instruction}`)
+  if (instruction) {
+    if (hasTimestampScript(instruction)) {
+      parts.push('TIMED SCRIPT (timings are locked; convert every block into layers inside its own range):')
+      parts.push(instruction)
+      parts.push('Keep the exact block timings above. Do not re-time the script.')
+    } else {
+      parts.push(`USER INSTRUCTION: ${instruction}`)
+    }
+  }
   if (currentRecipe) {
     parts.push('CURRENT RECIPE (modify this):')
     parts.push(currentRecipe)

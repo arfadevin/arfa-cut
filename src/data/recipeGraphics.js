@@ -56,7 +56,7 @@ function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value))
 }
 
-function pickEmoji(text) {
+export function pickEmoji(text) {
   const source = String(text || '')
   for (const [pattern, emoji] of EMOJI_HINTS) {
     if (pattern.test(source)) return emoji

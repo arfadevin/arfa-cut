@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { isRecipeText, parseRecipeText } from '../data/recipeParser'
-import { exportRecipeVideo } from '../data/videoExporter'
+import { exportRecipeVideo, saveVideoToDevice, triggerDownload } from '../data/videoExporter'
+import { hasTimestampScript, scriptToRecipe, timestampScriptLabel } from '../data/timestampScript'
 import { generateRecipeEdit } from '../data/aiEditor'
 import { getProvider, isAIConfigured, loadAISettings } from '../data/aiSettings'
 import { Mdi } from './Mdi'
@@ -55,8 +56,11 @@ export function EditorScreen({ initialRecipe, canEdit = true, onRequireToken, on
   const [toast, setToast] = useState('')
   const [sheet, setSheet] = useState(null)
   const [exportProgress, setExportProgress] = useState(null)
+  const [exportResult, setExportResult] = useState(null)
+  const [exportError, setExportError] = useState('')
   const [importedAssets, setImportedAssets] = useState({})
   const [chatInput, setChatInput] = useState('')
+  const [scriptText, setScriptText] = useState('')
   const [chatBusy, setChatBusy] = useState(false)
   const chatKey = `arfa-ai-chat-${projectId}`
   const [chatMessages, setChatMessages] = useState(() => {
@@ -150,6 +154,31 @@ export function EditorScreen({ initialRecipe, canEdit = true, onRequireToken, on
     flash('Code file download ho gayi')
   }
 
+  const buildFromTimestampScript = (source, opts = {}) => {
+    try {
+      const built = scriptToRecipe(source, { ratio, fps: recipe?.fps || 30 })
+      const ok = applyRecipeCode(built.code, 'Script')
+      if (ok) {
+        setScriptText('')
+        setSheet(null)
+        setTab('video')
+        if (!opts.silent) flash(`${built.blocks} scenes ki video ban gayi`)
+      }
+      return ok
+    } catch (err) {
+      flash(err?.message || 'Timestamp script samajh nahi aaya')
+      return false
+    }
+  }
+
+  const sendScriptToAI = () => {
+    const source = scriptText.trim()
+    if (!source) return
+    setSheet(null)
+    setTab('chat')
+    sendChat(source)
+  }
+
   const stopChat = () => {
     try { abortRef.current?.abort() } catch {}
     abortRef.current = null
@@ -170,6 +199,12 @@ export function EditorScreen({ initialRecipe, canEdit = true, onRequireToken, on
 
     const settings = loadAISettings()
     if (!isAIConfigured(settings)) {
+      if (hasTimestampScript(text)) {
+        const built = buildFromTimestampScript(text, { silent: true })
+        setChatMessages((m) => [...m, { role: 'user', content: text }, { role: 'assistant', content: built ? 'Timestamp script se video ban gayi. Video tab kholo.' : 'Script ke timestamps padh nahi paya. Format: 00:00 - 00:03 | Hook | text' }])
+        setChatInput('')
+        return
+      }
       if (isRecipeText(text) || text.trim().startsWith('{')) {
         const ok = applyRecipeCode(text, 'Manual')
         setChatMessages((m) => [...m, { role: 'user', content: '[Recipe pasted]' }, { role: 'assistant', content: ok ? 'Recipe apply ho gaya. Preview ready hai.' : 'Recipe read nahi ho paya. Format check karo.' }])
@@ -245,6 +280,11 @@ export function EditorScreen({ initialRecipe, canEdit = true, onRequireToken, on
   const handleExport = async () => {
     if (!recipe || recipe.format !== 'recipe') { flash('Export ke liye AI recipe chahiye'); return }
     if (!canEdit) { onRequireToken?.(); return }
+    if (exportResult?.url) {
+      try { URL.revokeObjectURL(exportResult.url) } catch {}
+    }
+    setExportResult(null)
+    setExportError('')
     setSheet('export')
     setExportProgress(0)
     try {
@@ -255,14 +295,43 @@ export function EditorScreen({ initialRecipe, canEdit = true, onRequireToken, on
         assetImages: importedAssets,
         onProgress: (pct) => setExportProgress(pct),
       })
+      setExportResult(result)
       setExportProgress(null)
       onExportSuccess?.()
-      flash(result.savedNatively ? `Saved: ${result.filename}` : `Downloaded ${result.filename}`)
-    } catch {
+      flash(`Video ready: ${(result.sizeBytes / 1048576).toFixed(1)} MB`)
+    } catch (err) {
       setExportProgress(null)
-      flash('Export failed')
+      setExportError(err?.message || 'Export failed')
+      flash('Export failed — detail sheet me dekho')
     }
   }
+
+  const saveExportAgain = async () => {
+    if (!exportResult) return
+    const method = await saveVideoToDevice(exportResult.blob, exportResult.filename)
+    if (method === 'share') flash('Share sheet khul gaya — save karo')
+    else if (method === 'picker') flash('Save location chun li — file save ho gayi')
+    else if (method === 'bridge') flash('Video gallery me save ho gaya')
+    else if (method === 'cancelled') flash('Save cancel ho gaya')
+    else if (method === 'download') flash('Download shuru kiya')
+    else flash('Save nahi ho paya — Open video karke long-press karo')
+  }
+
+  const openExportVideo = () => {
+    if (!exportResult) return
+    try {
+      const opened = window.open(exportResult.url, '_blank')
+      if (!opened) flash('New tab block hua — video par long-press karke save karo')
+    } catch {
+      flash('Open nahi hua — video par long-press karke save karo')
+    }
+  }
+
+  useEffect(() => () => {
+    if (exportResult?.url) {
+      try { URL.revokeObjectURL(exportResult.url) } catch {}
+    }
+  }, [exportResult])
 
   const ratioBoxStyle = ratio === '9:16'
     ? { height: '100%', width: 'auto', aspectRatio: '9 / 16', maxWidth: '100%' }
@@ -318,14 +387,24 @@ export function EditorScreen({ initialRecipe, canEdit = true, onRequireToken, on
             <div className="flex h-full min-h-0 flex-col">
               <div className="flex items-center justify-between px-0.5 pb-2">
                 <span className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-white/35">Chat</span>
-                <button
-                  type="button"
-                  onClick={() => setSheet('assets')}
-                  className="flex items-center gap-1.5 rounded-full border border-[#FACC15]/25 bg-[#2A124C] px-3 py-1.5 text-[11px] font-bold text-[#FACC15]"
-                >
-                  <Mdi name="image-multiple-outline" size={14} />
-                  Assets{Object.keys(importedAssets).length ? ` (${Object.keys(importedAssets).length})` : ''}
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSheet('script')}
+                    className="flex items-center gap-1.5 rounded-full border border-[#FACC15]/25 bg-[#2A124C] px-3 py-1.5 text-[11px] font-bold text-[#FACC15]"
+                  >
+                    <Mdi name="script-text-outline" size={14} />
+                    Timestamp script
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSheet('assets')}
+                    className="flex items-center gap-1.5 rounded-full border border-[#FACC15]/25 bg-[#2A124C] px-3 py-1.5 text-[11px] font-bold text-[#FACC15]"
+                  >
+                    <Mdi name="image-multiple-outline" size={14} />
+                    Assets{Object.keys(importedAssets).length ? ` (${Object.keys(importedAssets).length})` : ''}
+                  </button>
+                </div>
               </div>
 
               <div className="flex-1 overflow-y-auto rounded-2xl border border-[#FACC15]/20 bg-[#17082B] p-3">
@@ -351,8 +430,8 @@ export function EditorScreen({ initialRecipe, canEdit = true, onRequireToken, on
               </div>
 
               <div className="mt-2 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
-                {['Add motion graphics', 'Make it faster', 'Change color to yellow', 'Add bold captions', 'Code do'].map((chip) => (
-                  <button key={chip} type="button" onClick={() => chip === 'Code do' ? sendChat('code do') : setChatInput(chip)} className="shrink-0 rounded-full border border-[#FACC15]/25 bg-[#2A124C] px-3 py-1.5 text-[11px] font-semibold text-white/80">{chip}</button>
+                {['Timestamp script', 'Add motion graphics', 'Make it faster', 'Change color to yellow', 'Add bold captions', 'Code do'].map((chip) => (
+                  <button key={chip} type="button" onClick={() => chip === 'Code do' ? sendChat('code do') : chip === 'Timestamp script' ? setSheet('script') : setChatInput(chip)} className="shrink-0 rounded-full border border-[#FACC15]/25 bg-[#2A124C] px-3 py-1.5 text-[11px] font-semibold text-white/80">{chip}</button>
                 ))}
               </div>
 
@@ -435,10 +514,77 @@ export function EditorScreen({ initialRecipe, canEdit = true, onRequireToken, on
 
       <Sheet open={sheet === 'export'} title="Export" onClose={() => { if (exportProgress === null) setSheet(null) }}>
         <div className="space-y-3">
-          <p className="text-[13px] leading-6 text-white/65">{exportProgress === null ? 'Export complete ya ready.' : `Exporting... ${exportProgress}%`}</p>
-          <div className="h-2 overflow-hidden rounded-full bg-white/10">
-            <div className="h-full bg-[#FACC15]" style={{ width: `${Math.max(0, Math.min(100, exportProgress || 0))}%` }} />
+          {exportError ? (
+            <div className="rounded-2xl border border-red-400/40 bg-red-500/10 px-4 py-3">
+              <p className="text-[13px] font-bold text-red-200">Export nahi ho paya</p>
+              <p className="mt-1 break-words text-[12px] leading-5 text-white/60">{exportError}</p>
+              <button type="button" onClick={handleExport} className="mt-3 rounded-full bg-[#FACC15] px-4 py-2 text-[12px] font-extrabold text-[#1E0B36]">Retry</button>
+            </div>
+          ) : exportResult ? (
+            <>
+              <video key={exportResult.url} src={exportResult.url} controls autoPlay muted loop playsInline className="max-h-[46vh] w-full rounded-xl bg-black" />
+              <div className="flex items-center justify-between text-[11px] text-white/50">
+                <span className="truncate">{exportResult.filename}</span>
+                <span>{(exportResult.sizeBytes / 1048576).toFixed(1)} MB</span>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <button type="button" onClick={saveExportAgain} className="h-11 rounded-full bg-[#FACC15] text-[13px] font-extrabold text-[#1E0B36]">Save</button>
+                <button type="button" onClick={openExportVideo} className="h-11 rounded-full border border-[#FACC15]/40 bg-[#2A124C] text-[13px] font-bold text-[#FACC15]">Open</button>
+                <button type="button" onClick={() => triggerDownload(exportResult.url, exportResult.filename)} className="h-11 rounded-full border border-[#FACC15]/40 bg-[#2A124C] text-[13px] font-bold text-[#FACC15]">Download</button>
+              </div>
+              <p className="text-[11px] leading-5 text-white/40">Video yahan play ho raha hai to export sahi hai. Save na chale to video par long-press karke save karo, ya Save / Share dabao.</p>
+            </>
+          ) : (
+            <>
+              <p className="text-[13px] leading-6 text-white/65">
+                {exportProgress === null ? 'Export complete.' : `Video render ho raha hai... ${exportProgress || 0}%`}
+              </p>
+              <div className="h-2 overflow-hidden rounded-full bg-white/10">
+                <div className="h-full bg-[#FACC15] transition-all" style={{ width: `${Math.max(0, Math.min(100, exportProgress || 0))}%` }} />
+              </div>
+              <p className="text-[11px] leading-5 text-white/40">Preview ke frames direct render hote hain, isliye screen band karke bhi export chalega.</p>
+            </>
+          )}
+        </div>
+      </Sheet>
+
+      <Sheet open={sheet === 'script'} title="Timestamp script" onClose={() => setSheet(null)}>
+        <div className="space-y-3">
+          <p className="text-[12px] leading-5 text-white/55">
+            Timestamps wala script paste karo. Har line ka time lock rahega — AI usi range me scene, text aur motion graphics banayega.
+          </p>
+          <textarea
+            value={scriptText}
+            onChange={(e) => setScriptText(e.target.value)}
+            rows={8}
+            placeholder={'00:00 - 00:03 | Hook | Make videos in 2 minutes\n00:03 - 00:07 | Problem | Editing takes hours\n00:07 - 00:11 | Solution | Chat se edit karo'}
+            className="w-full resize-none rounded-2xl border border-[#FACC15]/25 bg-[#17082B] p-3 text-[12px] leading-6 text-white outline-none placeholder:text-white/30"
+          />
+          <div className="flex items-center justify-between text-[11px] text-white/40">
+            <span>{timestampScriptLabel(scriptText) || 'Format: 00:00 - 00:03 | Title | text'}</span>
+            <button type="button" onClick={() => setScriptText('')} className="text-white/50">Clear</button>
           </div>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={!scriptText.trim()}
+              onClick={() => buildFromTimestampScript(scriptText)}
+              className="h-11 rounded-full bg-[#FACC15] text-[13px] font-extrabold text-[#1E0B36] disabled:opacity-40"
+            >
+              Build video
+            </button>
+            <button
+              type="button"
+              disabled={!scriptText.trim() || !aiReady}
+              onClick={sendScriptToAI}
+              className="h-11 rounded-full border border-[#FACC15]/40 bg-[#2A124C] text-[13px] font-bold text-[#FACC15] disabled:opacity-40"
+            >
+              AI se banao
+            </button>
+          </div>
+          <p className="text-[11px] leading-5 text-white/35">
+            Build video bina AI ke bhi chalta hai. AI se banao me timings fixed rehti hain aur AI text ko graphics me design karta hai.
+          </p>
         </div>
       </Sheet>
 
