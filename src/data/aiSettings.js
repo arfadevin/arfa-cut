@@ -1,8 +1,8 @@
 const STORAGE_KEY = 'arfa-ai-settings'
 
 export const AI_PROVIDERS = [
-  { id: 'gemini', name: 'Google Gemini (AI Studio)', defaultModel: 'gemini-2.0-flash', baseUrl: 'https://generativelanguage.googleapis.com/v1beta', keyPlaceholder: 'AIza...' },
-  { id: 'groq', name: 'Groq', defaultModel: 'llama-3.3-70b-versatile', baseUrl: 'https://api.groq.com/openai/v1', keyPlaceholder: 'gsk_...' },
+  { id: 'gemini', name: 'Google Gemini (AI Studio)', defaultModel: 'gemini-2.5-flash', baseUrl: 'https://generativelanguage.googleapis.com/v1beta', keyPlaceholder: 'AIza...' },
+  { id: 'groq', name: 'Groq', defaultModel: 'openai/gpt-oss-120b', baseUrl: 'https://api.groq.com/openai/v1', keyPlaceholder: 'gsk_...' },
   { id: 'openrouter', name: 'OpenRouter', defaultModel: 'openai/gpt-4o-mini', baseUrl: 'https://openrouter.ai/api/v1', keyPlaceholder: 'sk-or-...' },
   { id: 'nvidia', name: 'NVIDIA NIM', defaultModel: 'meta/llama-3.1-70b-instruct', baseUrl: 'https://integrate.api.nvidia.com/v1', keyPlaceholder: 'nvapi-...' },
   { id: 'mistral', name: 'Mistral', defaultModel: 'mistral-small-latest', baseUrl: 'https://api.mistral.ai/v1', keyPlaceholder: '...' },

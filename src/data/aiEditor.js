@@ -1,4 +1,4 @@
-import { getProvider, loadAISettings } from './aiSettings'
+import { getProvider, loadAISettings, saveAISettings } from './aiSettings'
 import { isRecipeText, parseRecipeText } from './recipeParser'
 
 const SYSTEM_PROMPT = `You are ArfaCut Recipe AI. You generate and edit ArfaCut motion-video recipes.
@@ -74,6 +74,105 @@ function buildUserMessage({ brief, instruction, currentRecipe, assets = [] }) {
   return parts.join('\n')
 }
 
+const MODEL_ERROR_PATTERN =
+  /model[^.]*(does not exist|not exist|not found|no access|not have access|decommission|deprecated|unknown|invalid|not supported)|(does not exist|not found)[^.]*model/i
+
+function modelError(message, status) {
+  const err = new Error(message)
+  err.status = status
+  err.modelUnavailable = Number(status) === 404 || MODEL_ERROR_PATTERN.test(String(message || ''))
+  return err
+}
+
+function providerHeaders(providerId, apiKey) {
+  const headers = { authorization: `Bearer ${apiKey}` }
+  if (providerId === 'openrouter') {
+    headers['HTTP-Referer'] = typeof window !== 'undefined' ? window.location.origin : 'https://arfacut.pages.dev'
+    headers['X-Title'] = 'Arfa Cut'
+  }
+  return headers
+}
+
+function isChatModel(providerId, id) {
+  const value = String(id || '').toLowerCase()
+  if (!value) return false
+  return !/whisper|tts|text-to-speech|speech|orpheus|guard|moderation|embed|rerank|dall|stable-diffusion|flux|audio|transcrib|translate|playai|canopy/.test(value)
+}
+
+const MODEL_PRIORITY = {
+  gemini: [/gemini-2\.5-flash/, /gemini-2\.5-pro/, /gemini-2\.0-flash/, /gemini-1\.5-flash/],
+  groq: [/gpt-oss-120b/, /gpt-oss-20b/, /llama-3\.3-70b/, /llama-3\.1-8b/],
+  openrouter: [/gpt-4o-mini/, /gpt-4\.1-mini/, /gemini-2\.0-flash|gemini-2\.5-flash/, /llama-3\.3-70b/],
+  nvidia: [/llama-3\.3-70b/, /llama-3\.1-70b/, /nemotron/, /mistral/],
+  mistral: [/mistral-small-latest/, /mistral-medium-latest/, /mistral-large-latest/, /open-mistral-nemo/],
+}
+
+function modelRank(providerId, value) {
+  const priority = MODEL_PRIORITY[providerId] || []
+  for (let i = 0; i < priority.length; i += 1) {
+    if (priority[i].test(value)) return i
+  }
+  return 999
+}
+
+export function pickPreferredModel(providerId, models = []) {
+  const values = models.map((m) => (typeof m === 'string' ? m : m?.value)).filter(Boolean)
+  for (const re of MODEL_PRIORITY[providerId] || []) {
+    const hit = values.find((value) => re.test(value))
+    if (hit) return hit
+  }
+  return values[0] || ''
+}
+
+export async function listProviderModels({ provider, apiKey }) {
+  const info = getProvider(provider)
+  if (!info) throw new Error('Provider select karo.')
+  if (!apiKey) throw new Error('API key missing hai.')
+
+  if (provider === 'gemini') {
+    const res = await fetch(`${info.baseUrl}/models?key=${encodeURIComponent(apiKey)}&pageSize=1000`)
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(data.error?.message || 'Gemini models fetch failed.')
+    const rows = (data.models || [])
+      .filter((m) => (m.supportedGenerationMethods || []).includes('generateContent'))
+      .map((m) => {
+        const id = String(m.name || '').replace(/^models\//, '')
+        return { value: id, label: id, hint: m.displayName || '' }
+      })
+      .filter((m) => m.value && isChatModel(provider, m.value))
+    return rows
+      .sort((a, b) => modelRank(provider, a.value) - modelRank(provider, b.value) || a.value.localeCompare(b.value))
+      .slice(0, 80)
+  }
+
+  const res = await fetch(`${info.baseUrl}/models`, { headers: providerHeaders(provider, apiKey) })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error?.message || data.message || `${info.name} models fetch failed.`)
+  const rows = (data.data || data.models || [])
+    .map((m) => {
+      const id = m.id || String(m.name || '').replace(/^models\//, '')
+      return { value: id, label: id, hint: m.owned_by || '' }
+    })
+    .filter((m) => m.value && isChatModel(provider, m.value))
+  return rows
+    .sort((a, b) => modelRank(provider, a.value) - modelRank(provider, b.value) || a.value.localeCompare(b.value))
+    .slice(0, 80)
+}
+
+async function callWithModelFallback({ providerId, apiKey, model, messages, signal }) {
+  try {
+    const text = await callProvider({ providerId, apiKey, model, messages, signal })
+    return { text, model }
+  } catch (err) {
+    if (err?.name === 'AbortError' || !err?.modelUnavailable) throw err
+    const models = await listProviderModels({ provider: providerId, apiKey })
+    const next = pickPreferredModel(providerId, models)
+    if (!next || next === model) throw err
+    const text = await callProvider({ providerId, apiKey, model: next, messages, signal })
+    return { text, model: next }
+  }
+}
+
 async function callProvider({ providerId, apiKey, model, messages, signal }) {
   const provider = getProvider(providerId)
   if (!provider) throw new Error('Provider select karo.')
@@ -97,7 +196,7 @@ async function callProvider({ providerId, apiKey, model, messages, signal }) {
       }),
     })
     const data = await res.json().catch(() => ({}))
-    if (!res.ok) throw new Error(data.error?.message || 'Gemini request failed.')
+    if (!res.ok) throw modelError(data.error?.message || 'Gemini request failed.', res.status)
     const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || ''
     if (!text) throw new Error('Gemini ne empty response diya.')
     return text
@@ -107,25 +206,22 @@ async function callProvider({ providerId, apiKey, model, messages, signal }) {
   const url = `${provider.baseUrl}/chat/completions`
   const headers = {
     'content-type': 'application/json',
-    authorization: `Bearer ${apiKey}`,
+    ...providerHeaders(providerId, apiKey),
   }
-  if (providerId === 'openrouter') {
-    headers['HTTP-Referer'] = window.location.origin
-    headers['X-Title'] = 'Arfa Cut'
+  const reasoning = providerId === 'groq' && /gpt-oss/i.test(model)
+  const body = {
+    model,
+    messages,
+    ...(reasoning ? { max_completion_tokens: 4096 } : { temperature: 0.7, max_tokens: 4096 }),
   }
   const res = await fetch(url, {
     method: 'POST',
     headers,
     signal,
-    body: JSON.stringify({
-      model,
-      messages,
-      temperature: 0.7,
-      max_tokens: 4096,
-    }),
+    body: JSON.stringify(body),
   })
   const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(data.error?.message || data.message || `${provider.name} request failed.`)
+  if (!res.ok) throw modelError(data.error?.message || data.message || `${provider.name} request failed.`, res.status)
   const text = data.choices?.[0]?.message?.content || ''
   if (!text) throw new Error(`${provider.name} ne empty response diya.`)
   return text
@@ -154,6 +250,7 @@ export async function generateRecipeEdit({ brief, instruction, currentRecipe, as
   ]
 
   let lastError = null
+  let activeModel = model
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
       const repair = attempt === 0
@@ -161,15 +258,23 @@ export async function generateRecipeEdit({ brief, instruction, currentRecipe, as
         : [...messages, { role: 'user', content: attempt === 1
           ? 'Your previous output was invalid. Return ONLY a valid [RECIPE]...[/RECIPE] block. No markdown.'
           : `Return ONLY valid [RECIPE]...[/RECIPE]. If assets were provided, use exact asset file names. Assets: ${assets.map((a)=>a.name).join(', ') || 'none'}` }]
-      const text = await callProvider({ providerId: config.provider, apiKey, model, signal, messages: repair })
-      const recipe = extractRecipe(text)
+      const out = await callWithModelFallback({ providerId: config.provider, apiKey, model: activeModel, signal, messages: repair })
+      activeModel = out.model
+      const recipe = extractRecipe(out.text)
       validateAssetUsage(recipe, assets)
       // Soft enforcement: when user explicitly referenced an asset name but recipe omitted it, retry once.
       const mentioned = assets.filter((a) => a?.name && new RegExp(a.name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'), 'i').test(instruction || ''))
       if (attempt < 2 && mentioned.length && !mentioned.some((a) => recipe.includes(a.name))) {
         throw new Error('AI recipe me mentioned asset use nahi hua.')
       }
-      return { recipe, raw: text }
+      if (activeModel !== model) {
+        try {
+          saveAISettings({ ...config, model: activeModel })
+        } catch {
+          // Ignore storage errors.
+        }
+      }
+      return { recipe, raw: out.text, model: activeModel }
     } catch (err) {
       lastError = err
       if (err?.name === 'AbortError') throw err
@@ -183,7 +288,7 @@ export async function testAIConnection(settings) {
   const provider = getProvider(settings.provider)
   if (!provider) throw new Error('Provider select karo.')
   const model = (settings.model || provider.defaultModel).trim()
-  const text = await callProvider({
+  const out = await callWithModelFallback({
     providerId: settings.provider,
     apiKey: (settings.apiKey || '').trim(),
     model,
@@ -192,5 +297,12 @@ export async function testAIConnection(settings) {
       { role: 'user', content: 'Say OK' },
     ],
   })
-  return text.slice(0, 40)
+  if (out.model !== model) {
+    try {
+      saveAISettings({ ...settings, model: out.model })
+    } catch {
+      // Ignore storage errors.
+    }
+  }
+  return out.model
 }

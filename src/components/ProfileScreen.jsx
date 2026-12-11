@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { loadFeedbackPrefs, saveFeedbackPrefs } from '../data/feedback'
 import { AI_PROVIDERS, clearAISettings, getProvider, loadAISettings, saveAISettings } from '../data/aiSettings'
-import { testAIConnection } from '../data/aiEditor'
+import { listProviderModels, testAIConnection } from '../data/aiEditor'
 import { Mdi } from './Mdi'
 import { AppSelect } from './AppSelect'
 
@@ -35,6 +35,9 @@ export function ProfileScreen({
   const [feedback, setFeedback] = useState(loadFeedbackPrefs)
   const [ai, setAi] = useState(loadAISettings)
   const [aiTesting, setAiTesting] = useState(false)
+  const [modelOptions, setModelOptions] = useState([])
+  const [modelLoading, setModelLoading] = useState(false)
+  const [modelLoadedFor, setModelLoadedFor] = useState('')
   const [toast, setToast] = useState('')
   const displayName = user?.displayName || 'Arfa Cut Creator'
   const userEmail = user?.email || 'Signed in with Google'
@@ -60,11 +63,51 @@ export function ProfileScreen({
     setAi({ provider: '', apiKey: '', model: '' })
     flash('AI key removed')
   }
+  const loadModels = async (silent = false) => {
+    if (!ai.provider || !ai.apiKey) {
+      if (!silent) flash('Provider aur API key pehle daalo')
+      return
+    }
+    setModelLoading(true)
+    try {
+      const models = await listProviderModels({ provider: ai.provider, apiKey: ai.apiKey.trim() })
+      setModelOptions(models)
+      setModelLoadedFor(`${ai.provider}:${ai.apiKey.trim()}`)
+      if (!models.length) {
+        if (!silent) flash('Koi model available nahi mila')
+      } else if (!ai.model) {
+        setAi((v) => ({ ...v, model: models[0].value }))
+        flash('Default model set ho gaya')
+      } else if (!models.some((m) => m.value === ai.model) && !silent) {
+        flash('Ye model available nahi hai — list se choose karo')
+      }
+    } catch (err) {
+      if (!silent) flash(err.message || 'Models load nahi hue')
+    } finally {
+      setModelLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (!ai.provider || !ai.apiKey) return undefined
+    const key = `${ai.provider}:${ai.apiKey.trim()}`
+    if (modelLoadedFor === key) return undefined
+    const timer = setTimeout(() => loadModels(true), 700)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ai.provider, ai.apiKey])
+
   const testAi = async () => {
     setAiTesting(true)
     try {
-      await testAIConnection(ai)
-      flash('API connected')
+      const usedModel = await testAIConnection(ai)
+      if (usedModel && usedModel !== ai.model) {
+        const next = { ...ai, model: usedModel }
+        setAi(next)
+        flash(`API connected — model ${usedModel}`)
+      } else {
+        flash('API connected')
+      }
     } catch (err) {
       flash(err.message || 'API test failed')
     } finally { setAiTesting(false) }
@@ -148,13 +191,40 @@ export function ProfileScreen({
                 options={AI_PROVIDERS.map((p) => ({ value: p.id, label: p.name, hint: p.defaultModel }))}
                 onChange={(value) => {
                   const provider = getProvider(value)
-                  setAi((v) => ({ ...v, provider: value, model: v.model || provider?.defaultModel || '' }))
+                  setModelOptions([])
+                  setModelLoadedFor('')
+                  setAi((v) => ({ ...v, provider: value, model: provider?.defaultModel || '' }))
                 }}
               />
             </div>
             <div>
-              <div className="mb-1.5 text-[12px] font-semibold text-white/60">Model</div>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <span className="text-[12px] font-semibold text-white/60">Model</span>
+                <button
+                  type="button"
+                  onClick={() => loadModels(false)}
+                  disabled={modelLoading || !ai.provider || !ai.apiKey}
+                  className="text-[11px] font-bold text-[#FACC15] disabled:text-white/25"
+                >
+                  {modelLoading ? 'Loading...' : 'Load models'}
+                </button>
+              </div>
               <input value={ai.model} onChange={(e)=>setAi((v)=>({...v, model:e.target.value}))} placeholder={getProvider(ai.provider)?.defaultModel || 'model name'} className="h-11 w-full rounded-xl border border-white/10 bg-[#1E0B36] px-3 text-[13px] text-white outline-none placeholder:text-white/30" />
+              {modelOptions.length > 0 && (
+                <AppSelect
+                  className="mt-2"
+                  title="Available models"
+                  value={modelOptions.some((m) => m.value === ai.model) ? ai.model : ''}
+                  placeholder={`Pick from ${modelOptions.length} available model${modelOptions.length === 1 ? '' : 's'}`}
+                  options={modelOptions}
+                  onChange={(value) => setAi((v) => ({ ...v, model: value }))}
+                />
+              )}
+              {modelOptions.length > 0 && ai.model && !modelOptions.some((m) => m.value === ai.model) && (
+                <p className="mt-1.5 text-[11px] leading-4 text-amber-300/90">
+                  Ye model aapke account me available nahi lagta. List se valid model choose karo.
+                </p>
+              )}
             </div>
             <div>
               <div className="mb-1.5 text-[12px] font-semibold text-white/60">API Key</div>

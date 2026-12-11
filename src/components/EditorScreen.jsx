@@ -193,7 +193,12 @@ export function EditorScreen({ initialRecipe, canEdit = true, onRequireToken, on
       const assets = Object.keys(importedAssets).map((name, i) => ({ id: `asset-${i + 1}`, name, type: /\.(mp4|webm|mov)$/i.test(name) ? 'video' : 'image' }))
       const result = await generateRecipeEdit({ brief, instruction: text, currentRecipe: code, assets, history: nextMessages, settings, signal: controller.signal })
       const ok = applyRecipeCode(result.recipe, 'AI')
-      setChatMessages((m) => [...m, { role: 'assistant', content: ok ? 'Done. Preview update ho gaya. Koi change chahiye to chat me bolo.' : 'Recipe aaya, lekin apply nahi ho saka. Thoda clear instruction do.' }])
+      const switched = result.model && settings.model && result.model !== settings.model
+      setChatMessages((m) => [
+        ...m,
+        ...(switched ? [{ role: 'system', content: `Model \"${settings.model}\" available nahi tha, isliye automatically \"${result.model}\" use kiya. Profile me ye model save ho gaya.` }] : []),
+        { role: 'assistant', content: ok ? 'Done. Preview update ho gaya. Koi change chahiye to chat me bolo.' : 'Recipe aaya, lekin apply nahi ho saka. Thoda clear instruction do.' },
+      ])
     } catch (err) {
       if (err?.name === 'AbortError') {
         setChatMessages((m) => [...m, { role: 'system', content: 'Generation stop kar diya.' }])
