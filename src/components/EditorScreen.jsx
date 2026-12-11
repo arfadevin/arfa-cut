@@ -542,7 +542,7 @@ export function EditorScreen({ initialRecipe, canEdit = true, onRequireToken, on
               <div className="h-2 overflow-hidden rounded-full bg-white/10">
                 <div className="h-full bg-[#FACC15] transition-all" style={{ width: `${Math.max(0, Math.min(100, exportProgress || 0))}%` }} />
               </div>
-              <p className="text-[11px] leading-5 text-white/40">Preview ke frames direct render hote hain, isliye screen band karke bhi export chalega.</p>
+              <p className="text-[11px] leading-5 text-white/40">Preview ke frames direct render hote hain, isliye video me wahi dikhega jo preview me hai. Render ke waqt screen on rakho.</p>
             </>
           )}
         </div>
