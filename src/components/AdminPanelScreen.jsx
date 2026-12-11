@@ -30,6 +30,7 @@ const SIDEBAR_ITEMS = [
   { id: 'users', icon: 'account-group-outline', label: 'Users' },
   { id: 'tokens', icon: 'key-variant', label: 'Access Tokens' },
   { id: 'token-history', icon: 'history', label: 'Token History' },
+  { id: 'product', icon: 'cart-outline', label: 'Payment & Product' },
   { id: 'theme', icon: 'palette-outline', label: 'App Theme' },
   { id: 'branding', icon: 'image-edit-outline', label: 'Logo & Banner' },
   { id: 'settings', icon: 'cog-outline', label: 'Settings' },
@@ -39,7 +40,7 @@ const BOTTOM_ITEMS = [
   { id: 'dashboard', icon: 'view-dashboard-outline', label: 'Stats' },
   { id: 'users', icon: 'account-group-outline', label: 'Users' },
   { id: 'tokens', icon: 'key-variant', label: 'Tokens' },
-  { id: 'token-history', icon: 'history', label: 'History' },
+  { id: 'product', icon: 'cart-outline', label: 'Product' },
   { id: 'settings', icon: 'cog-outline', label: 'Settings' },
 ]
 
@@ -151,9 +152,27 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
   const [draftConfig, setDraftConfig] = useState(() => ({ ...DEFAULT_APP_CONFIG, ...appConfig }))
   const [feedbackPrefs, setFeedbackPrefs] = useState(loadFeedbackPrefs)
 
+  // Product / ZapUPI settings
+  const [productApi, setProductApi] = useState('')
+  const [adminSecret, setAdminSecret] = useState(() => localStorage.getItem('arfa-admin-secret') || '')
+  const [productDraft, setProductDraft] = useState({ productName:'Arfa Cut Digital Product', price:199, tokenValidityDays:365, apkUrl:'', guideUrl:'', setupVideoUrl:'', referenceVideoUrl:'', supportText:'Payment ke baad token automatically milega.', zapupiKey:'' })
+  const [productSaving, setProductSaving] = useState(false)
+
   useEffect(() => {
     setDraftConfig((prev) => ({ ...prev, ...appConfig }))
   }, [appConfig])
+
+  useEffect(() => {
+    if (!isAuthorizedAdmin) return
+    const api = import.meta.env.VITE_PRODUCT_WORKER_URL || (window.location.hostname.endsWith('pages.dev') ? `${window.location.origin}/api` : '')
+    setProductApi(api)
+  }, [isAuthorizedAdmin])
+
+  useEffect(() => {
+    if (!isAuthorizedAdmin || !productApi || !adminSecret) return
+    fetch(`${productApi}/admin/settings`, { headers: { authorization: `Bearer ${adminSecret}` } })
+      .then((r) => r.json()).then((d) => { if (d && !d.error) setProductDraft((p) => ({ ...p, ...d, zapupiKey: '' })) }).catch(() => {})
+  }, [isAuthorizedAdmin, productApi, adminSecret])
 
   useEffect(() => {
     return subscribeNativeGoogleAuth(({ loading: nextLoading, error: nextError }) => {
@@ -187,6 +206,24 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
   const flash = (msg) => {
     setToast(msg)
     setTimeout(() => setToast(''), 2400)
+  }
+
+  const saveProductSettings = async () => {
+    if (!productApi) return flash('Product API URL nahi mila')
+    if (!adminSecret) return flash('Admin secret daalo')
+    setProductSaving(true)
+    try {
+      localStorage.setItem('arfa-admin-secret', adminSecret)
+      const body = { ...productDraft, price: Number(productDraft.price || 199), tokenValidityDays: Number(productDraft.tokenValidityDays || 365) }
+      if (!body.zapupiKey) delete body.zapupiKey
+      const res = await fetch(`${productApi}/admin/settings`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${adminSecret}` }, body: JSON.stringify(body) })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || 'Save failed')
+      setProductDraft((p) => ({ ...p, zapupiKey: '' }))
+      flash('Product settings save ho gayi')
+    } catch (err) {
+      flash(err.message || 'Save failed')
+    } finally { setProductSaving(false) }
   }
 
   const toggleFeedbackSetting = (key) => {
@@ -1496,6 +1533,31 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
           )}
 
           {/* SETTINGS TAB */}
+          {tab === 'product' && (
+            <div className="mx-auto max-w-4xl">
+              <h2 className="text-2xl font-black text-white">Payment & Product</h2>
+              <p className="mt-1 text-sm text-white/45">ZapUPI key, price, token validity aur download links yahan se set karo. Ye settings Pages API (`/api/admin/settings`) me save hoti hain.</p>
+              <div className="mt-5 space-y-4 rounded-2xl border border-white/10 bg-[#140A26] p-5">
+                <Field label="Admin Secret (Bearer)"><input type="password" value={adminSecret} onChange={(e)=>setAdminSecret(e.target.value)} placeholder="ADMIN_SECRET" className={inputCls} /></Field>
+                <Field label="ZapUPI API Key"><input type="password" value={productDraft.zapupiKey || ''} onChange={(e)=>setProductDraft({...productDraft,zapupiKey:e.target.value})} placeholder="ZapUPI key (save karne par hidden ho jayegi)" className={inputCls} /></Field>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Product Name"><input value={productDraft.productName||''} onChange={(e)=>setProductDraft({...productDraft,productName:e.target.value})} className={inputCls} /></Field>
+                  <Field label="Price (₹)"><input type="number" value={productDraft.price} onChange={(e)=>setProductDraft({...productDraft,price:e.target.value})} className={inputCls} /></Field>
+                  <Field label="Token Validity (Days)"><input type="number" value={productDraft.tokenValidityDays} onChange={(e)=>setProductDraft({...productDraft,tokenValidityDays:e.target.value})} className={inputCls} /></Field>
+                  <Field label="Support Text"><input value={productDraft.supportText||''} onChange={(e)=>setProductDraft({...productDraft,supportText:e.target.value})} className={inputCls} /></Field>
+                </div>
+                <Field label="APK URL"><input value={productDraft.apkUrl||''} onChange={(e)=>setProductDraft({...productDraft,apkUrl:e.target.value})} placeholder="https://..." className={inputCls} /></Field>
+                <Field label="Guide URL"><input value={productDraft.guideUrl||''} onChange={(e)=>setProductDraft({...productDraft,guideUrl:e.target.value})} placeholder="https://..." className={inputCls} /></Field>
+                <Field label="Setup Video URL"><input value={productDraft.setupVideoUrl||''} onChange={(e)=>setProductDraft({...productDraft,setupVideoUrl:e.target.value})} placeholder="https://..." className={inputCls} /></Field>
+                <Field label="Reference Video URL"><input value={productDraft.referenceVideoUrl||''} onChange={(e)=>setProductDraft({...productDraft,referenceVideoUrl:e.target.value})} placeholder="https://..." className={inputCls} /></Field>
+                <div className="rounded-xl border border-amber-400/25 bg-amber-400/10 px-4 py-3 text-xs leading-5 text-amber-100/90">ZapUPI key sirf server settings me save hoti hai, frontend code me nahi. Webhook: <span className="font-mono">{(productApi || window.location.origin + '/api').replace(/\/$/,'')}/payment/webhook</span></div>
+                <button type="button" onClick={saveProductSettings} disabled={productSaving} className="flex h-11 items-center gap-2 rounded-full bg-[#FACC15] px-6 text-sm font-extrabold text-[#1E0B36] disabled:opacity-60">
+                  <Mdi name="content-save-outline" size={18} />{productSaving ? 'Saving...' : 'Save Product Settings'}
+                </button>
+              </div>
+            </div>
+          )}
+
           {tab === 'settings' && (
             <div className="mx-auto max-w-[760px] space-y-5">
               <div>
