@@ -12,16 +12,17 @@ import { MOCK_ASSETS, SHORTCUTS } from '../data/mockData'
 import { MOTION_ICON_KEYS } from '../data/motionIcons'
 import { MOTION_WIDGETS } from '../data/motionWidgets'
 import { PRO_ICON_CATEGORIES } from '../data/proIconStyles'
-import { isRecipeText, parseRecipeText } from '../data/recipeParser'
+import { isRecipeText, parseRecipeText, secondsToTime } from '../data/recipeParser'
 import { exportRecipeVideo } from '../data/videoExporter'
+import { generateRecipeEdit } from '../data/aiEditor'
+import { getProvider, isAIConfigured, loadAISettings } from '../data/aiSettings'
 import { Mdi } from './Mdi'
 import { MotionIcon } from './MotionIcon'
 import { RecipePreview } from './RecipePreview'
 import { Sheet } from './Sheet'
 
 const TAB_ITEMS = [
-  { id: 'timeline', label: 'Timeline', icon: 'timeline-outline' },
-  { id: 'code', label: 'Code', icon: 'code-tags' },
+  { id: 'chat', label: 'Chat', icon: 'message-text-outline' },
   { id: 'assets', label: 'Assets', icon: 'image-multiple-outline' },
 ]
 
@@ -138,8 +139,15 @@ export function EditorScreen({
 }) {
   const [seed] = useState(() => resolveSeed(initialRecipe))
   const [projectId] = useState(() => initialRecipe?.projectId || `proj-${Date.now()}`)
-  const [tab, setTab] = useState(seed.recipe ? 'timeline' : 'code')
+  const [tab, setTab] = useState('chat')
   const [code, setCode] = useState(seed.code)
+  const [chatInput, setChatInput] = useState('')
+  const [chatBusy, setChatBusy] = useState(false)
+  const [chatMessages, setChatMessages] = useState(() => {
+    if (initialRecipe?.autoBuild) return [{ role:'system', content:'AI edit ready. Brief mila hai, video bana raha hoon...' }]
+    return [{ role:'assistant', content:'Hi! Script ya edit instruction bhejo. Main ArfaCut recipe bana kar preview me apply kar dunga.' }]
+  })
+  const autoBuildRef = useRef(initialRecipe?.autoBuild || null)
   const [past, setPast] = useState([])
   const [future, setFuture] = useState([])
   const [recipe, setRecipe] = useState(seed.recipe)
@@ -370,7 +378,78 @@ export function EditorScreen({
     const url = URL.createObjectURL(file)
     setImportedAssets((prev) => ({ ...prev, [file.name]: url }))
     addLayerToTimeline(kind, file.name, url)
+    setTab((t)=>t==='chat'?t:t)
   }
+
+  const applyRecipeCode = (nextCode, source='AI') => {
+    try {
+      const next = parseCode(nextCode, { ratio })
+      if (!next) throw new Error('Unreadable recipe')
+      setRecipe(next)
+      if (next.ratio) setRatio(next.ratio)
+      setPlayhead(0)
+      setPlaying(false)
+      setCode(nextCode)
+      flash(source === 'AI' ? 'AI edit preview me apply ho gaya' : 'Recipe apply ho gaya')
+      return true
+    } catch (err) {
+      flash(err.message || 'Recipe apply nahi ho saka')
+      return false
+    }
+  }
+
+  const downloadRecipeFile = () => {
+    const serialized = recipe && recipe.format !== 'recipe' ? JSON.stringify(recipe, null, 2) : (code || '')
+    if (!serialized.trim()) { flash('Code available nahi hai'); return }
+    const blob = new Blob([serialized], { type: 'text/plain' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `${(recipe?.project || 'arfa-cut').toLowerCase().replace(/[^a-z0-9]+/g,'-')}-recipe.txt`
+    link.click()
+    URL.revokeObjectURL(url)
+    flash('Code file download ho gayi')
+  }
+
+  const sendChat = async (forcedText) => {
+    const text = String(forcedText ?? chatInput).trim()
+    if (!text || chatBusy) return
+    if (/\b(code|recipe|file)\b.*\b(do|de|dena|bhejo|send|download)\b|\bcode do\b|\brecipe do\b/i.test(text) && (recipe || code.trim())) {
+      setChatMessages((m)=>[...m, {role:'user', content:text}, {role:'assistant', content:'Recipe code file ready hai.'}])
+      setChatInput('')
+      downloadRecipeFile()
+      return
+    }
+    const settings = loadAISettings()
+    if (!isAIConfigured(settings)) {
+      setChatMessages((m)=>[...m, {role:'user', content:text}, {role:'assistant', content:'AI API set nahi hai. Profile > AI Settings me provider aur API key daalo. Tab tak manual prompt flow use karo.'}])
+      setChatInput('')
+      return
+    }
+    const nextMessages = [...chatMessages, { role:'user', content:text }]
+    setChatMessages(nextMessages)
+    setChatInput('')
+    setChatBusy(true)
+    try {
+      const brief = autoBuildRef.current?.brief || initialRecipe?.autoBuild?.brief || { script:text, ratio, fps: recipe?.fps || 30, color:'#A855F7', styleName:'Auto' }
+      const assets = (recipe?.assets || []).map((a,i)=>({ id:`a${i+1}`, name:a.file || a.label || `asset-${i+1}`, type:a.type || 'file' }))
+      const result = await generateRecipeEdit({ brief, instruction:text, currentRecipe: code || (recipe?.format==='recipe' ? '' : ''), assets, history: nextMessages, settings })
+      const ok = applyRecipeCode(result.recipe, 'AI')
+      setChatMessages((m)=>[...m, { role:'assistant', content: ok ? 'Done. Preview update ho gaya. Agar change chahiye to bolo.' : 'Recipe aaya lekin apply nahi ho saka. Thoda aur clear instruction do.', recipe: result.recipe }])
+    } catch (err) {
+      setChatMessages((m)=>[...m, { role:'assistant', content: `Error: ${err.message || 'AI request failed'}` }])
+    } finally {
+      setChatBusy(false)
+    }
+  }
+
+  useEffect(() => {
+    const auto = autoBuildRef.current
+    if (!auto?.instruction) return
+    autoBuildRef.current = null
+    sendChat(auto.instruction)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const addLayerToTimeline = (kind, label, src = '', extra = {}) => {
     const base = recipe || normalizeRecipe({ project: 'Untitled cut', ratio, fps: 30, duration: 12, tracks: [] })
@@ -429,7 +508,6 @@ export function EditorScreen({
     setRecipe({ ...base, tracks: nextTracks, layers: nextLayers, duration: nextDuration })
     setSelectedTrackId(newTrack.id)
     setSheet(kind === 'text' ? 'edit-text' : null)
-    setTab('timeline')
     flash(`Added ${newTrack.label}`)
   }
 
@@ -1001,8 +1079,8 @@ export function EditorScreen({
 
         {/* Tabs */}
         <div className="shrink-0 px-4">
-          <div className="grid h-12 grid-cols-3 rounded-full border border-[#FACC15]/40 bg-[#2A124C] p-1">
-            {TAB_ITEMS.map((item) => {
+          <div className={`grid h-12 rounded-full border border-[#FACC15]/40 bg-[#2A124C] p-1 ${( (recipe?.assets?.length > 0) || Object.keys(importedAssets).length > 0) ? 'grid-cols-2' : 'grid-cols-1'}`}>
+            {TAB_ITEMS.filter((item)=> item.id !== 'assets' || (recipe?.assets?.length > 0) || Object.keys(importedAssets).length > 0).map((item) => {
               const active = tab === item.id
               return (
                 <button
@@ -1022,520 +1100,77 @@ export function EditorScreen({
         </div>
 
         {/* Tab body */}
-        <div
-          className={`min-h-0 flex-1 px-4 ${
-            tab === 'code' ? 'flex flex-col overflow-hidden pb-[74px]' : 'overflow-y-auto pb-6'
-          }`}
-        >
-          {tab === 'code' && (
-            <div className="mt-2 flex min-h-0 flex-1 flex-col gap-2">
-              <div className="grid shrink-0 grid-cols-4 gap-2">
-                {[
-                  { label: 'Save', icon: 'content-save-outline', action: () => saveCode(false) },
-                  { label: 'Open', icon: 'folder-open-outline', action: openJsonFile },
-                  { label: '.json', icon: 'code-json', action: exportJson },
-                  { label: 'Paste', icon: 'content-paste', action: pasteCode },
-                ].map((chip) => (
-                  <button
-                    key={chip.label}
-                    type="button"
-                    onClick={chip.action}
-                    className="flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[#FACC15]/30 bg-[#35185E] text-[12px] font-bold text-white transition-colors hover:bg-[#432075]"
-                  >
-                    <Mdi name={chip.icon} size={14} />
-                    {chip.label}
-                  </button>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                aria-label="Edit the code"
-                onClick={() => setCodeEditorOpen(true)}
-                className="relative flex min-h-0 w-full flex-1 cursor-pointer items-start overflow-hidden rounded-2xl border border-[#FACC15]/30 bg-[#17082B] p-3 text-left transition-colors hover:border-[#FACC15]/60"
-              >
-                {!code ? (
-                  <div className="pointer-events-none flex h-full w-full flex-col items-center justify-center gap-1">
-                    <Mdi name="code-braces" size={26} className="text-[#FACC15]/60" />
-                    <span className="text-[11.5px] font-semibold text-white/45">
-                      Tap to paste or edit code
-                    </span>
-                  </div>
-                ) : (
-                  <pre className="h-full w-full overflow-hidden whitespace-pre-wrap break-words font-mono text-[12px] leading-relaxed text-white/90">
-                    {code}
-                  </pre>
-                )}
-              </button>
-            </div>
-          )}
-
-          {tab === 'timeline' && (
-            <div className="mt-3">
-              {!recipe ? (
-                <div className="flex flex-col items-center">
-                  <div className="mt-2 text-[20px] font-extrabold italic text-white">
-                    Start editing
-                  </div>
-                  <p className="mt-2 max-w-[352px] text-center text-[13px] leading-[18px] text-white/40">
-                    Pick the frame, add your clips, photos and music, then build on top with
-                    text, shapes, stickers and effects from +.
-                  </p>
-
-                  <div className="mt-6 grid w-full grid-cols-2 gap-4">
-                    {[
-                      { id: '16:9', icon: 'crop-landscape', title: 'Landscape', sub: 'YouTube, screens' },
-                      { id: '9:16', icon: 'cellphone', title: 'Portrait', sub: 'Reels, Shorts, Stories' },
-                    ].map((option) => {
-                      const selected = ratio === option.id
-                      return (
-                        <button
-                          key={option.id}
-                          type="button"
-                          onClick={() => changeRatio(option.id)}
-                          className={`flex h-[115px] cursor-pointer flex-col items-center justify-center rounded-2xl border bg-[#2A124C] transition-colors ${
-                            selected ? 'border-[#FACC15]' : 'border-[#FACC15]/30 hover:bg-[#35185E]'
-                          }`}
-                        >
-                          <Mdi
-                            name={option.icon}
-                            size={option.id === '16:9' ? 25 : 24}
-                            className={selected ? 'text-[#FACC15]' : 'text-white/70'}
-                          />
-                          <div className={`mt-2 text-[13px] font-bold ${selected ? 'text-white' : 'text-white/70'}`}>
-                            {option.title}
-                          </div>
-                          <div className="mt-1 text-[11px] text-white/40">{option.sub}</div>
-                        </button>
-                      )
-                    })}
-                  </div>
-
-                  <div className="mt-4 grid w-full grid-cols-3 gap-2">
-                    {MEDIA_TILES.map((tile) => (
-                      <button
-                        key={tile.label}
-                        type="button"
-                        onClick={() => {
-                          if (tile.label === 'Video') openGalleryPicker('video')
-                          else if (tile.label === 'Photos') openGalleryPicker('image')
-                          else if (tile.label === 'Music') openGalleryPicker('audio')
-                          else if (tile.label === 'Text') addLayerToTimeline('text', 'Text title')
-                          else addLayerToTimeline('shape', 'Shape / Card')
-                        }}
-                        className="flex h-[78px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#2A124C] text-white transition-colors hover:bg-[#35185E]"
-                      >
-                        <Mdi name={tile.icon} size={24} className="text-[#FACC15]" />
-                        <span className="text-[13px] font-bold">{tile.label}</span>
-                      </button>
-                    ))}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setTab('code')}
-                    className="mt-6 cursor-pointer text-[13px] font-semibold text-[#FACC15]"
-                  >
-                    Have code from Prompt? Paste it in Code
-                  </button>
-                </div>
-              ) : (
-                <div className="flex flex-col gap-3">
-                  {/* Timeline with fixed center playhead — layers scroll underneath */}
-                  <div className="relative overflow-hidden rounded-2xl border border-[#FACC15]/25 bg-[#2A124C]">
-                    {/* Fixed Center Playhead Line */}
-                    <div className="pointer-events-none absolute bottom-0 left-1/2 top-0 z-20 w-[2px] -translate-x-1/2 bg-[#FACC15]">
-                      <span className="absolute -top-0.5 left-1/2 h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-[#FACC15]" />
-                    </div>
-
-                    <div
-                      ref={timelineScrollRef}
-                      onScroll={(e) => {
-                        if (!duration) return
-                        isTimelineScrollingRef.current = true
-                        const pxPerSec = 52 * timelineZoom
-                        const nextTime = Math.min(
-                          duration,
-                          Math.max(0, +(e.currentTarget.scrollLeft / pxPerSec).toFixed(2)),
-                        )
-                        setPlayhead(nextTime)
-                        requestAnimationFrame(() => {
-                          isTimelineScrollingRef.current = false
-                        })
-                      }}
-                      className="no-scrollbar overflow-x-auto py-3"
-                    >
-                      <div style={{ paddingLeft: '50%', paddingRight: '50%', width: 'max-content' }}>
-                        <div
-                          ref={timelineAreaRef}
-                          className="relative"
-                          style={{ width: Math.max(160, Math.round(duration * 52 * timelineZoom)) }}
-                          onClick={() => setSelectedTrackId(null)}
-                        >
-                          {/* Ruler */}
-                          <div className="relative mb-2 h-5 select-none">
-                            {Array.from({ length: Math.max(2, Math.ceil(duration) + 1) }).map(
-                              (_, sec) => (
-                                <span
-                                  key={sec}
-                                  className="absolute top-0 -translate-x-1/2 text-[9.5px] text-white/45 tabular-nums"
-                                  style={{ left: sec * 52 * timelineZoom }}
-                                >
-                                  {sec}s
-                                </span>
-                              ),
-                            )}
-                            <div className="absolute bottom-0 left-0 right-0 h-px bg-[#35185E]" />
-                          </div>
-
-                          {/* Layer tracks */}
-                          <div className="relative flex flex-col gap-1.5">
-                            {recipe.tracks.map((track) => {
-                              const left = duration ? (track.start / duration) * 100 : 0
-                              const width = duration
-                                ? Math.max(4, ((track.end - track.start) / duration) * 100)
-                                : 10
-                              const active = activeTrack?.id === track.id
-                              const selected = selectedTrackId === track.id
-                              const linked = linkedIds.includes(track.id)
-                              const imgSrc =
-                                track.kind === 'image'
-                                  ? track.src || importedAssets[track.label]
-                                  : null
-                              return (
-                                <div
-                                  key={track.id}
-                                  className="relative h-9 w-full overflow-hidden rounded-lg bg-[#1E0B36]"
-                                >
-                                  <div
-                                    role="button"
-                                    tabIndex={0}
-                                    onPointerDown={(e) => startTrackDrag(e, track, 'move')}
-                                    onClick={(e) => {
-                                      e.stopPropagation()
-                                      setSelectedTrackId(track.id)
-                                    }}
-                                    className={`absolute inset-y-1 flex cursor-grab items-center justify-between overflow-hidden rounded-md px-2 text-[11.5px] font-semibold text-[#1E0B36] select-none active:cursor-grabbing ${
-                                      selected ? 'ring-2 ring-white' : ''
-                                    }`}
-                                    style={{
-                                      left: `${left}%`,
-                                      width: `${width}%`,
-                                      backgroundColor: imgSrc ? '#2A124C' : track.color,
-                                      opacity: selected || active ? 1 : 0.78,
-                                    }}
-                                  >
-                                    <span
-                                      onPointerDown={(e) => startTrackDrag(e, track, 'trim-left')}
-                                      className="absolute bottom-0 left-0 top-0 z-10 w-2 cursor-ew-resize bg-[#17082B]/30 hover:bg-[#17082B]/50"
-                                    />
-                                    {imgSrc ? (
-                                      <img
-                                        src={imgSrc}
-                                        alt={track.label}
-                                        draggable={false}
-                                        className="pointer-events-none h-full w-full object-cover"
-                                      />
-                                    ) : (
-                                      <span className="flex min-w-0 items-center gap-1 pl-1">
-                                        <Mdi
-                                          name={KIND_ICONS[track.kind] || 'layers-outline'}
-                                          size={13}
-                                        />
-                                        <span className="truncate">{track.label}</span>
-                                        {linked && <Mdi name="link-variant" size={12} />}
-                                      </span>
-                                    )}
-                                    <span
-                                      onPointerDown={(e) => startTrackDrag(e, track, 'trim-right')}
-                                      className="absolute bottom-0 right-0 top-0 z-10 w-2 cursor-ew-resize bg-[#17082B]/30 hover:bg-[#17082B]/50"
-                                    />
-                                  </div>
-                                </div>
-                              )
-                            })}
-                          </div>
-                        </div>
+        <div className="min-h-0 flex-1 overflow-hidden px-4 pb-2">
+          {tab === 'chat' && (
+            <div className="flex h-full min-h-0 flex-col pt-3">
+              <div className="flex-1 overflow-y-auto rounded-2xl border border-[#FACC15]/20 bg-[#17082B] p-3">
+                <div className="space-y-3">
+                  {chatMessages.map((m, i) => (
+                    <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                      <div className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-[13px] leading-6 ${
+                        m.role === 'user'
+                          ? 'bg-[#FACC15] text-[#1E0B36]'
+                          : m.role === 'system'
+                            ? 'bg-white/10 text-white/70'
+                            : 'bg-[#2A124C] text-white/90 border border-[#FACC15]/15'
+                      }`}>
+                        <div className="whitespace-pre-wrap break-words">{m.content}</div>
                       </div>
                     </div>
-                  </div>
-
-                  {/* Selected layer options — shown only when a layer is clicked */}
-                  {selectedTrack && (
-                    <div className="flex flex-col gap-2.5 rounded-2xl border border-[#FACC15]/30 bg-[#2A124C] px-3 py-2.5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="truncate text-[12.5px] font-bold text-white">
-                          {selectedTrack.kind === 'image' ? 'Image Layer' : selectedTrack.label}
-                        </span>
-                        <span className="text-[11.5px] text-white/45 tabular-nums">
-                          {selectedTrack.start.toFixed(1)}s – {selectedTrack.end.toFixed(1)}s
-                        </span>
-                        <div className="ml-auto flex items-center gap-1.5">
-                          {selectedTrack.kind === 'text' ? (
-                            <button
-                              type="button"
-                              onClick={() => setSheet('edit-text')}
-                              className="cursor-pointer rounded-full bg-[#FACC15] px-2.5 py-1 text-[11.5px] font-extrabold text-[#1E0B36] hover:opacity-90"
-                            >
-                              Edit Text
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => setSheet('edit-media-anim')}
-                              className="cursor-pointer rounded-full bg-[#FACC15] px-2.5 py-1 text-[11.5px] font-extrabold text-[#1E0B36] hover:opacity-90"
-                            >
-                              Animate
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const copy = {
-                                ...selectedTrack,
-                                id: `layer-${Date.now()}`,
-                                label: `${selectedTrack.label} copy`,
-                                start: +(selectedTrack.end).toFixed(2),
-                                end: +(selectedTrack.end + (selectedTrack.end - selectedTrack.start)).toFixed(2),
-                              }
-                              mutateTracks((tracks) => [...tracks, copy])
-                              setSelectedTrackId(copy.id)
-                              flash('Duplicated layer')
-                            }}
-                            className="cursor-pointer rounded-full border border-[#FACC15]/30 bg-[#35185E] px-2.5 py-1 text-[11.5px] font-bold text-white hover:bg-[#432075]"
-                          >
-                            Duplicate
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              mutateTracks((tracks) => tracks.filter((t) => t.id !== selectedTrack.id))
-                              setSelectedTrackId(null)
-                              flash('Deleted layer')
-                            }}
-                            className="cursor-pointer rounded-full border border-red-400/30 bg-red-500/10 px-2.5 py-1 text-[11.5px] font-bold text-red-300 hover:bg-red-500/20"
-                          >
-                            Delete
-                          </button>
-                          <button
-                            type="button"
-                            aria-label="Clear the selection"
-                            onClick={() => setSelectedTrackId(null)}
-                            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-[#FACC15]/30 bg-[#35185E] text-white/60 hover:text-white"
-                          >
-                            <Mdi name="close" size={14} />
-                          </button>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <span className="text-[11.5px] font-bold text-white/70">Zoom</span>
-                        <input
-                          type="range"
-                          min={0.4}
-                          max={2.5}
-                          step={0.05}
-                          value={selectedTrack.scale ?? 1}
-                          onChange={(e) => updateSelectedTrack({ scale: Number(e.target.value) })}
-                          className="flex-1 accent-[#FACC15]"
-                        />
-                        <span className="w-10 text-right text-[11.5px] font-bold tabular-nums text-[#FACC15]">
-                          {(selectedTrack.scale ?? 1).toFixed(1)}×
-                        </span>
-                      </div>
+                  ))}
+                  {chatBusy && (
+                    <div className="flex justify-start">
+                      <div className="rounded-2xl border border-[#FACC15]/15 bg-[#2A124C] px-3.5 py-2.5 text-[13px] text-white/70">AI video edit kar raha hai...</div>
                     </div>
                   )}
                 </div>
-              )}
+              </div>
+
+              <div className="mt-2 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+                {['Make it faster','Change color to yellow','Add bold captions','Fix timing','Code do'].map((chip)=>(
+                  <button key={chip} type="button" onClick={()=> chip==='Code do' ? sendChat('code do') : setChatInput(chip)} className="shrink-0 rounded-full border border-[#FACC15]/25 bg-[#2A124C] px-3 py-1.5 text-[11px] font-semibold text-white/80">{chip}</button>
+                ))}
+              </div>
+
+              <div className="mt-2 flex items-end gap-2 rounded-2xl border border-[#FACC15]/25 bg-[#17082B] p-2">
+                <button type="button" onClick={()=>openGalleryPicker('image')} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#2A124C] text-[#FACC15]" aria-label="Attach asset">
+                  <Mdi name="paperclip" size={20} />
+                </button>
+                <textarea
+                  value={chatInput}
+                  onChange={(e)=>setChatInput(e.target.value)}
+                  placeholder={isAIConfigured(loadAISettings()) ? 'Script ya edit bolo... (e.g. color yellow karo)' : 'API key set nahi hai — Profile me AI Settings kholo'}
+                  rows={1}
+                  className="max-h-32 min-h-10 flex-1 resize-none bg-transparent py-2 text-[13px] text-white outline-none placeholder:text-white/35"
+                />
+                <button type="button" onClick={()=>sendChat()} disabled={chatBusy || !chatInput.trim()} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FACC15] text-[#1E0B36] disabled:opacity-40" aria-label="Send">
+                  <Mdi name="send" size={18} />
+                </button>
+              </div>
+              <div className="mt-1 flex items-center justify-between px-1 text-[10px] text-white/35">
+                <span>{isAIConfigured(loadAISettings()) ? `AI ready (${getProvider(loadAISettings().provider)?.name || 'provider'})` : 'Manual mode: Profile me API key daalo'}</span>
+                <button type="button" onClick={downloadRecipeFile} className="text-[#FACC15]/80">Download code</button>
+              </div>
             </div>
           )}
 
           {tab === 'assets' && (
-            <div className="mt-3">
-              {!recipe ? (
-                <div className="flex flex-col items-center pt-14 text-center">
-                  <Mdi name="image-multiple-outline" size={40} className="text-white/40" />
-                  <div className="mt-2 text-[16px] font-semibold text-white/70">
-                    No assets required
-                  </div>
-                  <p className="mt-2 max-w-[336px] text-[13px] leading-4 text-white/40">
-                    Images the recipe uses appear here one at a time, in the order they are shown.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setTab('code')}
-                    className="mt-6 cursor-pointer text-[13px] font-semibold text-[#FACC15]"
-                  >
-                    Go to Code
-                  </button>
+            <div className="h-full overflow-y-auto pt-4 pb-6">
+              <div className="mb-4 flex items-center justify-between">
+                <div>
+                  <span className="text-[17px] font-bold text-white">Assets</span>
+                  <p className="mt-0.5 text-[12px] text-white/45">Chat me attach karo ya yahan se add karo.</p>
                 </div>
-              ) : recipe.format === 'recipe' ? (
-                recipeAssets.length && activeAsset ? (
-                  <div className="flex flex-col">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[17px] font-bold text-white">Assets</span>
-                        <span className="rounded-full bg-[#35185E] px-2 py-0.5 text-[11px] font-bold text-white/80">
-                          {recipeAssets.length}
-                        </span>
-                      </div>
-                      <span className="text-[12px] text-white/45">
-                        {importedCount} of {recipeAssets.length} imported
-                      </span>
-                    </div>
-
-                    <div className="mt-3 flex items-center gap-2">
-                      {recipeAssets.map((item, index) => {
-                        const thumb = importedAssets[item.file]
-                        const selected = index === assetIndex
-                        return (
-                          <button
-                            key={`${item.file}-${index}`}
-                            type="button"
-                            aria-label={`Asset ${index + 1}, ${item.file}, ${
-                              thumb ? 'imported' : 'not imported'
-                            }`}
-                            onClick={() => setAssetIndex(index)}
-                            className={`relative flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border text-[13px] font-bold transition-colors ${
-                              selected
-                                ? 'border-[#FACC15] bg-[#FACC15]/15 text-[#FACC15]'
-                                : 'border-[#FACC15]/30 bg-[#141418] text-white/60 hover:bg-[#1b1b21]'
-                            }`}
-                          >
-                            {thumb ? (
-                              <img src={thumb} alt="" className="h-full w-full object-contain" />
-                            ) : (
-                              index + 1
-                            )}
-                            {thumb ? (
-                              <span className="absolute bottom-0.5 right-0.5 h-2 w-2 rounded-full bg-[#FACC15]" />
-                            ) : null}
-                          </button>
-                        )
-                      })}
-                      <span className="ml-auto text-[12px] tabular-nums text-white/45">
-                        {assetIndex + 1} / {recipeAssets.length}
-                      </span>
-                    </div>
-
-                    <div className="mt-3 rounded-2xl border border-[#FACC15]/30 bg-[#2A124C] p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#FACC15]/30 bg-[#1E0B36] text-white/50">
-                          {activeAssetSrc ? (
-                            <img
-                              src={activeAssetSrc}
-                              alt={activeAsset.file}
-                              className="h-full w-full object-contain"
-                            />
-                          ) : (
-                            <Mdi name="image-outline" size={22} />
-                          )}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="truncate text-[14.5px] font-semibold text-white">
-                            {activeAsset.file}
-                          </div>
-                          <div
-                            className={`mt-0.5 text-[12px] ${
-                              activeAssetSrc ? 'text-[#FACC15]' : 'text-[#FACC15]'
-                            }`}
-                          >
-                            {activeAssetSrc ? 'imported' : 'not imported'} · asked for{' '}
-                            {activeAsset.kind}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="mt-4 text-[10.5px] font-bold tracking-[0.12em] text-white/40">
-                        IMAGE PROMPT
-                      </div>
-                      <p className="mt-1.5 text-[13px] leading-5 text-white/80">
-                        {activeAsset.note || 'No prompt supplied for this slot.'}
-                      </p>
-
-                      <div className="mt-4 flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => copyAssetPrompt(activeAsset)}
-                          className="flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border border-white/15 bg-[#35185E] text-[12.5px] font-semibold text-white transition-colors hover:bg-[#432075]"
-                        >
-                          <Mdi name="content-copy" size={16} /> Copy prompt
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => importAsset(activeAsset)}
-                          className="flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#FACC15] text-[12.5px] font-bold text-[#1E0B36] transition-colors hover:opacity-90"
-                        >
-                          <Mdi name="image-plus" size={16} />
-                          {activeAssetSrc ? 'Replace image' : 'Import image'}
-                        </button>
-                      </div>
-                      <p className="mt-3 text-[11.5px] leading-4 text-white/35">
-                        Import puts the file in this slot whatever it is called on your phone, so
-                        there is nothing to rename. Only the recipe needs the name above.
-                      </p>
-                    </div>
-
-                    <div className="mt-1 flex items-center justify-between">
-                      <button
-                        type="button"
-                        disabled={assetIndex === 0}
-                        onClick={() => setAssetIndex((value) => Math.max(0, value - 1))}
-                        className="flex h-9 cursor-pointer items-center gap-1 rounded-full px-3 text-[12.5px] font-semibold text-white/70 disabled:cursor-default disabled:text-white/25"
-                      >
-                        <Mdi name="chevron-left" size={18} /> Back
-                      </button>
-                      <button
-                        type="button"
-                        disabled={assetIndex >= recipeAssets.length - 1}
-                        onClick={() =>
-                          setAssetIndex((value) => Math.min(recipeAssets.length - 1, value + 1))
-                        }
-                        className="flex h-9 cursor-pointer items-center gap-1 rounded-full px-3 text-[12.5px] font-semibold text-white/70 disabled:cursor-default disabled:text-white/25"
-                      >
-                        Next <Mdi name="chevron-right" size={18} />
-                      </button>
-                    </div>
-
-                    <input
-                      ref={assetInputRef}
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={handleAssetFile}
-                    />
-                  </div>
-                ) : (
-                  <div className="flex flex-col items-center pt-10 text-center">
-                    <Mdi name="shape-outline" size={40} className="text-white/40" />
-                    <div className="mt-2 text-[16px] font-semibold text-white/70">
-                      No external assets
-                    </div>
-                    <p className="mt-2 max-w-[320px] text-[13px] leading-4 text-white/40">
-                      This style draws everything itself. Images you need to supply would appear
-                      here, in the order the recipe shows them.
-                    </p>
-                  </div>
-                )
+                <button type="button" onClick={()=>openGalleryPicker('image')} className="rounded-full bg-[#FACC15] px-4 py-2 text-[12px] font-bold text-[#1E0B36]">Add</button>
+              </div>
+              {Object.keys(importedAssets).length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-[#FACC15]/30 bg-[#2A124C] px-4 py-8 text-center text-[13px] text-white/50">No assets yet. Chat me image/video attach karo.</div>
               ) : (
-                <div className="flex flex-col gap-2">
-                  {MOCK_ASSETS.map((asset) => (
-                    <button
-                      key={asset.id}
-                      type="button"
-                      onClick={() => addAsset(asset)}
-                      className="flex cursor-pointer items-center justify-between rounded-xl border border-[#FACC15]/30 bg-[#2A124C] px-4 py-3 text-left transition-colors hover:bg-[#35185E]"
-                    >
-                      <span>
-                        <span className="block text-[14px] font-semibold text-white">
-                          {asset.name}
-                        </span>
-                        <span className="block text-[12px] text-white/40">
-                          {asset.kind} · {asset.duration}
-                        </span>
-                      </span>
-                      <span className="rounded-full bg-[#35185E] px-3 py-1 text-[12px] font-semibold text-white">
-                        + Add
-                      </span>
+                <div className="grid grid-cols-3 gap-2">
+                  {Object.entries(importedAssets).map(([name, src]) => (
+                    <button key={name} type="button" onClick={()=>{ setSelectedTrackId(null); flash(`Asset: ${name}`) }} className="overflow-hidden rounded-xl border border-[#FACC15]/20 bg-[#17082B]">
+                      {/\.(mp4|webm|mov)$/i.test(name) ? <div className="flex aspect-square items-center justify-center text-[#FACC15]"><Mdi name="video-outline" size={28}/></div> : <img src={src} alt={name} className="aspect-square w-full object-cover" />}
+                      <div className="truncate px-2 py-1.5 text-[10px] text-white/65">{name}</div>
                     </button>
                   ))}
                 </div>
@@ -1543,135 +1178,6 @@ export function EditorScreen({
             </div>
           )}
         </div>
-      </div>
-
-      {/* Toast */}
-      {toast && (
-        <div className="pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full border border-[#FACC15]/30 bg-[#35185E] px-4 py-2 text-[12.5px] font-semibold text-white shadow-lg">
-          {toast}
-        </div>
-      )}
-
-      {/* Shortcuts sheet */}
-      <Sheet open={sheet === 'shortcuts'} title="Keyboard shortcuts" onClose={() => setSheet(null)}>
-        <div className="flex flex-col gap-1">
-          {SHORTCUTS.map((shortcut) => (
-            <div key={shortcut.keys} className="flex items-center justify-between gap-4 py-2">
-              <span className="text-[13.5px] text-white/70">{shortcut.action}</span>
-              <kbd className="shrink-0 rounded-md border border-[#FACC15]/30 bg-[#35185E] px-2 py-1 font-mono text-[11.5px] text-white">
-                {shortcut.keys}
-              </kbd>
-            </div>
-          ))}
-        </div>
-      </Sheet>
-
-      {/* Settings sheet (opens from top) */}
-      <Sheet open={sheet === 'settings'} title="Sequence settings" position="top" onClose={() => setSheet(null)}>
-        <div className="flex flex-col gap-4">
-          <div>
-            <div className="text-[13px] font-bold text-white">Canvas</div>
-            <div className="mt-2 grid grid-cols-4 gap-2">
-              {['16:9', '9:16', '1:1', '4:5'].map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  onClick={() => changeRatio(option)}
-                  className={`h-10 cursor-pointer rounded-full border text-[13px] font-bold transition-colors ${
-                    ratio === option
-                      ? 'border-[#FACC15] bg-[#FACC15]/15 text-[#FACC15]'
-                      : 'border-[#FACC15]/30 bg-[#35185E] text-white'
-                  }`}
-                >
-                  {option}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="flex items-center justify-between rounded-xl bg-[#1E0B36] px-4 py-3">
-            <span className="text-[13.5px] text-white/70">Preview quality</span>
-            <span className="text-[13.5px] font-semibold text-white">High</span>
-          </div>
-          <div className="flex items-center justify-between rounded-xl bg-[#1E0B36] px-4 py-3">
-            <span className="text-[13.5px] text-white/70">Frame rate</span>
-            <span className="text-[13.5px] font-semibold text-white">{recipe?.fps || 30} fps</span>
-          </div>
-          <div className="flex items-center justify-between rounded-xl bg-[#1E0B36] px-4 py-3">
-            <span className="text-[13.5px] text-white/70">Length</span>
-            <span className="text-[13.5px] font-semibold text-white">
-              {duration ? `${duration.toFixed(1)}s` : 'Empty'}
-            </span>
-          </div>
-        </div>
-      </Sheet>
-
-      {/* Export sheet */}
-      <Sheet open={sheet === 'export'} title="Export video" onClose={() => setSheet(null)}>
-        <div className="flex flex-col gap-4">
-          <div className="rounded-2xl border border-[#FACC15]/30 bg-[#17082B] p-3">
-            <div className="flex aspect-video items-center justify-center rounded-lg bg-gradient-to-br from-[#35185E] to-[#17082B] text-center">
-              <span className="text-[12px] font-semibold text-white/60">
-                {recipe?.project} · {ratio} · {recipe?.fps || 30} fps
-              </span>
-            </div>
-          </div>
-          <div className="flex items-center justify-between text-[13.5px]">
-            <span className="text-white/60">Format</span>
-            <span className="font-semibold">MP4 / WebM (auto)</span>
-          </div>
-          <div className="flex items-center justify-between text-[13.5px]">
-            <span className="text-white/60">Resolution</span>
-            <span className="font-semibold">
-              {ratio === '9:16'
-                ? '720 × 1280'
-                : ratio === '1:1'
-                  ? '1080 × 1080'
-                  : ratio === '4:5'
-                    ? '864 × 1080'
-                    : '1280 × 720'}
-            </span>
-          </div>
-          <div className="flex items-center justify-between text-[13.5px]">
-            <span className="text-white/60">Layers &amp; audio</span>
-            <span className="font-semibold text-[#FACC15]">Included</span>
-          </div>
-          {exportProgress !== null && (
-            <div className="h-2 overflow-hidden rounded-full bg-[#35185E]">
-              <div
-                className="h-full rounded-full bg-[#FACC15] transition-all"
-                style={{ width: `${exportProgress}%` }}
-              />
-            </div>
-          )}
-          <button
-            type="button"
-            onClick={startExport}
-            disabled={exportProgress !== null}
-            className="h-11 cursor-pointer rounded-full bg-[#FACC15] text-[14.5px] font-extrabold text-[#1E0B36] transition-opacity hover:opacity-90 disabled:opacity-60"
-          >
-            {exportProgress !== null ? `Rendering video… ${exportProgress}%` : 'Export & Download'}
-          </button>
-          {exportedFile && (
-            exportedFile.savedNatively ? (
-              <div className="flex items-center justify-center gap-2 rounded-full border border-[#FACC15]/40 bg-[#35185E] px-4 py-2.5 text-[13px] font-bold text-[#FACC15]">
-                <Mdi name="check-circle-outline" size={16} />
-                Saved to Downloads · {exportedFile.filename}
-              </div>
-            ) : (
-              <a
-                href={exportedFile.url}
-                download={exportedFile.filename}
-                className="flex h-10 items-center justify-center gap-2 rounded-full border border-[#FACC15]/40 bg-[#35185E] text-[13px] font-bold text-[#FACC15] hover:bg-[#432075]"
-              >
-                <Mdi name="download" size={16} />
-                Download {exportedFile.filename}
-              </a>
-            )
-          )}
-        </div>
-      </Sheet>
-
-      {/* Add layer sheet */}
       <Sheet open={sheet === 'add-layer'} title="Add a layer" onClose={() => setSheet(null)}>
         <div className="grid grid-cols-2 gap-2.5">
           {[
@@ -2055,29 +1561,7 @@ export function EditorScreen({
         </div>
       </Sheet>
 
-      {/* Fixed bottom Apply bar on Code tab */}
-      {tab === 'code' && (
-        <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-[#FACC15]/25 bg-[#1E0B36]/95 px-4 py-3 backdrop-blur-md">
-          <div className="mx-auto flex w-full max-w-[720px] items-center gap-2">
-            <button
-              type="button"
-              aria-label="Edit the code"
-              onClick={() => setCodeEditorOpen(true)}
-              className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#FACC15]/35 bg-[#2A124C] text-[#FACC15] transition-colors hover:bg-[#35185E]"
-            >
-              <Mdi name="pencil-outline" size={18} />
-            </button>
-            <button
-              type="button"
-              onClick={applyCode}
-              className="flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#FACC15] text-[14.5px] font-extrabold text-[#1E0B36] transition-opacity hover:opacity-90"
-            >
-              <Mdi name="play" size={18} />
-              Apply &amp; preview
-            </button>
-          </div>
-        </div>
-      )}
+
 
       {/* Hidden gallery picker for Video / Photos / Music */}
       <input

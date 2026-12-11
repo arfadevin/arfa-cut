@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { loadFeedbackPrefs, saveFeedbackPrefs } from '../data/feedback'
+import { AI_PROVIDERS, clearAISettings, getProvider, loadAISettings, saveAISettings } from '../data/aiSettings'
+import { testAIConnection } from '../data/aiEditor'
 import { Mdi } from './Mdi'
 
 const PREFS_KEY = 'arfa-cut-prefs'
@@ -30,6 +32,8 @@ export function ProfileScreen({
 }) {
   const [prefs, setPrefs] = useState(loadPrefs)
   const [feedback, setFeedback] = useState(loadFeedbackPrefs)
+  const [ai, setAi] = useState(loadAISettings)
+  const [aiTesting, setAiTesting] = useState(false)
   const [toast, setToast] = useState('')
   const displayName = user?.displayName || 'Arfa Cut Creator'
   const userEmail = user?.email || 'Signed in with Google'
@@ -43,6 +47,26 @@ export function ProfileScreen({
     const next = saveFeedbackPrefs({ ...feedback, [key]: !feedback[key] })
     setFeedback(next)
     flash(`${key === 'haptics' ? 'Touch vibration' : 'Click sound'} ${next[key] ? 'on' : 'off'}`)
+  }
+
+  const saveAi = () => {
+    const next = saveAISettings(ai)
+    setAi(next)
+    flash(next.apiKey ? 'AI settings saved' : 'AI settings saved (no key)')
+  }
+  const removeAi = () => {
+    clearAISettings()
+    setAi({ provider: '', apiKey: '', model: '' })
+    flash('AI key removed')
+  }
+  const testAi = async () => {
+    setAiTesting(true)
+    try {
+      await testAIConnection(ai)
+      flash('API connected')
+    } catch (err) {
+      flash(err.message || 'API test failed')
+    } finally { setAiTesting(false) }
   }
 
   const flash = (msg) => {
@@ -103,6 +127,40 @@ export function ProfileScreen({
                 </span>
                 <span className="text-[12px] text-white/50">Firebase Auth</span>
               </div>
+            </div>
+          </div>
+        </section>
+
+        {/* AI Settings */}
+        <section className="mt-4 rounded-2xl border border-[#FACC15]/25 bg-[#2A124C] p-4">
+          <div className="flex items-center gap-2">
+            <Mdi name="robot-outline" size={18} className="text-[#FACC15]" />
+            <h2 className="text-[15px] font-bold text-white">AI Settings (Chat Edit)</h2>
+          </div>
+          <p className="mt-2 text-[12px] leading-5 text-white/55">API key local device me save hogi. Key daloge to prompt se direct AI edit hoga. Key nahi hogi to purana manual prompt flow chalega.</p>
+          <div className="mt-3 space-y-3">
+            <div>
+              <div className="mb-1.5 text-[12px] font-semibold text-white/60">Provider</div>
+              <select value={ai.provider} onChange={(e)=>{ const p=getProvider(e.target.value); setAi((v)=>({...v, provider:e.target.value, model:v.model || p?.defaultModel || ''})) }} className="h-11 w-full rounded-xl border border-white/10 bg-[#1E0B36] px-3 text-[13px] text-white outline-none">
+                <option value="">Select provider</option>
+                {AI_PROVIDERS.map((p)=><option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <div className="mb-1.5 text-[12px] font-semibold text-white/60">Model</div>
+              <input value={ai.model} onChange={(e)=>setAi((v)=>({...v, model:e.target.value}))} placeholder={getProvider(ai.provider)?.defaultModel || 'model name'} className="h-11 w-full rounded-xl border border-white/10 bg-[#1E0B36] px-3 text-[13px] text-white outline-none placeholder:text-white/30" />
+            </div>
+            <div>
+              <div className="mb-1.5 text-[12px] font-semibold text-white/60">API Key</div>
+              <input type="password" value={ai.apiKey} onChange={(e)=>setAi((v)=>({...v, apiKey:e.target.value}))} placeholder={getProvider(ai.provider)?.keyPlaceholder || 'API key'} className="h-11 w-full rounded-xl border border-white/10 bg-[#1E0B36] px-3 text-[13px] text-white outline-none placeholder:text-white/30" />
+            </div>
+            <div className="flex gap-2">
+              <button type="button" onClick={saveAi} className="h-10 flex-1 rounded-full bg-[#FACC15] text-[13px] font-extrabold text-[#1E0B36]">Save</button>
+              <button type="button" onClick={testAi} disabled={aiTesting || !ai.provider || !ai.apiKey} className="h-10 flex-1 rounded-full border border-[#FACC15]/40 bg-[#1E0B36] text-[13px] font-bold text-[#FACC15] disabled:opacity-40">{aiTesting ? 'Testing...' : 'Test'}</button>
+              <button type="button" onClick={removeAi} className="h-10 rounded-full border border-white/15 px-4 text-[13px] font-semibold text-white/70">Remove</button>
+            </div>
+            <div className={`rounded-xl px-3 py-2 text-[12px] font-semibold ${ai.provider && ai.apiKey ? 'bg-emerald-500/15 text-emerald-300' : 'bg-white/5 text-white/45'}`}>
+              {ai.provider && ai.apiKey ? `Ready: ${getProvider(ai.provider)?.name}` : 'API not set — manual prompt flow active'}
             </div>
           </div>
         </section>

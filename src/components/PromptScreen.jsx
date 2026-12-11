@@ -9,6 +9,7 @@ import {
 } from '../data/promptBuilder'
 import { Mdi } from './Mdi'
 import { Sheet } from './Sheet'
+import { isAIConfigured } from '../data/aiSettings'
 
 const RATIOS = ['16:9', '9:16', '1:1', '4:5']
 const FRAME_RATES = [24, 30, 60]
@@ -54,6 +55,7 @@ function fallbackCopy(text) {
 }
 
 export function PromptScreen({ canEdit = true, onRequireToken, onBack, onSendToEditor, onOpenSheet }) {
+  const aiReady = isAIConfigured()
   const [transcript, setTranscript] = useState('')
   const [ratio, setRatio] = useState('16:9')
   const [fps, setFps] = useState(30)
@@ -172,19 +174,20 @@ export function PromptScreen({ canEdit = true, onRequireToken, onBack, onSendToE
   }
 
   const openEditor = () => {
-    if (!canEdit) {
-      onRequireToken?.()
+    if (!canEdit) { onRequireToken?.(); return }
+    const text = transcript.trim() || SAMPLE_TRANSCRIPT
+    if (aiReady) {
+      const style = PROMPT_STYLES.find((s) => s.id === styleId) || PROMPT_STYLES[0]
+      onSendToEditor({
+        ratio, fps,
+        autoBuild: {
+          brief: { script: text, ratio, fps, styleId, styleName: style.name, complexity: complexityId, color: selectedColor?.hex || customHex || '#A855F7', facecam: false },
+          instruction: 'Generate ArfaCut recipe for this script.',
+        },
+      })
       return
     }
-    const text = transcript.trim() || SAMPLE_TRANSCRIPT
-    const recipe = buildDemoRecipe({
-      transcript: text,
-      ratio,
-      fps,
-      facecam: false,
-      styleId,
-      color: selectedColor,
-    })
+    const recipe = buildDemoRecipe({ transcript: text, ratio, fps, facecam: false, styleId, color: selectedColor })
     onSendToEditor({ code: recipe, ratio, fps })
   }
 
@@ -538,8 +541,8 @@ export function PromptScreen({ canEdit = true, onRequireToken, onBack, onSendToE
                 onClick={openEditor}
                 className="mt-4 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#FACC15] text-[14px] font-extrabold text-[#1E0B36] transition-opacity hover:opacity-90"
               >
-                <Mdi name="code-tags" size={17} />
-                Got the code? Open the editor
+                <Mdi name={aiReady ? 'robot-outline' : 'code-tags'} size={17} />
+                {aiReady ? 'Build Video with AI' : 'Got the code? Open the editor'}
               </button>
             </div>
           </main>
