@@ -354,6 +354,23 @@ export function EditorScreen({
     })
   }
 
+  // Keeps newly added layers visible (prevents "text on top of text" confusion)
+  const nudgeOverlaps = (tracks, newId) => {
+    const added = tracks.find((t) => t.id === newId)
+    if (!added) return tracks
+    const overlaps = tracks.filter((t) => t.id !== newId && t.start < added.end && t.end > added.start)
+    if (overlaps.length === 0) return tracks
+    const sameSpot = overlaps.filter((t) => Math.abs((t.x ?? 0.5) - (added.x ?? 0.5)) < 0.06 && Math.abs((t.y ?? 0.5) - (added.y ?? 0.5)) < 0.06)
+    if (sameSpot.length === 0) return tracks
+    const offset = Math.min(0.18, sameSpot.length * 0.06)
+    return tracks.map((t) => {
+      if (t.id !== newId) return t
+      const nx = Math.min(0.9, Math.max(0.1, (t.x ?? 0.5) + offset))
+      const ny = Math.min(0.88, Math.max(0.12, (t.y ?? 0.5) + offset * 0.6))
+      return { ...t, x: +nx.toFixed(3), y: +ny.toFixed(3) }
+    })
+  }
+
   const openGalleryPicker = (kind) => {
     galleryPendingKindRef.current = kind
     const input = galleryInputRef.current
@@ -396,7 +413,9 @@ export function EditorScreen({
       anim: 'fadeUp',
       size: 24,
     }
-    const nextTracks = [...(base.tracks || []), newTrack]
+    let nextTracks = [...(base.tracks || []), newTrack]
+    nextTracks = nudgeOverlaps(nextTracks, newTrack.id)
+    const placed = nextTracks.find((t) => t.id === newTrack.id) || newTrack
     const nextDuration = Math.max(base.duration || 6, end)
     let nextLayers = base.layers
     if (base.format === 'recipe') {
@@ -416,8 +435,8 @@ export function EditorScreen({
           end,
           z: (base.layers || []).length + 10,
           attrs: {
-            x: '0.5',
-            y: '0.5',
+            x: String(placed.x ?? 0.5),
+            y: String(placed.y ?? 0.5),
             w: String(extra.w || (kind === 'sticker' ? 0.16 : 0.36)),
             ...(extra.h ? { h: String(extra.h) } : null),
             move: 'pop',
@@ -442,6 +461,7 @@ export function EditorScreen({
 
   const startCanvasLayerDrag = (event, track) => {
     event.stopPropagation()
+    event.preventDefault?.()
     setSelectedTrackId(track.id)
     const box = canvasBoxRef.current
     if (!box) return
@@ -456,9 +476,20 @@ export function EditorScreen({
       const dy = (moveEvent.clientY - startY) / Math.max(1, rect.height)
       const nextX = Math.min(0.95, Math.max(0.05, +(origX + dx).toFixed(3)))
       const nextY = Math.min(0.95, Math.max(0.05, +(origY + dy).toFixed(3)))
-      mutateTracks((tracks) =>
-        tracks.map((item) => (item.id === track.id ? { ...item, x: nextX, y: nextY } : item)),
-      )
+      setRecipe((prev) => {
+        if (!prev) return prev
+        const nextTracks = (prev.tracks || []).map((item) =>
+          item.id === track.id ? { ...item, x: nextX, y: nextY } : item,
+        )
+        const nextLayers = prev.format === 'recipe'
+          ? (prev.layers || []).map((layer) =>
+              layer.id === track.id
+                ? { ...layer, attrs: { ...(layer.attrs || {}), x: String(nextX), y: String(nextY) } }
+                : layer,
+            )
+          : prev.layers
+        return { ...prev, tracks: nextTracks, layers: nextLayers }
+      })
     }
 
     const onUp = () => {
@@ -816,13 +847,41 @@ export function EditorScreen({
                   <div className="mt-1 text-[11px] text-white/50">{ratio} canvas</div>
                 </div>
               ) : recipe.format === 'recipe' ? (
-                <RecipePreview
-                  recipe={recipe}
-                  ratio={ratio}
-                  playhead={playhead}
-                  playing={playing}
-                  assetImages={importedAssets}
-                />
+                <>
+                  <RecipePreview
+                    recipe={recipe}
+                    ratio={ratio}
+                    playhead={playhead}
+                    playing={playing}
+                    assetImages={importedAssets}
+                  />
+                  {/* Drag handles for recipe layers (preview is visual-only) */}
+                  <div className="absolute inset-0 z-20">
+                    {(recipe.tracks || [])
+                      .filter((t) => playhead >= t.start && playhead <= t.end)
+                      .map((t) => {
+                        const isSelected = selectedTrackId === t.id
+                        return (
+                          <button
+                            key={`drag-${t.id}`}
+                            type="button"
+                            onPointerDown={(e) => startCanvasLayerDrag(e, t)}
+                            onClick={(e) => { e.stopPropagation(); setSelectedTrackId(t.id) }}
+                            className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-md ${isSelected ? 'ring-2 ring-[#FACC15]' : ''}`}
+                            style={{
+                              left: `${(t.x ?? 0.5) * 100}%`,
+                              top: `${(t.y ?? 0.5) * 100}%`,
+                              width: '28%',
+                              height: '12%',
+                              background: 'transparent',
+                              touchAction: 'none',
+                            }}
+                            aria-label={`Move ${t.label || t.kind}`}
+                          />
+                        )
+                      })}
+                  </div>
+                </>
               ) : (
                 <div className="relative h-full w-full overflow-hidden bg-[#000000]">
                   {recipe.tracks
