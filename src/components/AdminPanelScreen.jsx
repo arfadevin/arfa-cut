@@ -53,6 +53,18 @@ const THEME_PRESETS = [
   { name: 'Midnight Plum', primaryBg: '#220933', cardBg: '#32104A', accentColor: '#FDE047' },
 ]
 
+const inputCls =
+  'mt-1.5 h-11 w-full rounded-xl border border-white/10 bg-[#1E0B36] px-3.5 text-[13.5px] font-semibold text-white placeholder-white/30 outline-none transition-colors focus:border-[#FACC15]'
+
+function Field({ label, children }) {
+  return (
+    <label className="block min-w-0">
+      <span className="block text-[12px] font-bold text-white/70">{label}</span>
+      {children}
+    </label>
+  )
+}
+
 function GoogleIcon({ size = 24 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
@@ -173,6 +185,23 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
     if (!isAuthorizedAdmin) return
     const api = import.meta.env.VITE_PRODUCT_WORKER_URL || (window.location.hostname.endsWith('pages.dev') ? `${window.location.origin}/api` : '')
     setProductApi(api)
+  }, [isAuthorizedAdmin])
+
+  // Keep hardware/browser back inside the admin panel instead of dropping
+  // the admin into the user app.
+  useEffect(() => {
+    if (!isAuthorizedAdmin) return undefined
+    const keepPath = '/arfacutapp/adminpanelmeloginkro'
+    const lock = () => {
+      try {
+        window.history.pushState({ adminPanel: true }, '', keepPath)
+      } catch {
+        // Ignore history errors in restricted origins.
+      }
+    }
+    lock()
+    window.addEventListener('popstate', lock)
+    return () => window.removeEventListener('popstate', lock)
   }, [isAuthorizedAdmin])
 
   const adminHeaders = async () => {
@@ -711,14 +740,6 @@ export function AdminPanelScreen({ user, appConfig, onBackToApp }) {
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={onBackToApp}
-            className="flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#FACC15]/35 bg-[#35185E] px-3 text-[12.5px] font-bold text-white hover:bg-[#432075]"
-          >
-            <Mdi name="open-in-new" size={15} className="text-[#FACC15]" />
-            <span className="hidden sm:inline">Open App</span>
-          </button>
           <button
             type="button"
             onClick={handleAdminSignOut}
