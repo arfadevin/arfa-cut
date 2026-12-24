@@ -22,83 +22,6 @@
   });
   try { document.addEventListener('longpress', function (e) { if (!editable(e.target)) e.preventDefault(); }); } catch (err) {}
 
-  /* ---------- in-site payment modal (never leaves arfacut.pages.dev) ---------- */
-  var payModal = null, payFrame = null, payLoading = null, payLastFocus = null;
-  function ensurePayModal() {
-    if (payModal) return payModal;
-    payModal = document.createElement('div');
-    payModal.className = 'pay-modal';
-    payModal.id = 'pay-modal';
-    payModal.setAttribute('aria-hidden', 'true');
-    payModal.innerHTML =
-      '<div class="pay-backdrop" data-pay-close></div>' +
-      '<div class="pay-dialog" role="dialog" aria-modal="true" aria-labelledby="pay-title">' +
-        '<div class="pay-bar">' +
-          '<span class="pay-lock" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>' +
-          '<span class="pay-title"><b id="pay-title">Arfa Cut checkout</b><span>Secure payment · arfacut.pages.dev</span></span>' +
-          '<button class="pay-close" type="button" data-pay-close aria-label="Close payment"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>' +
-        '</div>' +
-        '<div class="pay-body">' +
-          '<div class="pay-loading"><span class="pay-spin" aria-hidden="true"></span><b>Opening secure checkout…</b><span>Please wait, payment page load ho raha hai.</span></div>' +
-          '<iframe class="pay-frame" title="Arfa Cut secure checkout" allow="payment; clipboard-write" referrerpolicy="no-referrer"></iframe>' +
-        '</div>' +
-      '</div>';
-    document.body.appendChild(payModal);
-    payFrame = $('.pay-frame', payModal);
-    payLoading = $('.pay-loading', payModal);
-    payFrame.addEventListener('load', function () {
-      if (!payFrame.src || payFrame.src === 'about:blank') return;
-      payFrame.classList.add('loaded');
-      if (payLoading) payLoading.classList.add('hide');
-    });
-    payModal.addEventListener('click', function (e) {
-      if (e.target.closest('[data-pay-close]')) closePay();
-    });
-    return payModal;
-  }
-  function openPay(url) {
-    ensurePayModal();
-    payLastFocus = document.activeElement;
-    if (payLoading) payLoading.classList.remove('hide');
-    payFrame.classList.remove('loaded');
-    payFrame.src = url;
-    payModal.classList.add('open');
-    payModal.setAttribute('aria-hidden', 'false');
-    root.classList.add('pay-open');
-    var c = $('.pay-close', payModal);
-    if (c) setTimeout(function () { c.focus(); }, 80);
-  }
-  function closePay() {
-    if (!payModal) return;
-    payModal.classList.remove('open');
-    payModal.setAttribute('aria-hidden', 'true');
-    root.classList.remove('pay-open');
-    setTimeout(function () { if (payFrame && !payModal.classList.contains('open')) payFrame.src = 'about:blank'; }, 300);
-    if (payLastFocus && payLastFocus.focus) payLastFocus.focus();
-  }
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && payModal && payModal.classList.contains('open')) { e.preventDefault(); closePay(); }
-  });
-  // every Buy Now button opens checkout right inside this site (no new tab / no leaving arfacut.pages.dev)
-  document.addEventListener('click', function (e) {
-    var a = e.target && e.target.closest && e.target.closest('[data-buy]');
-    if (!a) return;
-    if (a.getAttribute('data-pending')) return;
-    if (a.getAttribute('data-buy') === 'whatsapp') return; // WhatsApp is intentional external contact
-    var onPayPage = /(^|\/)pay\.html?$/.test((location.pathname || '').toLowerCase());
-    if (onPayPage) return; // pay.html already hosts the checkout
-    var link = a.getAttribute('data-pay-link') || a.getAttribute('href') || '';
-    if (!link || link === '#') return;
-    // only intercept internal checkout (pay.html) or configured payment links
-    var isInternalPay = /(^|\/)pay\.html?$/.test(link.split('?')[0].toLowerCase());
-    var isGateway = /^https?:\/\//i.test(link);
-    if (!isInternalPay && !isGateway) return;
-    var openUrl = (a.getAttribute('data-pay-link') && /^https?:\/\//i.test(a.getAttribute('data-pay-link'))) ? a.getAttribute('data-pay-link') : link;
-    e.preventDefault();
-    e.stopPropagation();
-    openPay(openUrl);
-  }, true);
-
   /* ---------- toast ---------- */
   var toastEl, toastTimer;
   function toast(html, ms) {
@@ -115,70 +38,65 @@
     toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, ms || 3800);
   }
 
-  /* ---------- offer, price and countdown ---------- */
-  var end = Date.parse(C.offerEndsAt || '');
+  /* ---------- offer, price and rolling 24-hour urgency timer (loops forever) ---------- */
+  var nextPrice = Number(C.nextPrice) || Number(C.regularPrice) || 500;
   var offerPrice = Number(C.offerPrice) || 99;
-  var regularPrice = Number(C.regularPrice) || 999;
+  var regularPrice = nextPrice;
+  var urgencyMs = (Number(C.urgencyHours) || 24) * 3600000;
   var inr = function (n) { return '\u20B9' + Number(n).toLocaleString('en-IN'); };
-  var fmtDate = function (opts) {
-    if (isNaN(end)) return '';
-    try { return new Intl.DateTimeFormat('en-IN', Object.assign({ timeZone: 'Asia/Kolkata' }, opts)).format(end); }
-    catch (e) { return new Date(end).toDateString(); }
-  };
-  var isOver = function () { return !isNaN(end) && Date.now() >= end; };
-  var shownOver = null;
+  var loopKey = 'arfa_cut_price_rise_end';
+  var end = 0;
+  try { end = Number(localStorage.getItem(loopKey)) || 0; } catch (e) {}
+  if (!end || end <= Date.now()) {
+    end = Date.now() + urgencyMs;
+    try { localStorage.setItem(loopKey, String(end)); } catch (e) {}
+  }
+  root.classList.add('loop-timer');
+  root.classList.remove('offer-over');
+  var shownOver = false;
 
   function applyOffer() {
-    var over = isOver();
-    shownOver = over;
-    root.classList.toggle('offer-over', over);
-    root.classList.toggle('no-timer', isNaN(end));
-    var price = over ? regularPrice : offerPrice;
-    each('[data-price]', function (el) { el.textContent = inr(price); });
+    each('[data-price]', function (el) { el.textContent = inr(offerPrice); });
     each('[data-offer-price]', function (el) { el.textContent = inr(offerPrice); });
     each('[data-regular-price]', function (el) { el.textContent = inr(regularPrice); });
     each('[data-discount]', function (el) { el.textContent = Math.floor((1 - offerPrice / regularPrice) * 100) + '%'; });
     each('[data-savings]', function (el) { el.textContent = inr(regularPrice - offerPrice); });
-    var full = fmtDate({ day: 'numeric', month: 'long', year: 'numeric' });
-    var withTime = fmtDate({ day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
-    if (full) {
-      each('[data-offer-date]', function (el) { el.textContent = full; });
-      each('[data-offer-datetime]', function (el) { el.textContent = withTime + ' IST'; });
-    }
-    var link = (over ? C.regularPaymentLink : C.paymentLink) || '';
+    each('[data-offer-date]', function (el) { el.textContent = 'in ' + Math.round(urgencyMs / 3600000) + ' hours'; });
+
+    var link = C.paymentLink || '';
     each('[data-buy]', function (a) {
+      if (a.getAttribute('data-buy') === 'whatsapp') return;
       if (link) {
-        // Keep checkout inside this site (modal on normal pages). /pay.html loads the gateway directly.
-        var onPayPage = /(^|\/)pay\.html?$/.test((location.pathname || '').toLowerCase());
-        a.setAttribute('href', onPayPage ? link : 'pay.html');
-        a.setAttribute('data-pay-link', link);
+        a.setAttribute('href', link);
+        a.setAttribute('target', '_blank');
+        a.setAttribute('rel', 'noopener');
         a.removeAttribute('data-pending');
-        a.removeAttribute('target');
-        a.removeAttribute('rel');
       } else {
-        a.setAttribute('href', over ? 'contact.html' : 'pricing.html');
-        a.setAttribute('data-pending', over ? 'over' : 'soon');
+        a.setAttribute('href', 'contact.html');
+        a.setAttribute('target', '_blank');
+        a.setAttribute('rel', 'noopener');
+        a.setAttribute('data-pending', 'soon');
       }
     });
   }
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function tick() {
-    if (isNaN(end)) return;
     var left = end - Date.now();
     if (left <= 0) {
-      if (shownOver === false) applyOffer();
-      return;
+      // 24 hours are over - start the next 24-hour cycle (loop)
+      end = Date.now() + urgencyMs;
+      try { localStorage.setItem(loopKey, String(end)); } catch (e) {}
+      left = end - Date.now();
     }
-    var d = Math.floor(left / 864e5), h = Math.floor(left / 36e5) % 24,
-      m = Math.floor(left / 6e4) % 60, s = Math.floor(left / 1e3) % 60;
-    var parts = { d: d, h: pad(h), m: pad(m), s: pad(s) };
+    var h = Math.floor(left / 36e5), m = Math.floor(left / 6e4) % 60, s = Math.floor(left / 1e3) % 60;
+    var parts = { d: 0, h: pad(h), m: pad(m), s: pad(s) };
     each('[data-cd]', function (el) {
       var v = String(parts[el.getAttribute('data-cd')]);
       if (el.textContent !== v) el.textContent = v;
     });
     each('[data-cd-text]', function (el) {
-      el.textContent = (d ? d + 'd ' : '') + pad(h) + 'h ' + pad(m) + 'm ' + pad(s) + 's';
+      el.textContent = pad(h) + 'h ' + pad(m) + 'm ' + pad(s) + 's';
     });
   }
   applyOffer();

@@ -7,10 +7,13 @@ window.ARFA_CONFIG = {
   paymentLink: "https://pay.zapupi.com/s/629F01A492",
   paymentProvider: "ZapUPI",
 
-  // 2. Offer. One fixed end date and time (India time, +05:30). After it, the site shows the regular price.
-  offerEndsAt: "2026-12-31T23:59:59+05:30",
+  // 2. Offer. Rolling 24-hour countdown that loops forever (urgency timer).
+  //    Price stays at the offer price; the timer says it will rise to nextPrice when it hits zero,
+  //    then automatically starts a fresh 24-hour cycle.
+  urgencyHours: 24,
+  nextPrice: 500,
   offerPrice: 99,
-  regularPrice: 999,
+  regularPrice: 500,
   // Payment link for the regular price, used after the offer ends. Leave "" to send buyers to Contact.
   regularPaymentLink: "",
 

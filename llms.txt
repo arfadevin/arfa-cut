@@ -1,6 +1,6 @@
 # Arfa Cut
 
-> Arfa Cut is an Android app (APK) that turns a written script into an animated motion-graphics video (MP4) using AI. It is sold directly for a one-time payment: ₹99 during a launch offer until 5 January 2027, ₹999 regular price. Website: https://arfacut.pages.dev/
+> Arfa Cut is an Android app (APK) that turns a written script into an animated motion-graphics video (MP4) using AI. It is sold directly for a one-time payment: ₹99 during a rolling 24-hour launch offer, ₹500 regular price. Website: https://arfacut.pages.dev/
 
 Key facts:
 - Platform: Android 8.0 or newer; app size about 3.3 MB; version 1.3.0. No iPhone or PC version; not on the Play Store.
@@ -24,7 +24,7 @@ Key facts:
 - [Support](https://arfacut.pages.dev/support): Fix common Arfa Cut problems: installation, API key errors, rate limits, video errors, missing download link. Contact support.
 
 ## Buying and policies
-- [Pricing](https://arfacut.pages.dev/pricing): Arfa Cut costs ₹99 during the launch offer (regular ₹999). One-time payment for the Android APK, no subscription. AI provider usage is separate.
+- [Pricing](https://arfacut.pages.dev/pricing): Arfa Cut costs ₹99 during the launch offer (regular ₹500). One-time payment for the Android APK, no subscription. AI provider usage is separate.
 - [Delivery policy](https://arfacut.pages.dev/delivery): Arfa Cut is delivered as a digital download after payment. No physical shipping.
 - [Refund policy](https://arfacut.pages.dev/refund): Arfa Cut refund policy: no refunds on the digital download except for double payment or a file that was not received.
 - [Terms & conditions](https://arfacut.pages.dev/terms): Terms for buying and using the Arfa Cut Android app: licence, price, requirements, AI output, your content and liability.
@@ -83,7 +83,7 @@ In your phone's Movies/Arfa Cut folder. You can also share them directly.
 Yes, your videos are yours. Make sure you have the rights to every photo, clip, logo and web picture you include, and follow your AI provider's terms.
 
 ### Is ₹99 a one-time payment?
-Yes. It is a one-time payment for the app, with no subscription from us. ₹99 is the launch price until 5 January 2027; the regular price is ₹999.
+Yes. It is a one-time payment for the app, with no subscription from us. ₹99 is the launch price for the current 24-hour cycle; after it ends the price is ₹500.
 
 ### How do I get the app after paying?
 You get the download link after a successful payment. If you don't receive it, contact us with your payment ID. See the delivery policy.

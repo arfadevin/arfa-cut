@@ -546,35 +546,9 @@ body ::selection{background:transparent;color:inherit}
 input,textarea,select,[contenteditable="true"],.copy-temp{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}
 input::selection,textarea::selection,.copy-temp::selection{background:var(--magenta);color:#fff}
 a,button,.btn,.card{-webkit-touch-callout:none}
-/* keep payment iframe fully interactive */
-.pay-frame,.pay-shell iframe{pointer-events:auto !important;-webkit-user-select:auto;user-select:auto}
 
-/* ============ in-site payment modal ============ */
-html.pay-open{overflow:hidden}
-.pay-modal{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:20px;visibility:hidden;opacity:0;transition:opacity .28s ease,visibility .28s}
-.pay-modal.open{visibility:visible;opacity:1}
-.pay-backdrop{position:absolute;inset:0;background:rgba(5,2,14,.78);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.pay-dialog{position:relative;z-index:1;display:flex;flex-direction:column;width:min(920px,100%);height:min(88vh,900px);height:min(88dvh,900px);background:#0f0722;border:1px solid rgba(255,255,255,.16);border-radius:22px;overflow:hidden;box-shadow:0 40px 100px -20px rgba(0,0,0,.8),0 0 70px -18px rgba(168,85,247,.55);transform:translateY(18px) scale(.97);transition:transform .32s cubic-bezier(.22,1,.36,1)}
-.pay-modal.open .pay-dialog{transform:none}
-.pay-bar{display:flex;align-items:center;gap:12px;padding:12px 14px 12px 18px;background:linear-gradient(90deg,#2b1459,#3b1470);border-bottom:1px solid var(--line);flex:none}
-.pay-bar .pay-lock{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:rgba(110,231,183,.16);color:var(--ok);font-size:1rem;flex:none}
-.pay-bar .pay-title{display:flex;flex-direction:column;line-height:1.25;min-width:0}
-.pay-bar .pay-title b{font:600 .95rem var(--head);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pay-bar .pay-title span{font-size:.74rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pay-close{margin-left:auto;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;border:1px solid var(--line-2);background:rgba(255,255,255,.08);color:#fff;cursor:pointer;flex:none;transition:background .2s,transform .2s}
-.pay-close:hover{background:rgba(255,255,255,.16);transform:rotate(90deg)}
-.pay-body{position:relative;flex:1;background:#0a1628;min-height:0}
-.pay-frame{position:absolute;inset:0;width:100%;height:100%;border:0;background:#0a1628;opacity:0;transition:opacity .35s ease}
-.pay-frame.loaded{opacity:1}
-.pay-loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--text-2);font-size:.9rem;background:radial-gradient(circle at 50% 35%,rgba(124,58,237,.28),transparent 65%),#0a1628;z-index:2;transition:opacity .3s}
-.pay-loading.hide{opacity:0;pointer-events:none}
-.pay-spin{width:46px;height:46px;border-radius:50%;border:3px solid rgba(255,255,255,.16);border-top-color:var(--orchid);animation:spin 1s linear infinite}
-.pay-loading b{font:600 1rem var(--head);color:#fff}
-@media (max-width:640px){
-  .pay-modal{padding:0}
-  .pay-dialog{width:100%;height:100vh;height:100dvh;max-height:none;border-radius:0;border:0}
-  .pay-bar{padding-top:calc(12px + env(safe-area-inset-top))}
-}
+/* ============ rolling 24-hour urgency countdown ============ */
+html.loop-timer .countdown li:first-child{display:none}
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
