@@ -1,0 +1,96 @@
+# Arfa Cut
+
+> Arfa Cut is an Android app (APK) that turns a written script into an animated motion-graphics video (MP4) using AI. It is sold directly for a one-time payment: ₹99 during a launch offer until 5 January 2027, ₹999 regular price. Website: https://arfacut.pages.dev/
+
+Key facts:
+- Platform: Android 8.0 or newer; app size about 3.3 MB; version 1.3.0. No iPhone or PC version; not on the Play Store.
+- Output: MP4 (H.264) 720p, 9:16, 16:9 or 1:1, 24/30/60 fps, up to 30 seconds, no watermark.
+- AI: the user brings their own API key (Google Gemini, Groq, OpenRouter, NaraRouter, Cerebras, Mistral, NVIDIA NIM, Cloudflare Workers AI, Hugging Face, Cohere, Z.ai, or any OpenAI-compatible API), or copies the prompt into Claude or another AI and imports the code.
+- Not included: photo-real AI footage, avatars, manual timeline editor, music library, voice-over.
+
+## Product
+- [Home](https://arfacut.pages.dev/): Write a script and get an animated video. Arfa Cut makes motion-graphics reels and shorts with AI on Android. One-time payment, no watermark. Launch price ₹99.
+- [Features](https://arfacut.pages.dev/features): Arfa Cut features: AI storyboard, GSAP, SVG and Lottie animation, 3D shapes, 8 themes, Hindi font, your photos and clips, 9:16, 16:9 and 1:1 MP4 export, no watermark.
+- [How it works](https://arfacut.pages.dev/how-it-works): Step by step: write a script, check the AI storyboard, approve, and export an MP4 on Android. Or use Claude or any AI and import the code. Hinglish guide included.
+- [Editing](https://arfacut.pages.dev/editing): How editing works in Arfa Cut: ask in chat to change text, colours, scenes, timing or effects, undo changes, and fix errors with one tap.
+- [Showcase](https://arfacut.pages.dev/showcase): Watch sample sale, New Year, product launch and chai shop videos rendered with Arfa Cut's engine, and see real screens of the Android app.
+- [Why Arfa Cut](https://arfacut.pages.dev/why-arfa-cut): Why Arfa Cut: chat instead of timelines, approve the plan first, use your own AI key, no watermark, one-time price. Also what it does not do.
+
+## Guides
+- [Setup video](https://arfacut.pages.dev/setup-video): How to install Arfa Cut on Android, get a free-tier AI API key (Gemini, Groq, OpenRouter), add it in the app and export your first video.
+- [Demo video](https://arfacut.pages.dev/demo-video): Watch the Arfa Cut demo: write a script, review the plan, preview the animation and export an MP4 on an Android phone.
+- [Prompt ideas](https://arfacut.pages.dev/prompts): Copy-paste prompts for AI animation videos: shop sale, Diwali wishes, menu, admission, product launch, event invite, YouTube intro and more.
+- [FAQ](https://arfacut.pages.dev/faq): Answers about Arfa Cut: AI API keys and free tiers, supported phones, video length and quality, Hindi, watermark, editing, payment and refunds.
+- [Support](https://arfacut.pages.dev/support): Fix common Arfa Cut problems: installation, API key errors, rate limits, video errors, missing download link. Contact support.
+
+## Buying and policies
+- [Pricing](https://arfacut.pages.dev/pricing): Arfa Cut costs ₹99 during the launch offer (regular ₹999). One-time payment for the Android APK, no subscription. AI provider usage is separate.
+- [Delivery policy](https://arfacut.pages.dev/delivery): Arfa Cut is delivered as a digital download after payment. No physical shipping.
+- [Refund policy](https://arfacut.pages.dev/refund): Arfa Cut refund policy: no refunds on the digital download except for double payment or a file that was not received.
+- [Terms & conditions](https://arfacut.pages.dev/terms): Terms for buying and using the Arfa Cut Android app: licence, price, requirements, AI output, your content and liability.
+- [Privacy policy](https://arfacut.pages.dev/privacy): How Arfa Cut handles your data: projects and API keys stay on your phone; AI requests go only to the provider you choose; no ads or analytics.
+- [Contact](https://arfacut.pages.dev/contact): Contact Arfa Cut support for questions about the Android app, payment, download or refunds. Brand: arfadev.in. Email: arfatech.in@gmail.com. Telegram: https://t.me/arfadev.in. Instagram: https://instagram.com/arfadev.in.
+- [About](https://arfacut.pages.dev/about): About Arfa Cut, an Android app that turns a written script into an animated motion-graphics video using your own AI.
+
+## Common questions
+
+### What is Arfa Cut?
+Arfa Cut is an Android app that turns a written script into a motion-graphics video: animated text, shapes, icons, illustrations, your photos and clips, with transitions. You export it as an MP4.
+
+### Does it create realistic AI footage, like people or places?
+No. Arfa Cut makes animation and motion graphics. It does not generate photo-real footage, faces or talking avatars.
+
+### Which phones are supported?
+Android phones with Android 8.0 or newer. There is no iPhone or PC version.
+
+### Is it on the Play Store?
+No. It is sold directly as an APK file. The setup guide shows how to install it.
+
+### Do I need an AI API key?
+For making videos inside the app, yes: you add your own key from a provider such as Google Gemini, Groq or OpenRouter. You can also skip the key and use Claude or another AI chat app: copy the prompt, then import the code it writes.
+
+### Is the AI free?
+Arfa Cut does not charge you for AI. Several providers offer free tiers with daily or minute limits, and they can change their rules. If you use a paid plan, the provider bills you directly.
+
+### Is my API key safe?
+The key is encrypted on your phone with a key kept in the Android Keystore, is never written to logs, and is sent only to the provider you chose, over HTTPS.
+
+### Do I need internet?
+Yes, for the AI and for pictures from the web. The video itself is rendered on your phone.
+
+### Can I write in Hindi or Hinglish?
+Yes. Write the way you talk. The app includes the Baloo 2 font for Hindi text. How well the AI understands you depends on the model you pick.
+
+### How long can a video be, and what quality?
+Up to 30 seconds, MP4 at 720p, in 9:16, 16:9 or 1:1, at 24, 30 or 60 fps.
+
+### Can I use my own photos and videos?
+Yes. Attach images and video clips. Sound from your clips is kept in the exported MP4.
+
+### Can I add music or a voice-over?
+There is no music library or voice-over. Audio comes only from video clips you attach. You can add music while posting on Instagram or YouTube.
+
+### Can I edit the video?
+Yes, by chat: "make the title bigger", "use gold colours", "add a scene about delivery". Undo brings back the earlier version. There is no manual timeline editor.
+
+### Is there a watermark?
+No. The app does not add a watermark to your videos.
+
+### Where are my videos saved?
+In your phone's Movies/Arfa Cut folder. You can also share them directly.
+
+### Can I use the videos for my business?
+Yes, your videos are yours. Make sure you have the rights to every photo, clip, logo and web picture you include, and follow your AI provider's terms.
+
+### Is ₹99 a one-time payment?
+Yes. It is a one-time payment for the app, with no subscription from us. ₹99 is the launch price until 5 January 2027; the regular price is ₹999.
+
+### How do I get the app after paying?
+You get the download link after a successful payment. If you don't receive it, contact us with your payment ID. See the delivery policy.
+
+### Can I get a refund?
+Refunds are given only if you were charged twice, or you paid and did not receive the file. See the refund policy.
+
+### Can I share the APK with friends?
+No. Each purchase is a personal licence. Sharing or reselling the file is not allowed.
+

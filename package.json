@@ -1,0 +1,10 @@
+{
+  "name": "arfa-cut",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Arfa Cut official website - arfacut.pages.dev",
+  "scripts": {
+    "dev": "npx serve .",
+    "build": "node build.mjs"
+  }
+}
