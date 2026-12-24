@@ -8,7 +8,7 @@ window.ARFA_CONFIG = {
   paymentProvider: "ZapUPI",
 
   // 2. Offer. One fixed end date and time (India time, +05:30). After it, the site shows the regular price.
-  offerEndsAt: "2027-01-05T23:59:59+05:30",
+  offerEndsAt: "2026-12-31T23:59:59+05:30",
   offerPrice: 99,
   regularPrice: 999,
   // Payment link for the regular price, used after the offer ends. Leave "" to send buyers to Contact.
