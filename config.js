@@ -20,7 +20,7 @@ window.ARFA_CONFIG = {
   // 3. Your details, shown on the Contact, Support and policy pages.
   businessName: "arfadev.in",      // your name or business name, same as in your payment account
   supportEmail: "arfatech.in@gmail.com",
-  telegram: "https://t.me/arfadev.in",   // Telegram contact link
+  telegram: "https://t.me/arfadev",   // Telegram contact link
   instagram: "https://instagram.com/arfadev.in", // Instagram profile link
   whatsapp: "",          // with country code, numbers only, e.g. "919876543210"
   phone: "",
