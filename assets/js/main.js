@@ -39,8 +39,8 @@
   }
 
   /* ---------- offer, price and rolling 24-hour urgency timer (loops forever) ---------- */
-  var nextPrice = Number(C.nextPrice) || Number(C.regularPrice) || 500;
-  var offerPrice = Number(C.offerPrice) || 99;
+  var nextPrice = Number(C.nextPrice) || Number(C.regularPrice) || 599;
+  var offerPrice = Number(C.offerPrice) || 599;
   var regularPrice = nextPrice;
   var urgencyMs = (Number(C.urgencyHours) || 24) * 3600000;
   var inr = function (n) { return '\u20B9' + Number(n).toLocaleString('en-IN'); };
@@ -112,6 +112,9 @@
 
   /* ---------- contact details from config ---------- */
   var digits = String(C.whatsapp || '').replace(/\D/g, '');
+  var waMessage = C.whatsappMessage || 'Mai aapke website se aaya hu Arfa Cut se';
+  var waLink = function (text) { return 'https://wa.me/' + digits + '?text=' + encodeURIComponent(text); };
+  var waDisplay = function (n) { return /^91\d{10}$/.test(n) ? '+91 ' + n.slice(2, 7) + ' ' + n.slice(7) : '+' + n; };
   var contact = {
     name: C.businessName, email: C.supportEmail, whatsapp: digits, phone: C.phone,
     telegram: C.telegram, instagram: C.instagram,
@@ -124,11 +127,11 @@
     if (key === 'telegram' || key === 'instagram') {
       el.textContent = String(v).replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
     } else {
-      el.textContent = key === 'whatsapp' ? '+' + v : v;
+      el.textContent = key === 'whatsapp' ? waDisplay(v) : v;
     }
     if (el.tagName === 'A') {
       if (key === 'email') el.href = 'mailto:' + v;
-      if (key === 'whatsapp') { el.href = 'https://wa.me/' + v; el.target = '_blank'; el.rel = 'noopener'; }
+      if (key === 'whatsapp') { el.href = waLink(waMessage); el.target = '_blank'; el.rel = 'noopener'; }
       if (key === 'phone') el.href = 'tel:' + String(v).replace(/[^\d+]/g, '');
       if (key === 'telegram' || key === 'instagram') { el.href = v; el.target = '_blank'; el.rel = 'noopener'; }
     }
@@ -136,7 +139,7 @@
   each('[data-gateway]', function (el) { if (C.paymentProvider) el.textContent = C.paymentProvider; });
   var wa = $('.wa');
   if (wa && digits) {
-    wa.href = 'https://wa.me/' + digits + '?text=' + encodeURIComponent('Hi, I have a question about Arfa Cut.');
+    wa.href = waLink(waMessage);
     wa.hidden = false;
   }
   var tg = $('.tg');
@@ -516,18 +519,18 @@
     });
   });
 
-  /* ---------- contact form (opens Telegram or email; nothing is stored) ---------- */
+  /* ---------- contact form (opens WhatsApp, Telegram or email; nothing is stored) ---------- */
   var form = $('#contact-form');
   if (form) {
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      var via = (e.submitter && e.submitter.value) || 'telegram';
+      var via = (e.submitter && e.submitter.value) || 'whatsapp';
       var name = form.elements.name.value.trim(), topic = form.elements.topic.value,
         pay = form.elements.payment.value.trim(), msg = form.elements.message.value.trim();
       var text = 'Topic: ' + topic + '\nName: ' + name + (pay ? '\nPayment ID: ' + pay : '') + '\n\n' + msg;
       if (via === 'whatsapp') {
         if (!digits) { toast('WhatsApp support is not set up yet. Please try email.'); return; }
-        window.open('https://wa.me/' + digits + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
+        window.open(waLink(waMessage + '\n\n' + text), '_blank', 'noopener');
       } else if (via === 'telegram') {
         if (!C.telegram) { toast('Telegram support is not set up yet. Please try email.'); return; }
         copyText(text).then(function () { toast('Message copied. Paste it in Telegram to send.', 3600); }).catch(function () {});

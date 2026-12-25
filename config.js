@@ -7,14 +7,13 @@ window.ARFA_CONFIG = {
   paymentLink: "https://pay.zapupi.com/s/629F01A492",
   paymentProvider: "ZapUPI",
 
-  // 2. Offer. Rolling 24-hour countdown that loops forever (urgency timer).
-  //    Price stays at the offer price; the timer says it will rise to nextPrice when it hits zero,
-  //    then automatically starts a fresh 24-hour cycle.
+  // 2. Price. One-time payment for the app.
+  //    The 24-hour launch offer countdown loops forever so it never runs out.
   urgencyHours: 24,
-  nextPrice: 500,
-  offerPrice: 99,
-  regularPrice: 500,
-  // Payment link for the regular price, used after the offer ends. Leave "" to send buyers to Contact.
+  nextPrice: 599,
+  offerPrice: 599,
+  regularPrice: 599,
+  // Payment link for a later regular price. Leave "" to use paymentLink.
   regularPaymentLink: "",
 
   // 3. Your details, shown on the Contact, Support and policy pages.
@@ -22,7 +21,8 @@ window.ARFA_CONFIG = {
   supportEmail: "arfatech.in@gmail.com",
   telegram: "https://t.me/arfadev",   // Telegram contact link
   instagram: "https://instagram.com/arfadev.in", // Instagram profile link
-  whatsapp: "",          // with country code, numbers only, e.g. "919876543210"
+  whatsapp: "919932022051",   // with country code, numbers only, e.g. "919876543210"
+  whatsappMessage: "Mai aapke website se aaya hu Arfa Cut se", // prefilled WhatsApp message
   phone: "",
   address: "India",      // full address, or at least city and state
   jurisdictionCity: "",  // city whose courts handle disputes (Terms page)

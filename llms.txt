@@ -1,6 +1,6 @@
 # Arfa Cut
 
-> Arfa Cut is an Android app (APK) that turns a written script into an animated motion-graphics video (MP4) using AI. It is sold directly for a one-time payment: ₹99 during a rolling 24-hour launch offer, ₹500 regular price. Website: https://arfacut.pages.dev/
+> Arfa Cut is an Android app (APK) that turns a written script into an animated motion-graphics video (MP4) using AI. It is sold directly for a one-time payment of ₹599. Website: https://arfacut.pages.dev/
 
 Key facts:
 - Platform: Android 8.0 or newer; app size about 3.3 MB; version 1.3.0. No iPhone or PC version; not on the Play Store.
@@ -9,7 +9,7 @@ Key facts:
 - Not included: photo-real AI footage, avatars, manual timeline editor, music library, voice-over.
 
 ## Product
-- [Home](https://arfacut.pages.dev/): Write a script and get an animated video. Arfa Cut makes motion-graphics reels and shorts with AI on Android. One-time payment, no watermark. Launch price ₹99.
+- [Home](https://arfacut.pages.dev/): Write a script and get an animated video. Arfa Cut makes motion-graphics reels and shorts with AI on Android. One-time payment, no watermark. Price ₹599.
 - [Features](https://arfacut.pages.dev/features): Arfa Cut features: AI storyboard, GSAP, SVG and Lottie animation, 3D shapes, 8 themes, Hindi font, your photos and clips, 9:16, 16:9 and 1:1 MP4 export, no watermark.
 - [How it works](https://arfacut.pages.dev/how-it-works): Step by step: write a script, check the AI storyboard, approve, and export an MP4 on Android. Or use Claude or any AI and import the code. Hinglish guide included.
 - [Editing](https://arfacut.pages.dev/editing): How editing works in Arfa Cut: ask in chat to change text, colours, scenes, timing or effects, undo changes, and fix errors with one tap.
@@ -24,12 +24,12 @@ Key facts:
 - [Support](https://arfacut.pages.dev/support): Fix common Arfa Cut problems: installation, API key errors, rate limits, video errors, missing download link. Contact support.
 
 ## Buying and policies
-- [Pricing](https://arfacut.pages.dev/pricing): Arfa Cut costs ₹99 during the launch offer (regular ₹500). One-time payment for the Android APK, no subscription. AI provider usage is separate.
+- [Pricing](https://arfacut.pages.dev/pricing): Arfa Cut costs ₹599 as a one-time payment for the Android APK, no subscription. AI provider usage is separate.
 - [Delivery policy](https://arfacut.pages.dev/delivery): Arfa Cut is delivered as a digital download after payment. No physical shipping.
 - [Refund policy](https://arfacut.pages.dev/refund): Arfa Cut refund policy: no refunds on the digital download except for double payment or a file that was not received.
 - [Terms & conditions](https://arfacut.pages.dev/terms): Terms for buying and using the Arfa Cut Android app: licence, price, requirements, AI output, your content and liability.
 - [Privacy policy](https://arfacut.pages.dev/privacy): How Arfa Cut handles your data: projects and API keys stay on your phone; AI requests go only to the provider you choose; no ads or analytics.
-- [Contact](https://arfacut.pages.dev/contact): Contact Arfa Cut support for questions about the Android app, payment, download or refunds. Brand: arfadev.in. Email: arfatech.in@gmail.com. Telegram: https://t.me/arfadev.in. Instagram: https://instagram.com/arfadev.in.
+- [Contact](https://arfacut.pages.dev/contact): Contact Arfa Cut support for questions about the Android app, payment, download or refunds. Brand: arfadev.in. Email: arfatech.in@gmail.com. Telegram: https://t.me/arfadev. WhatsApp: https://wa.me/919932022051. Instagram: https://instagram.com/arfadev.in.
 - [About](https://arfacut.pages.dev/about): About Arfa Cut, an Android app that turns a written script into an animated motion-graphics video using your own AI.
 
 ## Common questions
@@ -82,8 +82,8 @@ In your phone's Movies/Arfa Cut folder. You can also share them directly.
 ### Can I use the videos for my business?
 Yes, your videos are yours. Make sure you have the rights to every photo, clip, logo and web picture you include, and follow your AI provider's terms.
 
-### Is ₹99 a one-time payment?
-Yes. It is a one-time payment for the app, with no subscription from us. ₹99 is the launch price for the current 24-hour cycle; after it ends the price is ₹500.
+### Is ₹599 a one-time payment?
+Yes. It is a one-time payment for the app, with no subscription from us. Arfa Cut costs ₹599; AI provider usage is separate.
 
 ### How do I get the app after paying?
 You get the download link after a successful payment. If you don't receive it, contact us with your payment ID. See the delivery policy.

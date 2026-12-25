@@ -109,6 +109,9 @@ html.menu-open .drawer{transform:none;visibility:visible}
 @keyframes shine{0%,60%{left:-60%}85%,100%{left:130%}}
 .btn-ghost{background:rgba(255,255,255,.06);border-color:var(--line-2);color:var(--text)}
 .btn-ghost:hover{background:rgba(255,255,255,.12);color:#fff}
+.btn-wa{background:#22C55E;color:#04240F;box-shadow:0 10px 30px -10px rgba(34,197,94,.7)}
+.btn-wa:hover{background:#16A34A;color:#fff}
+.wa-logo{fill:currentColor;stroke:none}
 .btn-lg{padding:16px 28px;font-size:1.05rem}
 .btn-sm{padding:9px 16px;font-size:.88rem}
 .btn-block{width:100%}
@@ -377,6 +380,7 @@ a.card{color:var(--text);display:block}
 .contact-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
 .contact-list li{margin:0;display:flex;gap:14px;align-items:flex-start}
 .contact-list .ic{margin:0;width:44px;height:44px;font-size:1.1rem}
+.contact-list .ic.wa-ic{color:#25D366;border-color:rgba(37,211,102,.45);background:linear-gradient(135deg,rgba(37,211,102,.22),rgba(34,197,94,.08))}
 .contact-list small{display:block;color:var(--muted);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase}
 .contact-list a,.contact-list span.val{color:var(--text);font-weight:500;word-break:break-word}
 .is-empty{color:var(--warn)!important;border-bottom:1px dashed rgba(252,211,77,.6)}
@@ -388,6 +392,7 @@ a.card{color:var(--text);display:block}
 .form input:focus,.form textarea:focus,.form select:focus{border-color:var(--lav);outline:none;box-shadow:0 0 0 3px rgba(183,148,255,.25)}
 .form .row{display:flex;gap:10px;flex-wrap:wrap}
 .form .row .btn{flex:1}
+.form .row .btn-wa{flex-basis:100%}
 
 /* prose (policies) */
 .prose{font-size:.98rem;color:var(--text-2)}

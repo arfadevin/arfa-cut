@@ -4,12 +4,13 @@ Static website for **Arfa Cut** by **arfadev.in**.
 
 - Live site: https://arfacut.pages.dev
 - Email: arfatech.in@gmail.com
-- Telegram: https://t.me/arfadev.in
+- Telegram: https://t.me/arfadev
+- WhatsApp: https://wa.me/919932022051
 - Instagram: https://instagram.com/arfadev.in
 
 ## Edit settings
 
-Open `config.js` to change payment links, prices, offer end date and contact details.
+Open `config.js` to change payment links, prices and contact details.
 
 ## Build
 
