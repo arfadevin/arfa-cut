@@ -10,9 +10,9 @@ window.ARFA_CONFIG = {
   // 2. Price. One-time payment for the app.
   //    The 24-hour launch offer countdown loops forever so it never runs out.
   urgencyHours: 24,
-  nextPrice: 599,
-  offerPrice: 599,
-  regularPrice: 599,
+  nextPrice: 149,
+  offerPrice: 149,
+  regularPrice: 149,
   // Payment link for a later regular price. Leave "" to use paymentLink.
   regularPaymentLink: "",
 
@@ -20,7 +20,7 @@ window.ARFA_CONFIG = {
   businessName: "arfadev.in",      // your name or business name, same as in your payment account
   supportEmail: "arfatech.in@gmail.com",
   telegram: "https://t.me/arfadev",   // Telegram contact link
-  instagram: "https://instagram.com/arfadev.in", // Instagram profile link
+  instagram: "https://instagram.com/arfapot", // Instagram profile link
   whatsapp: "919932022051",   // with country code, numbers only, e.g. "919876543210"
   whatsappMessage: "Mai aapke website se aaya hu Arfa Cut se", // prefilled WhatsApp message
   phone: "",

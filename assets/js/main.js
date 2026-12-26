@@ -39,8 +39,8 @@
   }
 
   /* ---------- offer, price and rolling 24-hour urgency timer (loops forever) ---------- */
-  var nextPrice = Number(C.nextPrice) || Number(C.regularPrice) || 599;
-  var offerPrice = Number(C.offerPrice) || 599;
+  var nextPrice = Number(C.nextPrice) || Number(C.regularPrice) || 149;
+  var offerPrice = Number(C.offerPrice) || 149;
   var regularPrice = nextPrice;
   var urgencyMs = (Number(C.urgencyHours) || 24) * 3600000;
   var inr = function (n) { return '\u20B9' + Number(n).toLocaleString('en-IN'); };

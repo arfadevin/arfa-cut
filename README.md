@@ -6,7 +6,7 @@ Static website for **Arfa Cut** by **arfadev.in**.
 - Email: arfatech.in@gmail.com
 - Telegram: https://t.me/arfadev
 - WhatsApp: https://wa.me/919932022051
-- Instagram: https://instagram.com/arfadev.in
+- Instagram: https://instagram.com/arfapot
 
 ## Edit settings
 
