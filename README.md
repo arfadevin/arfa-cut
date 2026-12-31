@@ -1,21 +1,7 @@
-# Arfa Cut — official website
+# ARFA CUT
 
-Static website for **Arfa Cut** by **arfadev.in**.
+Single-page static site for **ARFA CUT** by arfadev.in.
 
 - Live site: https://arfacut.pages.dev
-- Email: arfatech.in@gmail.com
-- Telegram: https://t.me/arfadev
-- WhatsApp: https://wa.me/919932022051
-- Instagram: https://instagram.com/arfapot
-
-## Edit settings
-
-Open `config.js` to change payment links, prices and contact details.
-
-## Build
-
-```bash
-npm run build
-```
-
-The static site is copied to `dist/` for Cloudflare Pages (build command `npm run build`, output directory `dist`).
+- Edit the payment link in `config.js`.
+- Build: `npm run build` (copies the static site to `dist/`).
