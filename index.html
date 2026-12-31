@@ -1,157 +1,2455 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ARFA CUT</title>
-<meta name="description" content="ARFA CUT">
-<meta name="theme-color" content="#1A1410">
-<meta name="color-scheme" content="dark">
-<link rel="icon" href="/favicon.ico" sizes="48x48">
-<link rel="icon" type="image/png" sizes="192x192" href="/assets/img/icon-192.png">
-<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="preload" href="/assets/fonts/anton-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/style.css">
-<script src="/config.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARFA CUT — AI Animation Video Maker App | Buy for ₹149</title>
+<meta name="description" content="ARFA CUT turns your script into an animated video on Android. One-time payment ₹149, no watermark, no subscription, instant APK delivery.">
+<meta name="keywords" content="ARFA CUT, AI animation video maker, Android video app, motion graphics app, reel maker, ₹149, arfadev.in">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="author" content="ARFA CUT · arfadev.in">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="googlebot" content="index, follow">
+<link rel="canonical" href="https://arfacut.pages.dev/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ARFA CUT">
+<meta property="og:title" content="ARFA CUT — AI Animation Video Maker App | ₹149 One-Time">
+<meta property="og:description" content="Write a script and get an animated video on Android. One-time payment ₹149, no watermark, no subscription.">
+<meta property="og:url" content="https://arfacut.pages.dev/">
+<meta property="og:locale" content="en_IN">
+<meta property="og:image" content="https://arfacut.pages.dev/assets/img/icon-512.png">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<meta property="og:image:alt" content="ARFA CUT — AI Animation Video Maker">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ARFA CUT — AI Animation Video Maker App | ₹149 One-Time">
+<meta name="twitter:description" content="Write a script and get an animated video on Android. One-time payment ₹149, no watermark.">
+<link rel="icon" type="image/png" href="/assets/img/icon-192.png">
+<link rel="apple-touch-icon" href="/assets/img/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   ROOT / RESET
+============================================================ */
+@property --angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+
+:root{
+  --bg:#0a0a0a;
+  --card-top:#232325;
+  --card-bottom:#171718;
+  --line:rgba(255,255,255,.10);
+  --orange:#1ed760;
+  --orange-2:#45f08a;
+  --orange-deep:#0e9f45;
+  --orange-soft:#5df095;
+  --grad:linear-gradient(135deg,#45f08a 0%,#1ed760 50%,#0e9f45 100%);
+  --grad-text:linear-gradient(135deg,#ffffff 10%,#6ef7a0 70%,#1ed760 100%);
+  --head:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --body:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  overflow-x:hidden;
+  background:var(--bg);
+  color:#fff;
+  font-family:var(--body);
+  -webkit-font-smoothing:antialiased;
+  /* text selection lock */
+  -webkit-user-select:none;
+  -moz-user-select:none;
+  -ms-user-select:none;
+  user-select:none;
+  -webkit-touch-callout:none;
+}
+input,textarea,select{-webkit-user-select:text;user-select:text}
+img,svg{display:block;max-width:100%;-webkit-user-drag:none;user-drag:none}
+/* image long-press / drag block */
+img{pointer-events:none;-webkit-touch-callout:none;touch-action:manipulation}
+a{color:inherit;text-decoration:none}
+button{font:inherit;cursor:pointer}
+section{scroll-margin-top:84px}
+::selection{background:rgba(30,215,96,.4);color:#fff}
+
+/* ============================================================
+   SPLASH
+============================================================ */
+#splash{
+  position:fixed;inset:0;background:#0a0a0a;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;gap:22px;padding:24px;text-align:center;
+  z-index:99999;
+  animation:fadeOut .8s ease forwards;animation-delay:2s;
+}
+.splash-logo{
+  font-family:var(--head);font-weight:800;
+  font-size:clamp(56px,13vw,130px);
+  letter-spacing:-4px;color:#fff;line-height:1;
+  animation:logoAnim 2s ease;
+  filter:drop-shadow(0 0 30px rgba(30,215,96,.45));
+}
+.splash-logo span{color:var(--orange)}
+.splash-subtitle{
+  font-family:var(--head);font-size:clamp(13px,2.8vw,22px);font-weight:600;
+  color:#b3f7cf;letter-spacing:.07em;line-height:1.5;
+  opacity:0;animation:splashSubtitleIn .75s var(--ease) .55s forwards;
+}
+@keyframes splashSubtitleIn{from{opacity:0;transform:translateY(16px);filter:blur(6px)}to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes logoAnim{
+  0%{opacity:0;transform:scale(.5) rotate(-12deg)}
+  60%{opacity:1;transform:scale(1.08)}
+  100%{opacity:1;transform:scale(1)}
+}
+@keyframes fadeOut{to{opacity:0;visibility:hidden}}
+
+/* ============================================================
+   HEADER / NAV
+============================================================ */
+.header{
+  position:sticky;top:0;z-index:1000;
+  background:rgba(10,10,10,.92);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border-bottom:1px solid rgba(30,215,96,.15);
+}
+.navbar{
+  width:100%;padding:14px 26px;
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:center;gap:20px;position:relative;
+}
+.nav-start{display:flex;align-items:center;gap:26px;min-width:0}
+.nav-actions{display:flex;align-items:center;justify-content:flex-end;gap:18px;min-width:0}
+.nav-logo{
+  font-family:var(--head);font-weight:800;font-size:28px;
+  letter-spacing:-1.2px;color:#fff;line-height:1;flex-shrink:0;
+}
+.nav-logo span{color:var(--orange)}
+/* Brand stays at the left; the center position is reserved for Hire Me. */
+.nav-logo--img{display:inline-flex;flex-shrink:0;line-height:0;z-index:5}
+.nav-logo--img img{
+  height:48px;width:48px;object-fit:cover;display:block;
+  border-radius:12px;
+  filter:drop-shadow(0 0 16px rgba(30,215,96,.35));
+  transition:transform .3s var(--ease),filter .3s ease;
+}
+.nav-logo--img:hover img{transform:scale(1.06);filter:drop-shadow(0 0 24px rgba(30,215,96,.6))}
+.hamburger{margin-left:0}
+.nav-links{display:flex;align-items:center;gap:22px;list-style:none;white-space:nowrap}
+.nav-links a{
+  font-family:var(--head);font-size:.9rem;font-weight:600;color:#c9c9c9;
+  transition:color .25s ease;position:relative;
+}
+.nav-links a::after{
+  content:"";position:absolute;left:0;bottom:-6px;width:0;height:2px;
+  background:var(--grad);border-radius:2px;transition:width .3s var(--ease);
+}
+.nav-links a:hover{color:#fff}
+.nav-links a:hover::after{width:100%}
+.contact-btn{
+  padding:12px 26px;border-radius:9999px;
+  font-family:var(--head);font-size:.95rem;font-weight:700;color:#fff;
+  background:var(--grad);
+  box-shadow:0 10px 30px -4px rgba(30,215,96,.6),0 0 40px -5px rgba(30,215,96,.3),inset 0 1px 2px rgba(255,255,255,.4);
+  transition:transform .3s var(--ease),box-shadow .3s ease;
+  white-space:nowrap;
+}
+.contact-btn:hover{
+  transform:translateY(-3px) scale(1.03);
+  box-shadow:0 16px 38px -2px rgba(30,215,96,.8),0 0 55px 0 rgba(30,215,96,.45);
+}
+.nav-hire{display:inline-flex;align-items:center;justify-content:center;gap:9px;border:0;justify-self:center;padding:12px 25px}
+.nav-hire svg{width:15px;height:15px}
+.nav-book{font-family:var(--head);font-size:.88rem;font-weight:600;color:#d8d8d8;white-space:nowrap;transition:color .2s}
+.nav-book:hover{color:var(--orange-soft)}
+.language-switch{
+  display:inline-flex;align-items:center;gap:7px;padding:8px 10px;
+  border:1px solid rgba(255,255,255,.17);border-radius:999px;
+  background:rgba(255,255,255,.04);color:#d8d8d8;flex-shrink:0;
+}
+.language-switch>svg{width:15px;height:15px;color:var(--orange-soft);flex-shrink:0}
+.language-switch select{
+  appearance:none;-webkit-appearance:none;border:0;outline:none;width:79px;
+  padding:1px 14px 1px 0;background:transparent;color:inherit;
+  font:600 12px var(--body);cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' fill='none' stroke='%23b3f7cf' stroke-width='1.6'%3E%3Cpath d='m2 4 3 3 3-3'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right center;background-size:10px;
+}
+.language-switch option{background:#141414;color:#fff}
+.language-switch:focus-within{border-color:var(--orange);box-shadow:0 0 0 3px rgba(30,215,96,.14)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--orange-soft);outline-offset:5px}
+.hamburger{
+  display:none;flex-direction:column;justify-content:center;gap:6px;
+  background:transparent;border:none;padding:10px;z-index:1100;
+}
+.hamburger span{display:block;width:26px;height:2.5px;background:#fff;border-radius:2px;transition:transform .3s ease,opacity .3s ease}
+.hamburger.active span:nth-child(1){transform:translateY(8.5px) rotate(45deg)}
+.hamburger.active span:nth-child(2){opacity:0}
+.hamburger.active span:nth-child(3){transform:translateY(-8.5px) rotate(-45deg)}
+.mobile-menu{
+  position:absolute;top:100%;left:0;right:0;
+  display:flex;flex-direction:column;overflow:hidden;
+  max-height:0;opacity:0;
+  transition:max-height .45s var(--ease),opacity .3s ease;
+  background:rgba(10,10,10,.98);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-bottom:1px solid rgba(30,215,96,.12);
+  box-shadow:0 30px 60px rgba(0,0,0,.65);
+  z-index:900;border-radius:0 0 20px 20px;
+}
+.mobile-menu.open{max-height:440px;opacity:1}
+.mobile-link{
+  padding:16px 26px;font-family:var(--head);font-weight:600;font-size:1rem;
+  color:#d8d8d8;border-bottom:1px solid rgba(255,255,255,.05);
+  transition:background .25s,color .25s;
+}
+.mobile-link:last-child{border-bottom:none}
+.mobile-link:hover{background:rgba(30,215,96,.08);color:#fff}
+.mobile-cta{color:var(--orange-soft)}
+button.mobile-link{background:none;border-left:0;border-right:0;border-top:0;text-align:left;width:100%}
+
+/* ============================================================
+   BUTTONS
+============================================================ */
+.btn-hire{
+  display:inline-flex;justify-content:center;align-items:center;gap:10px;
+  padding:16px 36px;border:none;border-radius:9999px;
+  font-family:var(--head);font-size:1.02rem;font-weight:700;color:#fff;
+  background:var(--grad);
+  box-shadow:0 10px 30px -4px rgba(30,215,96,.6),0 0 40px -5px rgba(30,215,96,.3),inset 0 1px 2px rgba(255,255,255,.4);
+  transition:transform .3s var(--ease),box-shadow .3s ease;
+}
+.btn-hire:hover{
+  transform:translateY(-3px) scale(1.03);
+  box-shadow:0 16px 38px -2px rgba(30,215,96,.8),0 0 55px 0 rgba(30,215,96,.45);
+}
+.btn-hire:active{transform:translateY(0) scale(.98)}
+.btn-hire svg{width:18px;height:18px;flex-shrink:0}
+.btn-outline{
+  display:inline-flex;justify-content:center;align-items:center;gap:10px;
+  padding:16px 36px;border-radius:9999px;
+  font-family:var(--head);font-size:1.02rem;font-weight:700;
+  background:transparent;color:#fff;border:2px solid rgba(255,255,255,.85);
+  transition:background .3s ease,color .3s ease,transform .3s var(--ease);
+}
+.btn-outline:hover{background:#fff;color:#111;transform:translateY(-3px)}
+
+/* ============================================================
+   HERO
+============================================================ */
+.hero{
+  width:100%;background:#0a0a0a;
+  padding:70px 20px 90px;
+  display:flex;justify-content:center;align-items:flex-start;text-align:center;
+  overflow:hidden;position:relative;
+  min-height:calc(100vh - 76px);
+}
+.hero::before{
+  content:"";position:absolute;top:-10%;left:50%;transform:translateX(-50%);
+  width:70%;height:55%;
+  background:radial-gradient(ellipse at center,rgba(30,215,96,.14),transparent 65%);
+  pointer-events:none;
+}
+.hero-content{max-width:900px;width:100%;margin:0 auto;position:relative;z-index:1;padding-top:40px}
+.hero h1{
+  font-family:var(--head);
+  font-size:clamp(42px,6vw,78px);
+  font-weight:800;line-height:1.1;letter-spacing:-2px;color:#fff;
+  margin-bottom:18px;
+}
+.gradient-word{
+  display:inline-block;
+  background:var(--grad-text);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent;
+  text-shadow:0 0 35px rgba(30,215,96,.4);
+  transition:opacity .5s ease,filter .5s ease,transform .5s ease;
+}
+.gradient-word.fade{opacity:0;filter:blur(6px);transform:translateY(8px)}
+.hero p{
+  max-width:640px;margin:0 auto 34px;
+  font-size:clamp(15px,1.6vw,17.5px);line-height:1.7;color:#b7b7c0;
+}
+/* hero logo — big, above WhatsApp button, green line rotating on all 4 sides */
+.hero-logo{
+  position:relative;
+  width:clamp(120px,16vw,172px);
+  aspect-ratio:1;
+  margin:0 auto 34px;
+  padding:6px;
+  border-radius:38px;
+  background:conic-gradient(from var(--angle),
+    rgba(30,215,96,0) 0deg,
+    rgba(30,215,96,0) 225deg,
+    rgba(30,215,96,.35) 262deg,
+    #1ed760 318deg,
+    #d1ffe4 350deg,
+    rgba(30,215,96,0) 360deg);
+  animation:angleSpin 4.5s linear infinite;
+  box-shadow:0 0 50px rgba(30,215,96,.38),0 22px 45px -20px rgba(0,0,0,.85);
+}
+.hero-logo img{
+  width:100%;height:100%;object-fit:cover;
+  border-radius:32px;background:#000;
+}
+.hero-buttons{display:flex;justify-content:center;align-items:center;gap:18px;flex-wrap:wrap}
+/* WhatsApp CTA */
+.btn-wa{
+  display:inline-flex;justify-content:center;align-items:center;gap:11px;
+  padding:16px 36px;border-radius:9999px;text-decoration:none;
+  font-family:var(--head);font-size:1.02rem;font-weight:700;color:#fff;
+  background:linear-gradient(135deg,#2ee87a 0%,#1fc45f 50%,#0f9e4c 100%);
+  box-shadow:0 10px 30px -4px rgba(31,196,95,.55),0 0 40px -5px rgba(31,196,95,.30),inset 0 1px 2px rgba(255,255,255,.4);
+  transition:transform .3s var(--ease),box-shadow .3s ease;
+  white-space:nowrap;
+}
+.btn-wa:hover{
+  transform:translateY(-3px) scale(1.03);
+  box-shadow:0 16px 38px -2px rgba(31,196,95,.75),0 0 55px 0 rgba(31,196,95,.40);
+}
+.btn-wa:active{transform:translateY(0) scale(.98)}
+.btn-wa svg{width:21px;height:21px;flex-shrink:0;fill:currentColor}
+/* hero subheading — word-by-word animated text */
+.hero-content > p .w{
+  display:inline-block;opacity:0;
+  transform:translateY(14px);filter:blur(5px);
+}
+.hero-content > p.words-in .w{
+  animation:wordIn .65s cubic-bezier(.16,1,.3,1) forwards;
+  animation-delay:calc(2.3s + var(--wi) * .045s);
+}
+@keyframes wordIn{to{opacity:1;transform:none;filter:blur(0)}}
+
+/* ============================================================
+   REVEAL ON SCROLL
+============================================================ */
+.reveal{opacity:0;transform:translateY(34px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
+.reveal.is-visible{opacity:1;transform:none}
+
+/* ============================================================
+   STATS
+============================================================ */
+.stats-section{
+  padding:70px 20px;background:#0a0a0a;position:relative;
+  display:flex;justify-content:center;
+}
+.stats-grid{
+  width:100%;max-width:1160px;
+  display:grid;grid-template-columns:repeat(5,1fr);gap:18px;
+}
+.stat-card{
+  position:relative;border:1px solid rgba(30,215,96,.16);
+  border-radius:24px;padding:34px 14px;text-align:center;
+  overflow:hidden;isolation:isolate;
+  transition:transform .35s ease,border-color .35s ease,box-shadow .35s ease;
+  box-shadow:0 15px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(170,255,205,.08);
+  background:linear-gradient(180deg,#1e1611,#110d0a);
+}
+/* rotating glow ring */
+.stat-card::before{
+  content:"";position:absolute;top:50%;left:50%;width:250%;aspect-ratio:1/1;
+  transform:translate(-50%,-50%);
+  background:conic-gradient(from 0deg,transparent 0deg,transparent 240deg,rgba(10,160,65,.55) 290deg,rgba(170,255,205,1) 335deg,transparent 360deg);
+  opacity:.35;transition:opacity .4s ease;
+  animation:spin 5s linear infinite;
+  z-index:0;
+}
+/* inner body covers center → only ring shows */
+.stat-card::after{
+  content:"";position:absolute;inset:2px;border-radius:22px;
+  background:radial-gradient(circle at 50% 125%,rgba(20,190,85,.20),transparent 62%),linear-gradient(180deg,#1e1611,#110d0a);
+  z-index:1;pointer-events:none;
+}
+.stat-card > *{position:relative;z-index:2}
+.stat-card:hover{
+  transform:translateY(-8px) scale(1.02);
+  border-color:rgba(80,235,140,.6);
+  box-shadow:0 22px 50px rgba(0,0,0,.5),0 0 38px rgba(20,190,85,.28);
+}
+.stat-card:hover::before{opacity:1}
+.stat-card .shine{
+  position:absolute;top:0;bottom:0;left:-40%;width:34%;z-index:3;
+  background:linear-gradient(105deg,transparent,rgba(255,255,255,.55),transparent);
+  transform:skewX(-18deg);pointer-events:none;opacity:0;
+}
+.stat-card:hover .shine{animation:shine .9s ease}
+@keyframes shine{0%{left:-40%;opacity:1}100%{left:135%;opacity:0}}
+@keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.stat-card .icon{
+  width:52px;height:52px;margin:0 auto 14px;
+  display:flex;align-items:center;justify-content:center;
+  border-radius:16px;
+  background:linear-gradient(160deg,rgba(30,215,96,.28),rgba(30,215,96,.10));
+  border:1px solid rgba(30,215,96,.35);
+  color:var(--orange-soft);
+  animation:breathe 3s ease-in-out infinite;
+}
+.stat-card .icon svg{width:24px;height:24px}
+@keyframes breathe{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(30,215,96,.25)}50%{transform:scale(1.06);box-shadow:0 0 22px 2px rgba(30,215,96,.28)}}
+.stat-card h2{
+  font-family:var(--head);font-size:clamp(26px,3vw,34px);font-weight:800;
+  letter-spacing:-1px;color:#fff;margin-bottom:4px;
+}
+.stat-card p{font-size:13.5px;color:#9a9a9a;font-weight:500}
+.stat-card__specialty{display:block;margin-top:12px;padding-top:11px;border-top:1px solid rgba(30,215,96,.17);font-size:11px;line-height:1.5;font-weight:600;color:#b3f7cf}
+
+/* ============================================================
+   ABOUT + SKILLS
+============================================================ */
+.about{position:relative;padding:90px 20px 40px;overflow:hidden;background:#0a0a0a}
+.about__glow{
+  position:absolute;top:-120px;left:50%;transform:translateX(-50%);
+  width:640px;height:340px;pointer-events:none;
+  background:radial-gradient(ellipse at center,rgba(30,215,96,.12),transparent 70%);
+}
+.about__grid{
+  position:absolute;inset:0;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+  background-size:54px 54px;
+  -webkit-mask-image:radial-gradient(ellipse at 50% 0%,#000 0%,transparent 70%);
+  mask-image:radial-gradient(ellipse at 50% 0%,#000 0%,transparent 70%);
+}
+.about .container{max-width:820px;margin:0 auto;position:relative;z-index:1;text-align:center}
+.about__badge{
+  display:inline-flex;align-items:center;gap:9px;
+  padding:9px 20px;border-radius:9999px;
+  background:rgba(30,215,96,.10);border:1px solid rgba(30,215,96,.30);
+  font-family:var(--head);font-size:.86rem;font-weight:700;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--orange-soft);margin-bottom:22px;
+}
+.about__badge svg{width:16px;height:16px}
+.about__title{
+  font-family:var(--head);
+  font-size:clamp(2.3rem,7vw,4.2rem);font-weight:800;
+  line-height:1.04;letter-spacing:-.035em;margin-bottom:10px;
+}
+.about__name{
+  background:var(--grad-text);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent;
+}
+.about__subtitle{
+  font-family:var(--head);font-size:clamp(1rem,2vw,1.2rem);font-weight:600;
+  color:var(--orange-soft);margin-bottom:18px;letter-spacing:.02em;
+}
+.about__description{
+  max-width:640px;margin:0 auto;
+  font-size:clamp(15px,1.6vw,17px);line-height:1.75;color:#b0b0b0;
+}
+/* skills marquee */
+.skills{margin-top:clamp(40px,6vw,64px);position:relative;z-index:1}
+.skills__viewport{
+  overflow:hidden;padding:10px 0;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);
+}
+.skills__track{display:flex;width:max-content;will-change:transform;animation:mqScroll 32s linear infinite}
+.skills__viewport:hover .skills__track{animation-play-state:paused}
+@keyframes mqScroll{to{transform:translateX(-50%)}}
+.skill-card{
+  flex:0 0 auto;width:min(250px,72vw);margin-right:16px;
+  padding:16px 18px 18px;border:1px solid rgba(255,255,255,.10);
+  border-radius:18px;
+  background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02));
+  transition:transform .35s var(--ease),border-color .35s ease;
+}
+.skill-card:hover{transform:translateY(-6px);border-color:rgba(30,215,96,.45)}
+.skill-card__head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.skill-card__icon{width:42px;height:42px;flex-shrink:0}
+.skill-card__icon svg{width:100%;height:100%}
+.skill-card__name{
+  font-family:var(--head);font-size:1.02rem;font-weight:700;color:#fff;flex:1;
+}
+.skill-card__percent{
+  font-family:var(--head);font-size:.95rem;font-weight:800;color:var(--orange-soft);
+}
+.skill-card__bar{
+  height:9px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;
+}
+.skill-card__fill{
+  display:block;height:100%;width:var(--skill-progress,0%);border-radius:99px;transform-origin:left;
+  background:var(--grad);
+  box-shadow:0 0 12px rgba(30,215,96,.55);
+  transition:width 1.4s var(--ease) .2s;
+}
+.skill-card.is-counting .skill-card__fill{animation:skillFillIn 1.4s var(--ease) both}
+@keyframes skillFillIn{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+/* ============================================================
+   SERVICES
+============================================================ */
+.services{padding:80px 20px;background:#0a0a0a;position:relative}
+.services__inner{max-width:1120px;margin:0 auto}
+.services__header{text-align:center;max-width:640px;margin:0 auto clamp(36px,5vw,56px)}
+.services__badge{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:8px 18px;border-radius:9999px;
+  background:rgba(30,215,96,.10);border:1px solid rgba(30,215,96,.30);
+  font-family:var(--head);font-size:.8rem;font-weight:700;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--orange-soft);margin-bottom:18px;
+}
+.services__title{
+  font-family:var(--head);font-size:clamp(2rem,5vw,3.2rem);font-weight:800;
+  letter-spacing:-.03em;margin-bottom:14px;
+}
+.services__title .grad{
+  background:var(--grad-text);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent;
+}
+.services__intro{font-size:16px;line-height:1.7;color:#9a9a9a}
+.services__grid{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:clamp(16px,2vw,26px);align-items:stretch;
+}
+.service-card{
+  --radius:24px;
+  position:relative;isolation:isolate;
+  display:flex;flex-direction:column;height:100%;
+  padding:clamp(26px,3vw,36px);
+  border:1px solid var(--line);border-radius:var(--radius);
+  background:linear-gradient(180deg,var(--card-top) 0%,var(--card-bottom) 100%);
+  overflow:hidden;
+  transition:transform .55s var(--ease),border-color .45s ease,box-shadow .45s ease;
+  opacity:0;translate:0 34px;
+}
+.service-card.is-visible{animation:serviceCardIn .85s var(--ease) both;animation-delay:calc(var(--i,0) * 130ms)}
+@keyframes serviceCardIn{from{opacity:0;translate:0 34px}to{opacity:1;translate:0 0}}
+/* cursor spotlight */
+.service-card::before{
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:radial-gradient(380px circle at var(--mx,50%) var(--my,0%),rgba(30,215,96,.17),transparent 65%);
+  opacity:0;transition:opacity .5s ease;pointer-events:none;
+}
+/* travelling border stroke */
+.service-card::after{
+  content:"";position:absolute;inset:0;z-index:2;
+  padding:1.5px;border-radius:calc(var(--radius) - 1px);
+  background:conic-gradient(from var(--angle),
+    transparent 0deg,transparent 235deg,
+    rgba(30,215,96,.15) 265deg,var(--orange) 320deg,
+    var(--orange-soft) 350deg,transparent 360deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;
+  animation:angleSpin 4s linear infinite;
+  pointer-events:none;
+}
+@keyframes angleSpin{to{--angle:360deg}}
+.service-card:hover{
+  transform:translateY(-8px);
+  border-color:rgba(30,215,96,.28);
+  box-shadow:0 30px 60px -28px rgba(30,215,96,.55),0 0 0 1px rgba(30,215,96,.08);
+}
+.service-card:hover::before{opacity:1}
+.service-card__icon{
+  width:58px;height:58px;border-radius:16px;
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(160deg,rgba(30,215,96,.30),rgba(30,215,96,.08));
+  border:1px solid rgba(30,215,96,.35);
+  color:var(--orange-soft);margin-bottom:20px;
+}
+.service-card__icon svg{width:28px;height:28px}
+.service-card__title{
+  font-family:var(--head);font-size:1.22rem;font-weight:800;letter-spacing:-.02em;
+  color:#fff;margin-bottom:10px;
+}
+.service-card__text{font-size:14.5px;line-height:1.65;color:#a8a8a8;margin-bottom:18px;flex:1}
+.service-card__tags{display:flex;flex-wrap:wrap;gap:8px;list-style:none}
+.service-card__tags li{
+  font-size:12px;font-weight:600;color:#b3f7cf;
+  background:rgba(30,215,96,.10);border:1px solid rgba(30,215,96,.22);
+  padding:6px 13px;border-radius:99px;
+}
+.service-card__cta{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  width:100%;margin-top:24px;padding:15px 0 0;border:0;border-top:1px solid rgba(255,255,255,.09);
+  background:none;color:var(--orange-soft);font-size:13px;font-weight:700;text-align:left;
+  transition:color .2s;
+}
+.service-card__cta:hover{color:#fff}
+.service-card__cta>span:last-child{font-size:20px;line-height:1}
+@media (min-width:1025px){.services__grid>.service-card:last-child:nth-child(3n+1){grid-column:2}}
+
+/* ============================================================
+   PAST WORK
+============================================================ */
+.past-work{
+  position:relative;padding:90px 20px 100px;
+  background:#080605;overflow:hidden;
+}
+.pw-bg{position:absolute;inset:0;pointer-events:none}
+.pw-orb{position:absolute;border-radius:50%;filter:blur(70px);opacity:.5}
+.pw-orb--1{width:420px;height:420px;top:-140px;left:-120px;background:radial-gradient(circle,rgba(30,215,96,.35),transparent 70%);animation:driftA 14s ease-in-out infinite}
+.pw-orb--2{width:360px;height:360px;bottom:-120px;right:-100px;background:radial-gradient(circle,rgba(110,245,160,.28),transparent 70%);animation:driftB 17s ease-in-out infinite}
+.pw-orb--3{width:260px;height:260px;top:40%;left:55%;background:radial-gradient(circle,rgba(228,69,0,.25),transparent 70%);animation:driftC 20s ease-in-out infinite}
+@keyframes driftA{0%,100%{transform:translate(0,0)}50%{transform:translate(50px,40px)}}
+@keyframes driftB{0%,100%{transform:translate(0,0)}50%{transform:translate(-46px,-36px)}}
+@keyframes driftC{0%,100%{transform:translate(0,0)}50%{transform:translate(-40px,50px)}}
+.pw-ember{
+  position:absolute;bottom:-10px;width:5px;height:5px;border-radius:50%;
+  background:radial-gradient(circle,#d1ffe4,#1ed760 60%,transparent);
+  box-shadow:0 0 10px 2px rgba(30,215,96,.65);
+  opacity:0;animation:emberUp linear infinite;
+}
+@keyframes emberUp{
+  0%{opacity:0;transform:translateY(0) scale(.7)}
+  12%{opacity:.9}
+  100%{opacity:0;transform:translateY(-56vh) scale(1.15)}
+}
+.past-work__inner{max-width:1080px;margin:0 auto;position:relative;z-index:1}
+.project-category__title{
+  display:flex;align-items:center;justify-content:center;gap:18px;
+  font-family:var(--head);font-size:clamp(1.7rem,4vw,2.7rem);font-weight:800;
+  letter-spacing:-.03em;color:#fff;margin-bottom:44px;flex-wrap:wrap;
+}
+.pw-grad{
+  background:var(--grad-text);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent;
+}
+.pw-boxes{display:inline-flex;gap:6px}
+.pw-boxes i{
+  width:12px;height:12px;border-radius:3px;display:block;
+  background:var(--grad);opacity:.85;
+  animation:boxPulse 1.6s ease-in-out infinite;
+}
+.pw-boxes i:nth-child(2){animation-delay:.2s}
+.pw-boxes i:nth-child(3){animation-delay:.4s}
+@keyframes boxPulse{0%,100%{transform:scale(1);opacity:.5}50%{transform:scale(1.25);opacity:1}}
+.pw-icon-badge{
+  width:52px;height:52px;border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:linear-gradient(160deg,rgba(30,215,96,.30),rgba(30,215,96,.08));
+  border:1.5px solid rgba(30,215,96,.5);
+  box-shadow:0 0 26px rgba(30,215,96,.35);
+}
+.pw-icon-badge svg{width:26px;height:26px;stroke:#d1ffe4;fill:none;stroke-width:1.6}
+/* slider */
+.slider{position:relative;max-width:920px;margin:0 auto}
+.slider__frame{
+  position:relative;border-radius:26px;overflow:hidden;
+  border:1px solid rgba(30,215,96,.25);
+  background:#0d0d0d;
+  box-shadow:0 40px 90px -40px rgba(0,0,0,.9),0 0 60px -20px rgba(30,215,96,.35);
+}
+.slider__viewport{overflow:hidden}
+.slider__stage{display:flex;transition:transform .65s var(--ease)}
+.pw-slide{flex:0 0 100%;min-width:100%}
+.pw-browser{background:#111113}
+.pw-bar{
+  display:flex;align-items:center;gap:7px;padding:13px 16px;
+  background:#17171a;border-bottom:1px solid rgba(255,255,255,.06);
+}
+.pw-bar i{width:11px;height:11px;border-radius:50%;display:block}
+.pw-bar i:nth-child(1){background:#ff5f57}
+.pw-bar i:nth-child(2){background:#febc2e}
+.pw-bar i:nth-child(3){background:#28c840}
+.pw-bar .pw-url{
+  flex:1;margin-left:10px;height:22px;border-radius:99px;
+  background:#0d0d0f;border:1px solid rgba(255,255,255,.06);
+  font-size:11px;color:#6a6a6e;display:flex;align-items:center;padding:0 12px;
+  font-family:var(--body);
+}
+.pw-screen{
+  aspect-ratio:16/9.4;padding:clamp(18px,4vw,42px);
+  display:flex;flex-direction:column;justify-content:center;gap:14px;
+  position:relative;overflow:hidden;
+}
+.pw-screen--1{background:linear-gradient(135deg,#141420 0%,#1c1024 55%,#0e2a10 100%)}
+.pw-screen--2{background:linear-gradient(135deg,#0c1a1a 0%,#0f2420 55%,#132b10 100%)}
+.pw-screen--3{background:linear-gradient(135deg,#1a1024 0%,#241033 55%,#0f1030 100%)}
+.pw-screen--4{background:linear-gradient(135deg,#062412 0%,#0a3318 55%,#1a0f20 100%)}
+.pw-screen--5{background:linear-gradient(135deg,#0f1626 0%,#131f36 55%,#08222b 100%)}
+.pw-screen::before{
+  content:"";position:absolute;top:-40%;right:-20%;width:60%;height:120%;
+  background:radial-gradient(ellipse,rgba(30,215,96,.22),transparent 70%);
+  pointer-events:none;
+}
+.pw-mock-nav{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.pw-mock-dot{width:26px;height:26px;border-radius:8px;background:var(--grad)}
+.pw-mock-line{height:9px;border-radius:99px;background:rgba(255,255,255,.14)}
+.pw-mock-line.w25{width:25%}.pw-mock-line.w40{width:40%}.pw-mock-line.w55{width:55%}
+.pw-mock-line.w70{width:70%}.pw-mock-line.w90{width:90%}
+.pw-mock-line.accent{background:linear-gradient(90deg,#6ef7a0,rgba(30,215,96,.25));height:13px}
+.pw-mock-h{font-family:var(--head);font-weight:800;font-size:clamp(18px,3.4vw,34px);letter-spacing:-1.5px;color:#fff;max-width:70%}
+.pw-mock-h span{color:var(--orange-soft)}
+.pw-mock-btn{
+  align-self:flex-start;margin-top:6px;
+  padding:10px 24px;border-radius:99px;font-family:var(--head);
+  font-size:13px;font-weight:700;color:#fff;background:var(--grad);
+  box-shadow:0 8px 24px -6px rgba(30,215,96,.7);
+}
+.pw-mock-cards{display:flex;gap:10px;margin-top:8px}
+.pw-mock-card{
+  flex:1;height:clamp(48px,9vw,86px);border-radius:12px;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.10);
+  backdrop-filter:blur(4px);
+}
+.pw-mock-card:first-child{background:linear-gradient(160deg,rgba(30,215,96,.35),rgba(30,215,96,.12));border-color:rgba(30,215,96,.4)}
+.slider__nav{
+  position:absolute;top:50%;transform:translateY(-50%);z-index:5;
+  width:46px;height:46px;border-radius:50%;
+  border:1px solid rgba(255,255,255,.18);
+  background:rgba(10,10,10,.75);backdrop-filter:blur(8px);
+  color:#fff;display:flex;align-items:center;justify-content:center;
+  transition:background .25s,border-color .25s,transform .25s;
+}
+.slider__nav svg{width:20px;height:20px}
+.slider__nav:hover{background:var(--orange);border-color:var(--orange);transform:translateY(-50%) scale(1.08)}
+.slider__nav--prev{left:14px}
+.slider__nav--next{right:14px}
+.slider__dots{display:flex;justify-content:center;gap:9px;margin-top:22px}
+.slider__dots button{
+  width:10px;height:10px;border-radius:99px;border:none;
+  background:rgba(255,255,255,.22);transition:width .3s,background .3s;
+}
+.slider__dots button.active{width:30px;background:var(--grad)}
+
+/* ============================================================
+   CLIENT REVIEWS
+============================================================ */
+.cr-section{
+  position:relative;padding:90px 0 100px;
+  background:#070707;overflow:clip;
+}
+.cr-bg{position:absolute;inset:0;pointer-events:none}
+.cr-orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.4}
+.cr-orb--a{width:380px;height:380px;top:-100px;right:-80px;background:radial-gradient(circle,rgba(30,215,96,.30),transparent 70%);animation:driftB 16s ease-in-out infinite}
+.cr-orb--b{width:320px;height:320px;bottom:-110px;left:-90px;background:radial-gradient(circle,rgba(110,245,160,.24),transparent 70%);animation:driftA 19s ease-in-out infinite}
+.cr-head{position:relative;z-index:1;text-align:center;max-width:640px;margin:0 auto;padding:0 20px}
+.cr-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:8px 18px;border-radius:9999px;
+  background:rgba(30,215,96,.10);border:1px solid rgba(30,215,96,.30);
+  font-family:var(--head);font-size:.8rem;font-weight:700;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--orange-soft);margin-bottom:18px;
+}
+.cr-title{
+  font-family:var(--head);font-size:clamp(2rem,5vw,3.2rem);font-weight:800;
+  letter-spacing:-.03em;margin-bottom:14px;
+}
+.cr-title .grad{
+  background:var(--grad-text);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent;
+}
+.cr-sub{font-size:16px;line-height:1.7;color:#9a9a9a}
+/* scroll → cards fly in & collect into a stack */
+.cr-stack{position:relative;z-index:1;margin-top:44px}
+.cr-stack__sticky{
+  position:sticky;top:0;height:100vh;
+  display:flex;align-items:center;justify-content:center;
+  overflow:hidden;
+}
+.cr-stack .cr-card{
+  position:absolute;top:50%;left:50%;
+  width:min(372px,86vw);margin:0;
+  transform:translate(-50%,-50%);
+  transition:box-shadow .35s ease;
+  box-shadow:0 30px 60px -30px rgba(0,0,0,.85);
+}
+.cr-stack.js .cr-card{opacity:0;will-change:transform,opacity}
+.cr-foot{
+  position:absolute;left:50%;bottom:26px;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:12px;
+  pointer-events:none;z-index:60;transition:opacity .45s ease;
+}
+.cr-hint{
+  font-family:var(--head);font-size:.78rem;font-weight:700;
+  letter-spacing:.16em;text-transform:uppercase;color:#8b8b8b;
+  display:flex;align-items:center;gap:9px;white-space:nowrap;
+  transition:opacity .3s linear;
+}
+.cr-hint .arr{display:inline-block;animation:hintBob 1.4s ease-in-out infinite;color:var(--orange-soft)}
+@keyframes hintBob{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+.cr-count{
+  font-family:var(--head);font-size:.86rem;font-weight:800;color:#d1ffe4;
+  background:rgba(20,20,22,.82);border:1px solid rgba(30,215,96,.40);
+  padding:9px 20px;border-radius:99px;backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  box-shadow:0 0 26px rgba(30,215,96,.22);
+}
+/* no-JS / reduced-motion fallback → simple vertical list */
+.cr-stack:not(.js){height:auto !important}
+.cr-stack:not(.js) .cr-stack__sticky{position:static;height:auto;flex-direction:column;gap:22px;padding:34px 20px;overflow:visible}
+.cr-stack:not(.js) .cr-card{position:relative;top:auto;left:auto;transform:none;opacity:1;width:min(380px,100%);margin:0}
+.cr-stack:not(.js) .cr-foot{display:none}
+.cr-card{
+  position:relative;display:flex;flex-direction:column;
+  width:min(360px,84vw);margin-right:24px;
+  padding:30px 28px 26px;border-radius:22px;
+  border:1.5px solid transparent;
+  background:
+    linear-gradient(#141416,#141416) padding-box,
+    conic-gradient(from var(--angle),rgba(30,215,96,.05) 0deg,rgba(30,215,96,.05) 240deg,rgba(30,215,96,.55) 310deg,rgba(110,245,160,.9) 345deg,rgba(30,215,96,.05) 360deg) border-box;
+  animation:angleSpin 6s linear infinite;
+  transition:transform .4s var(--ease),box-shadow .4s ease;
+}
+.cr-card:nth-child(2n){animation-delay:-2s}
+.cr-card:nth-child(3n){animation-delay:-4s}
+.cr-card:hover{transform:translateY(-8px);box-shadow:0 24px 54px -26px rgba(30,215,96,.55)}
+.cr-qicon{width:34px;height:34px;color:rgba(30,215,96,.55);margin-bottom:12px;fill:currentColor}
+.cr-stars{display:flex;gap:4px;margin-bottom:14px}
+.cr-star{width:17px;height:17px;fill:url(#cr-star-grad)}
+.cr-quote{
+  font-size:14.7px;line-height:1.7;color:#c9c9c9;margin-bottom:20px;flex:1;
+}
+.cr-person{display:flex;align-items:center;gap:13px}
+.cr-avatar{
+  width:44px;height:44px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--head);font-weight:800;font-size:.9rem;color:#fff;
+  background:var(--grad);
+  box-shadow:0 0 0 3px rgba(30,215,96,.25);
+}
+.cr-name{font-family:var(--head);font-weight:700;font-size:.97rem;color:#fff;display:block}
+.cr-role{font-size:12.5px;color:#8b8b8b}
+
+/* ============================================================
+   FAQ
+============================================================ */
+.pf-faq{
+  position:relative;background:#070707;color:#fff;
+  padding:clamp(56px,8vw,96px) 20px;overflow-x:clip;isolation:isolate;
+}
+.pf-faq__inner{
+  max-width:1080px;margin:0 auto;
+  display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.4fr);
+  gap:clamp(30px,5vw,64px);align-items:start;
+}
+.pf-faq__aside{position:sticky;top:110px}
+.pf-faq__badge{
+  display:inline-block;padding:8px 18px;border-radius:9999px;
+  background:rgba(30,215,96,.10);border:1px solid rgba(30,215,96,.30);
+  font-family:var(--head);font-size:.8rem;font-weight:700;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--orange-soft);margin-bottom:18px;
+}
+.pf-faq__title{
+  font-family:var(--head);font-size:clamp(1.9rem,4vw,2.9rem);font-weight:800;
+  letter-spacing:-.03em;line-height:1.12;margin-bottom:14px;
+}
+.pf-grad{
+  background:var(--grad-text);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent;
+}
+.pf-faq__desc{font-size:15.5px;line-height:1.7;color:#8b8b8b}
+.pf-faq__list{display:flex;flex-direction:column;gap:14px;min-width:0}
+.pf-faq__item{
+  background:linear-gradient(180deg,#1b1b1d,#141415);
+  border:1px solid rgba(255,255,255,.07);
+  border-radius:20px;overflow:hidden;
+  transition:border-color .3s ease;
+}
+.pf-faq__item.is-open{border-color:rgba(30,215,96,.40)}
+.pf-faq__q{
+  appearance:none;-webkit-appearance:none;
+  display:flex;align-items:center;justify-content:space-between;gap:20px;
+  width:100%;margin:0;padding:22px 24px;border:0;background:none;
+  color:#fff;font-family:var(--head);font-size:17.5px;font-weight:600;
+  line-height:1.4;text-align:left;cursor:pointer;
+}
+.pf-faq__icon{
+  position:relative;width:22px;height:22px;flex-shrink:0;
+}
+.pf-faq__icon::before,.pf-faq__icon::after{
+  content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  background:var(--orange-soft);border-radius:2px;transition:transform .35s var(--ease);
+}
+.pf-faq__icon::before{width:16px;height:2.5px}
+.pf-faq__icon::after{width:2.5px;height:16px}
+.pf-faq__item.is-open .pf-faq__icon::after{transform:translate(-50%,-50%) rotate(90deg);opacity:0}
+.pf-faq__a{
+  max-height:0;overflow:hidden;
+  transition:max-height .5s var(--ease);
+}
+.pf-faq__a p{
+  padding:0 24px 22px;font-size:15px;line-height:1.75;color:#a9a9a9;
+}
+
+/* ============================================================
+   CTA
+============================================================ */
+.pf-cta{
+  position:relative;background:#0a0a0a;color:#fff;
+  padding:clamp(64px,9vw,110px) 20px;overflow:hidden;isolation:isolate;
+  text-align:center;
+}
+.pf-cta__glow{
+  position:absolute;top:-160px;left:50%;transform:translateX(-50%);
+  width:760px;height:420px;pointer-events:none;
+  background:radial-gradient(ellipse at center,rgba(30,215,96,.16),transparent 70%);
+}
+.pf-cta__inner{max-width:760px;margin:0 auto;position:relative;z-index:1}
+.pf-cta__badge{
+  display:inline-block;padding:9px 22px;border-radius:9999px;
+  background:rgba(30,215,96,.10);border:1px solid rgba(30,215,96,.30);
+  font-family:var(--head);font-size:.82rem;font-weight:700;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--orange-soft);margin-bottom:22px;
+}
+.pf-cta__title{
+  font-family:var(--head);font-size:clamp(2.1rem,5.5vw,3.6rem);font-weight:800;
+  letter-spacing:-.035em;line-height:1.08;margin-bottom:18px;
+}
+.pf-cta__desc{
+  font-size:clamp(15px,1.7vw,17px);line-height:1.75;color:#b0b0b0;
+  max-width:640px;margin:0 auto 16px;
+}
+.pf-cta__services{
+  font-family:var(--head);font-size:.95rem;font-weight:600;
+  color:var(--orange-soft);margin-bottom:34px;letter-spacing:.02em;
+}
+.pf-cta__actions{display:flex;justify-content:center}
+.pf-cta__btn{
+  position:relative;appearance:none;
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  padding:16px 36px;border:none;border-radius:9999px;
+  font-family:var(--head);font-size:1.02rem;font-weight:700;color:#fff;
+  text-shadow:0 1px 2px rgba(0,60,25,.35);
+  background:var(--grad);
+  box-shadow:0 10px 30px -4px rgba(30,215,96,.6),0 0 40px -5px rgba(30,215,96,.3),inset 0 1px 2px rgba(255,255,255,.4);
+  overflow:hidden;
+  transition:transform .3s var(--ease),box-shadow .3s ease;
+}
+.pf-cta__btn::after{
+  content:"";position:absolute;top:0;bottom:0;left:0;width:55%;
+  background:linear-gradient(110deg,transparent 20%,rgba(255,255,255,.4) 50%,transparent 80%);
+  transform:translateX(-130%);
+  animation:btnShine 4.2s ease-in-out infinite;
+  pointer-events:none;
+}
+@keyframes btnShine{0%,60%{transform:translateX(-130%)}100%{transform:translateX(330%)}}
+.pf-cta__btn svg{width:18px;height:18px;transition:transform .25s var(--ease)}
+.pf-cta__btn:hover{
+  transform:translateY(-3px) scale(1.03);
+  box-shadow:0 16px 38px -2px rgba(30,215,96,.8),0 0 55px 0 rgba(30,215,96,.45),inset 0 1px 2px rgba(255,255,255,.4);
+}
+.pf-cta__btn:hover svg{transform:translateX(4px)}
+.pf-cta__btn:active{transform:translateY(0) scale(.98)}
+
+/* ============================================================
+   FOOTER
+============================================================ */
+.pf-foot{
+  position:relative;background:#070707;color:#fff;
+  padding:clamp(48px,7vw,72px) 24px clamp(40px,6vw,60px);
+  border-top:1px solid rgba(255,255,255,.07);
+  text-align:center;overflow:hidden;
+}
+.pf-foot__name{
+  font-family:var(--head);font-size:clamp(2rem,5vw,3rem);font-weight:800;
+  letter-spacing:-.03em;
+}
+.pf-foot__name span{
+  background:var(--grad-text);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent;
+}
+.pf-foot__role{color:#9a9a9a;font-size:15px;margin-top:6px}
+.pf-foot__connect{
+  font-family:var(--head);font-weight:700;font-size:1.05rem;
+  color:var(--orange-soft);margin-top:30px;margin-bottom:16px;
+}
+.pf-foot__social{
+  display:flex;justify-content:center;gap:16px;list-style:none;margin-bottom:22px;
+}
+.pf-foot__link{
+  width:52px;height:52px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.03));
+  border:1px solid rgba(255,255,255,.12);
+  color:#d6d6d6;
+  transition:transform .3s var(--ease),border-color .3s,color .3s,box-shadow .3s;
+}
+.pf-foot__link svg{width:23px;height:23px}
+.pf-foot__link--img{background:none;border:none;padding:0;width:auto;height:auto;border-radius:0}
+.pf-foot__link--img img{
+  width:36px;height:36px;display:block;object-fit:contain;
+  filter:drop-shadow(0 4px 12px rgba(0,0,0,.55));
+  transition:transform .3s var(--ease);
+}
+.pf-foot__link--img:hover{transform:translateY(-5px);box-shadow:none;background:none;border:none}
+.pf-foot__link--img:hover img{transform:scale(1.15)}
+.pf-foot__link:hover{
+  transform:translateY(-5px);
+  color:#fff;border-color:rgba(30,215,96,.6);
+  box-shadow:0 12px 30px -10px rgba(30,215,96,.7);
+}
+.pf-foot__yt{
+  font-family:var(--head);font-size:.92rem;font-weight:600;color:#b9b9b9;
+  margin-bottom:6px;
+}
+.pf-foot__yt a{color:var(--orange-soft);transition:color .25s}
+.pf-foot__yt a:hover{color:#fff}
+.pf-foot__mail{font-size:14px;margin-top:14px}
+.pf-foot__mail a{color:#b9b9b9;text-decoration:none;transition:color .25s}
+.pf-foot__mail a:hover{color:var(--orange-soft)}
+.pf-foot__copy{
+  margin-top:30px;padding-top:22px;
+  border-top:1px solid rgba(255,255,255,.06);
+  font-size:13px;color:#6a6a6a;
+}
+
+/* ============================================================
+   HIRE MODAL
+============================================================ */
+.hm{position:fixed;inset:0;z-index:10001;display:flex;align-items:center;justify-content:center;padding:16px}
+.hm[hidden]{display:none}
+.hm__backdrop{
+  position:absolute;inset:0;background:rgba(0,0,0,.72);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  animation:fadeIn .3s ease;
+}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.hm__card{
+  position:relative;width:100%;max-width:480px;
+  max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);
+  overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:34px 26px 26px;border-radius:24px;
+  background:linear-gradient(180deg,#171719 0%,#0e0e10 100%);
+  border:1px solid rgba(30,215,96,.28);
+  box-shadow:0 30px 80px rgba(0,0,0,.7),0 0 60px rgba(30,215,96,.12);
+  animation:hmPop .35s var(--ease);
+}
+@keyframes hmPop{from{opacity:0;transform:scale(.92) translateY(16px)}to{opacity:1;transform:none}}
+.hm__close{
+  position:absolute;top:14px;right:16px;width:38px;height:38px;
+  border-radius:50%;border:1px solid rgba(255,255,255,.14);
+  background:rgba(255,255,255,.06);color:#fff;font-size:1.4rem;line-height:1;
+  display:flex;align-items:center;justify-content:center;
+  transition:background .25s,transform .25s;
+}
+.hm__close:hover{background:rgba(30,215,96,.25);transform:rotate(90deg)}
+.hm__title{
+  margin:0 0 6px;text-align:center;color:#fff;
+  font-family:var(--head);font-size:clamp(28px,6vw,36px);
+  font-weight:800;letter-spacing:-1px;
+}
+.hm__title span{
+  background:var(--grad-text);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent;
+}
+.hm__sub{text-align:center;font-size:14.5px;color:#9a9a9a;margin-bottom:24px}
+
+/* ============================================================
+   FORMS
+============================================================ */
+.field{margin-bottom:20px}
+.field label{display:block;font-size:14px;color:#d8d8d8;margin-bottom:8px;font-weight:500}
+.field input,.field select,.field textarea{
+  width:100%;padding:14px 18px;
+  background:#141414;border:1px solid rgba(255,255,255,.08);
+  border-radius:12px;color:#fff;font-size:15px;font-family:var(--body);
+  transition:border-color .25s,box-shadow .25s,background .25s;outline:none;
+}
+.field select{
+  appearance:none;-webkit-appearance:none;cursor:pointer;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b0b0b0' stroke-width='2'><polyline points='6 9 12 15 18 9'/></svg>");
+  background-repeat:no-repeat;background-position:right 16px center;background-size:18px;
+  padding-right:44px;
+}
+.field input::placeholder{color:#5a5a5a}
+.field input:focus,.field select:focus,.field textarea:focus{
+  border-color:var(--orange);box-shadow:0 0 0 3px rgba(30,215,96,.15);background:#161616;
+}
+.field .err{display:none;color:#ff5757;font-size:12.5px;margin-top:7px}
+.field.error input,.field.error select{border-color:#ff5757;box-shadow:0 0 0 3px rgba(255,87,87,.12)}
+.field.error .err{display:block}
+.form-status{margin-top:12px;font-size:14px;min-height:1em;text-align:center}
+.form-status.ok{color:#7ddea0}
+.form-status.bad{color:#ff5757}
+.form-submit{width:100%;margin-top:4px}
+[hidden]{display:none!important}
+.conditional-fields{min-width:0;margin:4px 0 20px;padding:20px 16px 0;border:1px solid rgba(30,215,96,.2);border-radius:16px;background:rgba(30,215,96,.025)}
+.conditional-fields legend{padding:0 7px;font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--orange-soft)}
+.field textarea{resize:vertical;min-height:86px;line-height:1.6}
+.field textarea::placeholder{color:#666}
+.field.error textarea{border-color:#ff5757;box-shadow:0 0 0 3px rgba(255,87,87,.12)}
+
+/* ============================================================
+   PAGE VIEW (Book a Call)
+============================================================ */
+.page-view{display:none}
+.page-view.sp-open{display:block;animation:viewIn .4s var(--ease)}
+@keyframes viewIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+body.sp-active{overflow:hidden}
+.subheader{
+  position:sticky;top:0;z-index:1000;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 26px;
+  background:rgba(10,10,10,.94);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border-bottom:1px solid rgba(30,215,96,.15);
+}
+.back-btn{
+  font-family:var(--head);font-weight:700;font-size:.98rem;color:#fff;
+  padding:10px 22px;border-radius:9999px;
+  border:1.5px solid rgba(255,255,255,.3);
+  transition:background .25s,border-color .25s,transform .25s;
+}
+.back-btn:hover{background:rgba(255,255,255,.1);border-color:#fff;transform:translateX(-4px)}
+.form-wrap{max-width:540px;margin:55px auto 90px;padding:0 20px}
+.form-wrap h2{
+  font-family:var(--head);font-size:clamp(30px,5vw,44px);font-weight:800;
+  letter-spacing:-1.5px;color:#fff;margin-bottom:8px;text-align:center;
+}
+.form-wrap h2 span{
+  background:var(--grad-text);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent;
+}
+.form-sub{text-align:center;color:#9a9a9a;font-size:15.5px;margin-bottom:32px}
+
+/* overlay panels sit above main content */
+#bookView{position:fixed;inset:0;z-index:10000;background:#0a0a0a;overflow-y:auto}
+
+/* ============================================================
+   RESPONSIVE
+============================================================ */
+@media (max-width:1280px){
+  .nav-links{display:none}.hamburger{display:flex}.nav-start{gap:18px}.navbar{gap:14px}
+}
+@media (max-width:960px){
+  .nav-links,.nav-book{display:none}.hamburger{display:flex}
+}
+@media (max-width:1024px){
+  .services__grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:860px){
+  .nav-links,.nav-book{display:none}
+  .hamburger{display:flex}
+  .pf-faq__inner{grid-template-columns:1fr}
+  .pf-faq__aside{position:static;text-align:center}
+}
+@media (max-width:640px){
+  .navbar{padding:14px 18px}
+  .nav-logo{font-size:24px}
+  .hero{padding:44px 18px 64px;min-height:auto}
+  .hero h1{letter-spacing:-1.4px}
+  .hero-buttons{gap:12px}
+  .btn-hire,.btn-outline{padding:14px 28px;font-size:.95rem}
+  .stats-grid{gap:14px}
+  .stat-card{padding:26px 10px;border-radius:20px}
+  .services__grid{grid-template-columns:minmax(0,1fr)}
+  .slider__nav{width:38px;height:38px}
+  .pf-faq__q{padding:18px;font-size:16px;gap:14px}
+  .hm__card{padding:28px 20px 22px}
+}
+@media (max-width:480px){
+  .navbar{padding:12px;gap:8px}
+  .nav-logo--img img{height:38px;width:38px;border-radius:10px}
+  .nav-hire{padding:11px 14px;font-size:.8rem;gap:0}.nav-hire svg{display:none}
+  .nav-actions{gap:4px}.language-switch{padding:6px 3px;gap:0}
+  .language-switch>svg{display:none}.language-switch select{width:60px;font-size:10.5px;padding-right:11px}
+  .hamburger{width:28px;padding:4px;gap:5px}.hamburger span{width:20px;height:2px}
+  .hamburger.active span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+  .hamburger.active span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+  .subheader{padding:12px;gap:8px}.subheader .nav-logo{font-size:17px;letter-spacing:-.7px}
+  .subheader .back-btn{padding:9px 14px;font-size:.85rem}
+  .splash-logo{letter-spacing:-2px}
+}
+@media (max-width:420px){
+  .stats-grid{grid-template-columns:repeat(2,1fr);gap:10px}
+  .stat-card h2{font-size:20px}
+  .stat-card p{font-size:12px}
+  .stat-card .icon{width:44px;height:44px}
+}
+
+/* Respect users who turn animations off */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+  html{scroll-behavior:auto}
+  .reveal{opacity:1;transform:none}
+  .service-card{opacity:1;translate:none}
+}
+</style>
 </head>
 <body>
-<svg class="defs" aria-hidden="true" focusable="false" width="0" height="0">
-  <defs>
-    <linearGradient id="y-light" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFDE8"/><stop offset="1" stop-color="#FFF355"/></linearGradient>
-<linearGradient id="y-top" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF94D"/><stop offset=".55" stop-color="#FFEE00"/><stop offset="1" stop-color="#E6D500"/></linearGradient>
-<linearGradient id="y-mid" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F5E000"/><stop offset="1" stop-color="#C9A900"/></linearGradient>
-<linearGradient id="y-dark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C9A900"/><stop offset="1" stop-color="#8A6E00"/></linearGradient>
-<linearGradient id="p-light" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#DDD6FE"/><stop offset="1" stop-color="#A78BFA"/></linearGradient>
-<linearGradient id="p-top" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B794FF"/><stop offset=".55" stop-color="#8B5CF6"/><stop offset="1" stop-color="#7C3AED"/></linearGradient>
-<linearGradient id="p-mid" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8B5CF6"/><stop offset="1" stop-color="#6D28D9"/></linearGradient>
-<linearGradient id="p-dark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5B21B6"/><stop offset="1" stop-color="#3B1473"/></linearGradient>
-    <filter id="bevel" x="-10%" y="-25%" width="120%" height="160%">
-      <feGaussianBlur in="SourceAlpha" stdDeviation="2" result="blur"/>
-      <feSpecularLighting in="blur" surfaceScale="4" specularConstant="1.05" specularExponent="18" lighting-color="#FFFDE0" result="spec">
-        <feDistantLight azimuth="225" elevation="50"/>
-      </feSpecularLighting>
-      <feComposite in="spec" in2="SourceAlpha" operator="in" result="specIn"/>
-      <feComposite in="SourceGraphic" in2="specIn" operator="arithmetic" k1="0" k2="1" k3="1" k4="0"/>
-    </filter>
-    <filter id="slab-bevel" x="-10%" y="-25%" width="120%" height="160%">
-      <feGaussianBlur in="SourceAlpha" stdDeviation="5" result="blur"/>
-      <feSpecularLighting in="blur" surfaceScale="7" specularConstant="1.15" specularExponent="20" lighting-color="#F3E8FF" result="spec">
-        <feDistantLight azimuth="225" elevation="45"/>
-      </feSpecularLighting>
-      <feComposite in="spec" in2="SourceAlpha" operator="in" result="specIn"/>
-      <feComposite in="SourceGraphic" in2="specIn" operator="arithmetic" k2="1" k3="1"/>
-    </filter>
-    <symbol id="s-cube-y" viewBox="0 0 120 120">
-  <ellipse cx="60" cy="108" rx="38" ry="7" fill="rgba(0,0,0,.24)"/>
-  <path d="M60 14 102 37 60 60 18 37Z" fill="url(#y-light)"/>
-  <path d="M18 37 60 60 60 102 18 79Z" fill="url(#y-mid)"/>
-  <path d="M60 60 102 37 102 79 60 102Z" fill="url(#y-dark)"/>
-  <path d="M18 37 60 60 102 37M60 60V102" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="1.5" stroke-linejoin="round"/>
-    </symbol>
-    <symbol id="s-cube-p" viewBox="0 0 120 120">
-  <ellipse cx="60" cy="108" rx="38" ry="7" fill="rgba(0,0,0,.24)"/>
-  <path d="M60 14 102 37 60 60 18 37Z" fill="url(#p-light)"/>
-  <path d="M18 37 60 60 60 102 18 79Z" fill="url(#p-mid)"/>
-  <path d="M60 60 102 37 102 79 60 102Z" fill="url(#p-dark)"/>
-  <path d="M18 37 60 60 102 37M60 60V102" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="1.5" stroke-linejoin="round"/>
-    </symbol>
-    <symbol id="s-gem-y" viewBox="0 0 120 120">
-  <ellipse cx="60" cy="108" rx="34" ry="7" fill="rgba(0,0,0,.24)"/>
-  <path d="M34 22H86L108 46 60 104 12 46Z" fill="url(#y-mid)"/>
-  <path d="M34 22 46 46H74L86 22Z" fill="url(#y-light)"/>
-  <path d="M12 46H46L60 104Z" fill="url(#y-light)"/>
-  <path d="M46 46H74L60 104Z" fill="url(#y-top)"/>
-  <path d="M74 46H108L60 104Z" fill="url(#y-dark)"/>
-  <path d="M12 46H108M34 22 46 46M86 22 74 46" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="1.5"/>
-    </symbol>
-    <symbol id="s-gem-p" viewBox="0 0 120 120">
-  <ellipse cx="60" cy="108" rx="34" ry="7" fill="rgba(0,0,0,.24)"/>
-  <path d="M34 22H86L108 46 60 104 12 46Z" fill="url(#p-mid)"/>
-  <path d="M34 22 46 46H74L86 22Z" fill="url(#p-light)"/>
-  <path d="M12 46H46L60 104Z" fill="url(#p-light)"/>
-  <path d="M46 46H74L60 104Z" fill="url(#p-top)"/>
-  <path d="M74 46H108L60 104Z" fill="url(#p-dark)"/>
-  <path d="M12 46H108M34 22 46 46M86 22 74 46" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="1.5"/>
-    </symbol>
-    <symbol id="s-coin-y" viewBox="0 0 120 120">
-  <ellipse cx="60" cy="110" rx="34" ry="6" fill="rgba(0,0,0,.24)"/>
-  <path d="M22 74V88c0 12 17 20 38 20s38-8 38-20V74Z" fill="url(#y-dark)"/>
-  <ellipse cx="60" cy="74" rx="38" ry="13" fill="url(#y-mid)"/>
-  <path d="M22 54V68c0 12 17 20 38 20s38-8 38-20V54Z" fill="url(#y-dark)"/>
-  <ellipse cx="60" cy="54" rx="38" ry="13" fill="url(#y-top)"/>
-  <ellipse cx="60" cy="54" rx="23" ry="7" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>
-    </symbol>
-    <symbol id="s-coin-p" viewBox="0 0 120 120">
-  <ellipse cx="60" cy="110" rx="34" ry="6" fill="rgba(0,0,0,.24)"/>
-  <path d="M22 74V88c0 12 17 20 38 20s38-8 38-20V74Z" fill="url(#p-dark)"/>
-  <ellipse cx="60" cy="74" rx="38" ry="13" fill="url(#p-mid)"/>
-  <path d="M22 54V68c0 12 17 20 38 20s38-8 38-20V54Z" fill="url(#p-dark)"/>
-  <ellipse cx="60" cy="54" rx="38" ry="13" fill="url(#p-top)"/>
-  <ellipse cx="60" cy="54" rx="23" ry="7" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>
-    </symbol>
-    <symbol id="s-spark-y" viewBox="0 0 120 120">
-  <ellipse cx="60" cy="108" rx="28" ry="6" fill="rgba(0,0,0,.24)"/>
-  <path d="M60 18c3 31 17 45 48 48-31 3-45 17-48 48-3-31-17-45-48-48 31-3 45-17 48-48Z" fill="url(#y-dark)" transform="translate(0 9)"/>
-  <path d="M60 12c3 31 17 45 48 48-31 3-45 17-48 48-3-31-17-45-48-48 31-3 45-17 48-48Z" fill="url(#y-top)"/>
-  <path d="M60 12c3 31 17 45 48 48-31 3-45 17-48 48Z" fill="url(#y-light)" opacity=".55"/>
-    </symbol>
-    <symbol id="s-spark-p" viewBox="0 0 120 120">
-  <ellipse cx="60" cy="108" rx="28" ry="6" fill="rgba(0,0,0,.24)"/>
-  <path d="M60 18c3 31 17 45 48 48-31 3-45 17-48 48-3-31-17-45-48-48 31-3 45-17 48-48Z" fill="url(#p-dark)" transform="translate(0 9)"/>
-  <path d="M60 12c3 31 17 45 48 48-31 3-45 17-48 48-3-31-17-45-48-48 31-3 45-17 48-48Z" fill="url(#p-top)"/>
-  <path d="M60 12c3 31 17 45 48 48-31 3-45 17-48 48Z" fill="url(#p-light)" opacity=".55"/>
-    </symbol>
-    <symbol id="s-play-y" viewBox="0 0 120 120">
-  <ellipse cx="60" cy="108" rx="30" ry="6" fill="rgba(0,0,0,.24)"/>
-  <path d="M38 26 100 60 38 94Z" fill="url(#y-dark)" stroke="url(#y-dark)" stroke-width="8" stroke-linejoin="round" transform="translate(4 9)"/>
-  <path d="M38 22 100 56 38 90Z" fill="url(#y-top)" stroke="url(#y-light)" stroke-width="4" stroke-linejoin="round"/>
-  <path d="M38 22 100 56 38 56Z" fill="url(#y-light)" opacity=".45"/>
-    </symbol>
-    <symbol id="s-play-p" viewBox="0 0 120 120">
-  <ellipse cx="60" cy="108" rx="30" ry="6" fill="rgba(0,0,0,.24)"/>
-  <path d="M38 26 100 60 38 94Z" fill="url(#p-dark)" stroke="url(#p-dark)" stroke-width="8" stroke-linejoin="round" transform="translate(4 9)"/>
-  <path d="M38 22 100 56 38 90Z" fill="url(#p-top)" stroke="url(#p-light)" stroke-width="4" stroke-linejoin="round"/>
-  <path d="M38 22 100 56 38 56Z" fill="url(#p-light)" opacity=".45"/>
-    </symbol>
-    <symbol id="s-bolt-y" viewBox="0 0 120 120">
-  <ellipse cx="60" cy="110" rx="26" ry="6" fill="rgba(0,0,0,.24)"/>
-  <path d="M70 10 30 66h24l-8 42 42-58H63Z" fill="url(#y-dark)" transform="translate(5 8)"/>
-  <path d="M70 10 30 66h24l-8 42 42-58H63Z" fill="url(#y-top)"/>
-  <path d="M70 10 38 62h16Z" fill="url(#y-light)" opacity=".55"/>
-    </symbol>
-    <symbol id="s-bolt-p" viewBox="0 0 120 120">
-  <ellipse cx="60" cy="110" rx="26" ry="6" fill="rgba(0,0,0,.24)"/>
-  <path d="M70 10 30 66h24l-8 42 42-58H63Z" fill="url(#p-dark)" transform="translate(5 8)"/>
-  <path d="M70 10 30 66h24l-8 42 42-58H63Z" fill="url(#p-top)"/>
-  <path d="M70 10 38 62h16Z" fill="url(#p-light)" opacity=".55"/>
-    </symbol>
-  </defs>
-</svg>
 
-<main>
-  <section class="hero">
-    <div class="mark" id="mark" title="ARFA CUT">
-      <div class="slab" aria-hidden="true"></div>
-      <h1 class="text" aria-label="ARFA CUT"><span style="--d:0.00s">A</span><span style="--d:0.09s">R</span><span style="--d:0.18s">F</span><span style="--d:0.27s">A</span><span style="--d:0.36s">&nbsp;</span><span style="--d:0.45s">C</span><span style="--d:0.54s">U</span><span style="--d:0.63s">T</span></h1>
+<!-- ================= SPLASH ================= -->
+<div id="splash">
+  <div class="splash-logo">ARFA<span>.</span>CUT</div>
+  <p class="splash-subtitle">AI Animation Video Maker · One-Time ₹149</p>
+</div>
+
+<!-- ================= MAIN VIEW ================= -->
+<div id="viewHome" class="page-view" style="display:block">
+
+  <!-- ============ HEADER ============ -->
+  <header class="header">
+    <nav class="navbar" aria-label="Main navigation">
+      <div class="nav-start">
+        <a href="#home" class="nav-logo--img" aria-label="ARFA CUT home">
+        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj4KPGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNmVmN2EwIi8+PHN0b3Agb2Zmc2V0PSIuNSIgc3RvcC1jb2xvcj0iIzFlZDc2MCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzBlOWY0NSIvPjwvbGluZWFyR3JhZGllbnQ+CjxyYWRpYWxHcmFkaWVudCBpZD0iYmciIGN4PSI1MCUiIGN5PSIzNSUiIHI9Ijc1JSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMTgyNTFkIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMGEwYTBhIi8+PC9yYWRpYWxHcmFkaWVudD48L2RlZnM+CjxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iMTEyIiBmaWxsPSJ1cmwoI2JnKSIvPgo8cGF0aCBkPSJNMjU2IDcyIDQzMiAzOThIODBaIiBmaWxsPSJub25lIiBzdHJva2U9InVybCgjZykiIHN0cm9rZS13aWR0aD0iMjgiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KPHBhdGggZD0iTTI1NiAxNjIgMzQ4IDMzMkgxNjRaIiBmaWxsPSJ1cmwoI2cpIi8+CjxwYXRoIGQ9Ik0yMTggMjgyaDc2bC0zOCA2NFoiIGZpbGw9IiMwYTBhMGEiLz4KPC9zdmc+" alt="ARFA CUT logo" width="48" height="48">
+      </a>
+        <ul class="nav-links"><li><a href="#home" data-i18n="nav.home">Home</a></li>
+<li><a href="#about" data-i18n="nav.about">About</a></li>
+<li><a href="#services" data-i18n="nav.services">Features</a></li>
+<li><a href="#cr-client-reviews" data-i18n="nav.cr-client-reviews">Reviews</a></li></ul>
+      </div>
+      <button type="button" class="contact-btn nav-hire" id="navHireBtn" data-open-hire aria-haspopup="dialog" aria-controls="hireModal">
+        <span data-i18n="nav.hire">Buy Now ₹149</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+      </button>
+      <div class="nav-actions">
+        <label class="language-switch">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18z"/></svg>
+          <select id="languageSelect" data-language-select aria-label="Website language"><option value="en" selected>English</option><option value="hinglish">Hinglish</option></select>
+        </label>
+        <a href="#book" class="nav-book" data-i18n="nav.book">Get Help</a>
+        <button type="button" class="hamburger" id="hamburger" aria-label="Menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><span></span></button>
+      </div>
+    </nav>
+    <div class="mobile-menu" id="mobileMenu" inert>
+      <a href="#home" class="mobile-link" data-i18n="nav.home">Home</a>
+<a href="#about" class="mobile-link" data-i18n="nav.about">About</a>
+<a href="#services" class="mobile-link" data-i18n="nav.services">Features</a>
+<a href="#cr-client-reviews" class="mobile-link" data-i18n="nav.cr-client-reviews">Reviews</a>
+      <button type="button" class="mobile-link mobile-cta" data-open-hire aria-haspopup="dialog"><span data-i18n="nav.hire">Buy Now ₹149</span></button>
+      <a href="#book" class="mobile-link mobile-cta" data-i18n="nav.book">Get Help</a>
     </div>
-    <a class="cta" id="cta" href="#" target="_blank" rel="noopener" aria-label="ARFA CUT">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 10-12h-7z"/></svg>
-    </a>
-  </section>
+  </header>
 
-  <section class="deck" aria-label="ARFA CUT">
-    <div class="cards">
-        <article class="card yellow"><svg class="shape" viewBox="0 0 120 120" aria-hidden="true"><use href="#s-cube-y"/></svg></article>
-        <article class="card violet"><svg class="shape" viewBox="0 0 120 120" aria-hidden="true"><use href="#s-gem-p"/></svg></article>
-        <article class="card yellow"><svg class="shape" viewBox="0 0 120 120" aria-hidden="true"><use href="#s-coin-y"/></svg></article>
-        <article class="card violet"><svg class="shape" viewBox="0 0 120 120" aria-hidden="true"><use href="#s-spark-p"/></svg></article>
-        <article class="card yellow"><svg class="shape" viewBox="0 0 120 120" aria-hidden="true"><use href="#s-play-y"/></svg></article>
-        <article class="card violet"><svg class="shape" viewBox="0 0 120 120" aria-hidden="true"><use href="#s-bolt-p"/></svg></article>
+  <!-- ============ HERO ============ -->
+  <section class="hero" id="home">
+    <div class="hero-content">
+      <h1>
+        <span data-i18n="hero.lead">Write a</span> <span class="gradient-word" id="changingWord">Script</span><span data-i18n="hero.after"></span><br>
+        <span data-i18n="hero.build">Get an</span> <span class="gradient-word" data-i18n="hero.brand">animated video.</span>
+      </h1>
+<p data-i18n="hero.description">ARFA CUT turns your script into a motion-graphics video on Android — moving text, scenes, icons and 3D shapes. One-time payment ₹149, no watermark, no subscription.</p>
+      <div class="hero-logo" aria-hidden="true">
+        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj4KPGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNmVmN2EwIi8+PHN0b3Agb2Zmc2V0PSIuNSIgc3RvcC1jb2xvcj0iIzFlZDc2MCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzBlOWY0NSIvPjwvbGluZWFyR3JhZGllbnQ+CjxyYWRpYWxHcmFkaWVudCBpZD0iYmciIGN4PSI1MCUiIGN5PSIzNSUiIHI9Ijc1JSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMTgyNTFkIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMGEwYTBhIi8+PC9yYWRpYWxHcmFkaWVudD48L2RlZnM+CjxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iMTEyIiBmaWxsPSJ1cmwoI2JnKSIvPgo8cGF0aCBkPSJNMjU2IDcyIDQzMiAzOThIODBaIiBmaWxsPSJub25lIiBzdHJva2U9InVybCgjZykiIHN0cm9rZS13aWR0aD0iMjgiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KPHBhdGggZD0iTTI1NiAxNjIgMzQ4IDMzMkgxNjRaIiBmaWxsPSJ1cmwoI2cpIi8+CjxwYXRoIGQ9Ik0yMTggMjgyaDc2bC0zOCA2NFoiIGZpbGw9IiMwYTBhMGEiLz4KPC9zdmc+" alt="ARFA CUT logo" width="420" height="420">
+      </div>
+      <div class="hero-buttons">
+        <a class="btn-wa" href="https://pay.zapupi.com/s/629F01A492" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M13 2 4 14h7l-1 8 10-12h-7z"/></svg>
+          <span data-i18n="hero.whatsapp">Buy Now · ₹149</span>
+        </a>
+      </div>
     </div>
   </section>
-</main>
 
-<script src="/assets/js/main.js" defer></script>
+  <!-- ============ STATS ============ -->
+  <section class="stats-section" aria-label="Stats">
+    <div class="stats-grid">
+      <div class="stat-card" style="--i:0">
+        <span class="shine"></span>
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        </div>
+        <h2><span class="count" data-target="149" data-suffix="">149</span></h2>
+        <p data-i18n="stat.0.label">One-Time Price (₹)</p>
+        <span class="stat-card__specialty" data-i18n="stat.0.specialty">No Subscription</span>
+      </div>
+      <div class="stat-card" style="--i:1">
+        <span class="shine"></span>
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        </div>
+        <h2><span class="count" data-target="100" data-suffix="%">100%</span></h2>
+        <p data-i18n="stat.1.label">Clean Exports %</p>
+        <span class="stat-card__specialty" data-i18n="stat.1.specialty">No Watermark</span>
+      </div>
+      <div class="stat-card" style="--i:2">
+        <span class="shine"></span>
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+        <h2><span class="count" data-target="8" data-suffix="">8</span></h2>
+        <p data-i18n="stat.2.label">Video Themes</p>
+        <span class="stat-card__specialty" data-i18n="stat.2.specialty">Sunset · Neon · Gold</span>
+      </div>
+      <div class="stat-card" style="--i:3">
+        <span class="shine"></span>
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+        </div>
+        <h2><span class="count" data-target="9" data-suffix="">9</span></h2>
+        <p data-i18n="stat.3.label">Fonts Included</p>
+        <span class="stat-card__specialty" data-i18n="stat.3.specialty">Hindi + English</span>
+      </div>
+      <div class="stat-card" style="--i:4">
+        <span class="shine"></span>
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="8 6 3 12 8 18"/><polyline points="16 6 21 12 16 18"/></svg>
+        </div>
+        <h2><span class="count" data-target="2000" data-suffix="+">2000+</span></h2>
+        <p data-i18n="stat.4.label">Lucide Icons</p>
+        <span class="stat-card__specialty" data-i18n="stat.4.specialty">Built In</span>
+      </div>
+      <div class="stat-card" style="--i:5">
+        <span class="shine"></span>
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+        </div>
+        <h2><span class="count" data-target="3" data-suffix="+">3+</span></h2>
+        <p data-i18n="stat.5.label">3D Shape Packs</p>
+        <span class="stat-card__specialty" data-i18n="stat.5.specialty">Cube · Gem · Coin</span>
+      </div>
+      <div class="stat-card" style="--i:6">
+        <span class="shine"></span>
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26"/></svg>
+        </div>
+        <h2><span class="count" data-target="720" data-suffix="p">720p</span></h2>
+        <p data-i18n="stat.6.label">HD Export (p)</p>
+        <span class="stat-card__specialty" data-i18n="stat.6.specialty">MP4 for Reels</span>
+      </div>
+      <div class="stat-card" style="--i:7">
+        <span class="shine"></span>
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        </div>
+        <h2><span class="count" data-target="24" data-suffix="/7">24/7</span></h2>
+        <p data-i18n="stat.7.label">Instant Delivery</p>
+        <span class="stat-card__specialty" data-i18n="stat.7.specialty">APK After Payment</span>
+      </div>
+      <div class="stat-card" style="--i:8">
+        <span class="shine"></span>
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+        </div>
+        <h2><span class="count" data-target="0" data-suffix="+">0+</span></h2>
+        <p data-i18n="stat.8.label">Free Updates</p>
+        <span class="stat-card__specialty" data-i18n="stat.8.specialty">One-Time Purchase</span>
+      </div>
+      <div class="stat-card" style="--i:9">
+        <span class="shine"></span>
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>
+        </div>
+        <h2><span class="count" data-target="5" data-suffix="/5">5/5</span></h2>
+        <p data-i18n="stat.9.label">App Rating /5</p>
+        <span class="stat-card__specialty" data-i18n="stat.9.specialty">Made for Creators</span>
+      </div>
+        </div>
+  </section>
+
+  <!-- ============ ABOUT ============ -->
+  <section class="about" id="about" aria-labelledby="about-title">
+    <div class="about__glow" aria-hidden="true"></div>
+    <div class="about__grid" aria-hidden="true"></div>
+    <div class="container">
+      <header class="about__content reveal">
+        <div>
+          <p class="about__badge">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
+            </svg>
+            <span data-i18n="about.badge">About ARFA CUT</span>
+          </p>
+        </div>
+        <h2 class="about__title" id="about-title">
+          <span data-i18n="about.hello">Meet</span> <span class="about__name">ARFA CUT</span>
+        </h2>
+        <p class="about__subtitle" data-i18n="about.role">AI Animation Video Maker · Android App · by arfadev.in</p>
+<p class="about__description" data-i18n="about.description">Write your idea in English or Hinglish and get a ready MP4 with animated text, scenes, icons and 3D shapes. Check the scene plan, ask for changes in chat, and save the video straight to your phone.</p>
+      </header>
+    </div>
+
+    <!-- skills marquee -->
+    <div class="skills reveal">
+      <div class="skills__viewport" role="region" aria-label="Technical skills">
+        <div class="skills__track" id="skillsTrack">
+          <!-- set A -->
+          <article class="skill-card">
+            <div class="skill-card__head">
+              <div class="skill-card__icon">
+                <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="4" width="40" height="40" rx="9" fill="#141416" stroke="#1ed760" stroke-width="2"/><path d="M17 18l-7 6 7 6M31 18l7 6-7 6M27 14l-6 20" fill="none" stroke="#1ed760" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <h3 class="skill-card__name">AI Scene Planner</h3>
+              <span class="skill-card__percent" data-target="100">100%</span>
+            </div>
+            <div class="skill-card__bar" role="progressbar" aria-label="AI Scene Planner readiness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+              <span class="skill-card__fill" data-progress="100" style="--skill-progress:100%"></span>
+            </div>
+          </article>
+          <article class="skill-card">
+            <div class="skill-card__head">
+              <div class="skill-card__icon">
+                <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="13" y="4" width="22" height="40" rx="5" fill="#141416" stroke="#1ed760" stroke-width="2"/><rect x="17" y="9" width="14" height="26" rx="2" fill="rgba(30,215,96,.25)"/><circle cx="24" cy="39.5" r="2.2" fill="#1ed760"/></svg>
+              </div>
+              <h3 class="skill-card__name">Motion Graphics</h3>
+              <span class="skill-card__percent" data-target="98">98%</span>
+            </div>
+            <div class="skill-card__bar" role="progressbar" aria-label="Motion Graphics readiness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="98">
+              <span class="skill-card__fill" data-progress="98" style="--skill-progress:98%"></span>
+            </div>
+          </article>
+          <article class="skill-card">
+            <div class="skill-card__head">
+              <div class="skill-card__icon">
+                <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="4" width="40" height="40" rx="9" fill="#141416" stroke="#1ed760" stroke-width="2"/><path d="M15 30l9-14 9 14H15z" fill="none" stroke="#1ed760" stroke-width="2.4" stroke-linejoin="round"/><circle cx="24" cy="26" r="2.5" fill="#1ed760"/></svg>
+              </div>
+              <h3 class="skill-card__name">3D Shapes & Camera</h3>
+              <span class="skill-card__percent" data-target="95">95%</span>
+            </div>
+            <div class="skill-card__bar" role="progressbar" aria-label="3D Shapes & Camera readiness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="95">
+              <span class="skill-card__fill" data-progress="95" style="--skill-progress:95%"></span>
+            </div>
+          </article>
+          <article class="skill-card">
+            <div class="skill-card__head">
+              <div class="skill-card__icon">
+                <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="4" width="40" height="40" rx="9" fill="#141416" stroke="#1ed760" stroke-width="2"/><path d="M15 30l9-14 9 14H15z" fill="none" stroke="#1ed760" stroke-width="2.4" stroke-linejoin="round"/><circle cx="24" cy="26" r="2.5" fill="#1ed760"/></svg>
+              </div>
+              <h3 class="skill-card__name">Themes & Fonts</h3>
+              <span class="skill-card__percent" data-target="96">96%</span>
+            </div>
+            <div class="skill-card__bar" role="progressbar" aria-label="Themes & Fonts readiness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="96">
+              <span class="skill-card__fill" data-progress="96" style="--skill-progress:96%"></span>
+            </div>
+          </article>
+          <article class="skill-card">
+            <div class="skill-card__head">
+              <div class="skill-card__icon">
+                <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="4" width="40" height="40" rx="9" fill="#141416" stroke="#1ed760" stroke-width="2"/><path d="M15 30l9-14 9 14H15z" fill="none" stroke="#1ed760" stroke-width="2.4" stroke-linejoin="round"/><circle cx="24" cy="26" r="2.5" fill="#1ed760"/></svg>
+              </div>
+              <h3 class="skill-card__name">HD MP4 Export</h3>
+              <span class="skill-card__percent" data-target="100">100%</span>
+            </div>
+            <div class="skill-card__bar" role="progressbar" aria-label="HD MP4 Export readiness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+              <span class="skill-card__fill" data-progress="100" style="--skill-progress:100%"></span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SERVICES · ALL 10 ============ -->
+  <section class="services" id="services" aria-labelledby="services-title">
+    <div class="services__inner">
+      <header class="services__header reveal">
+        <span class="services__badge" data-i18n="services.badge">Inside the App</span>
+        <h2 class="services__title" id="services-title"><span data-i18n="services.my">Arfa Cut</span> <span class="grad" data-i18n="services.title">Features</span></h2>
+        <p class="services__intro" data-i18n="services.intro">Everything you need to turn a written idea into an animated reel — one app, one price, no subscriptions.</p>
+      </header>
+      <div class="services__grid">
+        <article class="service-card" style="--i:0">
+          <div class="service-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></div>
+          <h3 class="service-card__title" data-i18n="service.php.title">AI Scene Planner</h3>
+          <p class="service-card__text" data-i18n="service.php.text">Describe your idea and get a scene-by-scene video plan before the animation is built, so you stay in control.</p>
+          <ul class="service-card__tags"><li data-i18n="service.php.tag0">Script to plan</li><li data-i18n="service.php.tag1">Scene control</li><li data-i18n="service.php.tag2">Approve first</li></ul>
+          <button class="service-card__cta" type="button" data-hire-service="ARFA CUT App — ₹149" aria-haspopup="dialog"><span data-i18n="service.discuss">Buy Now</span><span aria-hidden="true">↗</span></button>
+        </article>
+        <article class="service-card" style="--i:1">
+          <div class="service-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4zM8 9h8M8 13h5"/><path d="M15 16l3 3 4-6"/></svg></div>
+          <h3 class="service-card__title" data-i18n="service.kotlin.title">Animated Text &amp; Scenes</h3>
+          <p class="service-card__text" data-i18n="service.kotlin.text">Moving titles, captions, counters and smooth transitions that make every reel look professionally made.</p>
+          <ul class="service-card__tags"><li data-i18n="service.kotlin.tag0">Kinetic text</li><li data-i18n="service.kotlin.tag1">Transitions</li><li data-i18n="service.kotlin.tag2">9:16 · 1:1 · 16:9</li></ul>
+          <button class="service-card__cta" type="button" data-hire-service="ARFA CUT App — ₹149" aria-haspopup="dialog"><span data-i18n="service.discuss">Buy Now</span><span aria-hidden="true">↗</span></button>
+        </article>
+        <article class="service-card" style="--i:2">
+          <div class="service-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg></div>
+          <h3 class="service-card__title" data-i18n="service.ui.title">3D Shapes &amp; Camera</h3>
+          <p class="service-card__text" data-i18n="service.ui.text">Cube, gem, coin, heart and more with push, pan, tilt and orbit camera moves for real depth.</p>
+          <ul class="service-card__tags"><li data-i18n="service.ui.tag0">3D objects</li><li data-i18n="service.ui.tag1">Camera moves</li><li data-i18n="service.ui.tag2">Depth &amp; light</li></ul>
+          <button class="service-card__cta" type="button" data-hire-service="ARFA CUT App — ₹149" aria-haspopup="dialog"><span data-i18n="service.discuss">Buy Now</span><span aria-hidden="true">↗</span></button>
+        </article>
+        <article class="service-card" style="--i:0">
+          <div class="service-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg></div>
+          <h3 class="service-card__title" data-i18n="service.video.title">8 Themes, 9 Fonts</h3>
+          <p class="service-card__text" data-i18n="service.video.text">Pick from sunset, neon, gold, ocean and more — including Baloo 2 for Hindi — or set your own brand colours.</p>
+          <ul class="service-card__tags"><li data-i18n="service.video.tag0">8 themes</li><li data-i18n="service.video.tag1">Hindi + English</li><li data-i18n="service.video.tag2">Custom colours</li></ul>
+          <button class="service-card__cta" type="button" data-hire-service="ARFA CUT App — ₹149" aria-haspopup="dialog"><span data-i18n="service.discuss">Buy Now</span><span aria-hidden="true">↗</span></button>
+        </article>
+        <article class="service-card" style="--i:1">
+          <div class="service-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.4 5.9L21 11l-5 4 1.5 6L12 18l-5.5 3L8 15 3 11l6.6-2.1z"/></svg></div>
+          <h3 class="service-card__title" data-i18n="service.motion.title">Icons &amp; Lottie</h3>
+          <p class="service-card__text" data-i18n="service.motion.text">2000+ crisp Lucide icons and ready Lottie effects like sparkle and confetti inside your video.</p>
+          <ul class="service-card__tags"><li data-i18n="service.motion.tag0">2000+ icons</li><li data-i18n="service.motion.tag1">Lottie FX</li><li data-i18n="service.motion.tag2">Ready presets</li></ul>
+          <button class="service-card__cta" type="button" data-hire-service="ARFA CUT App — ₹149" aria-haspopup="dialog"><span data-i18n="service.discuss">Buy Now</span><span aria-hidden="true">↗</span></button>
+        </article>
+        <article class="service-card" style="--i:2">
+          <div class="service-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m4 17 5-5 4 4 3-3 4 4"/></svg></div>
+          <h3 class="service-card__title" data-i18n="service.freelance.title">Your Photos &amp; Clips</h3>
+          <p class="service-card__text" data-i18n="service.freelance.text">Drop in your own product photos and video clips — audio from your clip is kept in the export.</p>
+          <ul class="service-card__tags"><li data-i18n="service.freelance.tag0">Own media</li><li data-i18n="service.freelance.tag1">Audio kept</li><li data-i18n="service.freelance.tag2">Product promos</li></ul>
+          <button class="service-card__cta" type="button" data-hire-service="ARFA CUT App — ₹149" aria-haspopup="dialog"><span data-i18n="service.discuss">Buy Now</span><span aria-hidden="true">↗</span></button>
+        </article>
+        <article class="service-card" style="--i:0">
+          <div class="service-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3m0 12v3M3 12h3m12 0h3"/><circle cx="12" cy="12" r="4"/></svg></div>
+          <h3 class="service-card__title" data-i18n="service.react.title">Choose Your AI</h3>
+          <p class="service-card__text" data-i18n="service.react.text">Use your own API key from Gemini, Groq, OpenRouter, Cerebras and more, or import code from any AI chat.</p>
+          <ul class="service-card__tags"><li data-i18n="service.react.tag0">Own API key</li><li data-i18n="service.react.tag1">12+ providers</li><li data-i18n="service.react.tag2">Claude import</li></ul>
+          <button class="service-card__cta" type="button" data-hire-service="ARFA CUT App — ₹149" aria-haspopup="dialog"><span data-i18n="service.discuss">Buy Now</span><span aria-hidden="true">↗</span></button>
+        </article>
+        <article class="service-card" style="--i:1">
+          <div class="service-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg></div>
+          <h3 class="service-card__title" data-i18n="service.thumbnail.title">Edit by Chat</h3>
+          <p class="service-card__text" data-i18n="service.thumbnail.text">Ask for a change in plain words — "make it gold", "add my shop name" — and the video updates.</p>
+          <ul class="service-card__tags"><li data-i18n="service.thumbnail.tag0">Chat editing</li><li data-i18n="service.thumbnail.tag1">Instant tweaks</li><li data-i18n="service.thumbnail.tag2">Undo support</li></ul>
+          <button class="service-card__cta" type="button" data-hire-service="ARFA CUT App — ₹149" aria-haspopup="dialog"><span data-i18n="service.discuss">Buy Now</span><span aria-hidden="true">↗</span></button>
+        </article>
+        <article class="service-card" style="--i:2">
+          <div class="service-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></div>
+          <h3 class="service-card__title" data-i18n="service.prd.title">No Watermark, No Subscription</h3>
+          <p class="service-card__text" data-i18n="service.prd.text">One-time ₹149 payment for the app. Export clean HD MP4s with no Arfa Cut watermark and no monthly fee.</p>
+          <ul class="service-card__tags"><li data-i18n="service.prd.tag0">₹149 one-time</li><li data-i18n="service.prd.tag1">No watermark</li><li data-i18n="service.prd.tag2">No subscription</li></ul>
+          <button class="service-card__cta" type="button" data-hire-service="ARFA CUT App — ₹149" aria-haspopup="dialog"><span data-i18n="service.discuss">Buy Now</span><span aria-hidden="true">↗</span></button>
+        </article>
+        <article class="service-card" style="--i:0">
+          <div class="service-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 8l7-5 7 5M5 8v8l7 5 7-5V8"/></svg></div>
+          <h3 class="service-card__title" data-i18n="service.teaching.title">Instant APK Delivery</h3>
+          <p class="service-card__text" data-i18n="service.teaching.text">Get the Android APK download link right after payment, plus help from our team if you need setup support.</p>
+          <ul class="service-card__tags"><li data-i18n="service.teaching.tag0">APK download</li><li data-i18n="service.teaching.tag1">Android 8+</li><li data-i18n="service.teaching.tag2">Support included</li></ul>
+          <button class="service-card__cta" type="button" data-hire-service="ARFA CUT App — ₹149" aria-haspopup="dialog"><span data-i18n="service.learn">Buy Now</span><span aria-hidden="true">↗</span></button>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PAST WORK ============ -->
+  <section class="past-work" id="past-work" aria-label="Past Work">
+    <div class="pw-bg" aria-hidden="true">
+      <span class="pw-orb pw-orb--1"></span>
+      <span class="pw-orb pw-orb--2"></span>
+      <span class="pw-orb pw-orb--3"></span>
+      <div id="embers"></div>
+    </div>
+    <div class="past-work__inner">
+      <h3 class="project-category__title reveal">
+        <span class="pw-boxes" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>
+          <span class="pw-icon-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          </span>
+          <span><span class="pw-grad" data-i18n="work.web">Sample</span> <span data-i18n="work.projects">Videos</span></span>
+        </span>
+        <span class="pw-boxes" aria-hidden="true"><i></i><i></i><i></i></span>
+      </h3>
+
+      <div class="slider reveal" id="pwSlider">
+        <div class="slider__frame">
+          <div class="slider__viewport">
+            <div class="slider__stage" id="pwStage">
+              <div class="pw-slide">
+                <div class="pw-browser">
+                  <div class="pw-bar"><i></i><i></i><i></i><span class="pw-url">https://arfacut.pages.dev/sale</span></div>
+                  <div class="pw-screen pw-screen--1">
+                    <div class="pw-mock-nav"><span class="pw-mock-dot"></span><span class="pw-mock-line w25"></span></div>
+                    <div class="pw-mock-h">Weekend <span>Sale Reel</span></div>
+                    <div class="pw-mock-line w55"></div>
+                    <div class="pw-mock-line w40"></div>
+                    <span class="pw-mock-btn" data-i18n="work.shop">Sale Reel</span>
+                    <div class="pw-mock-cards"><div class="pw-mock-card"></div><div class="pw-mock-card"></div><div class="pw-mock-card"></div></div>
+                  </div>
+                </div>
+              </div>
+              <div class="pw-slide">
+                <div class="pw-browser">
+                  <div class="pw-bar"><i></i><i></i><i></i><span class="pw-url">https://arfacut.pages.dev/festival</span></div>
+                  <div class="pw-screen pw-screen--2">
+                    <div class="pw-mock-nav"><span class="pw-mock-dot"></span><span class="pw-mock-line w40"></span></div>
+                    <div class="pw-mock-h">New Year <span>Wishes</span></div>
+                    <div class="pw-mock-line w70"></div>
+                    <div class="pw-mock-line w40"></div>
+                    <span class="pw-mock-btn" data-i18n="work.table">Festival Wish</span>
+                    <div class="pw-mock-cards"><div class="pw-mock-card"></div><div class="pw-mock-card"></div><div class="pw-mock-card"></div></div>
+                  </div>
+                </div>
+              </div>
+              <div class="pw-slide">
+                <div class="pw-browser">
+                  <div class="pw-bar"><i></i><i></i><i></i><span class="pw-url">https://arfacut.pages.dev/launch</span></div>
+                  <div class="pw-screen pw-screen--3">
+                    <div class="pw-mock-nav"><span class="pw-mock-dot"></span><span class="pw-mock-line w25"></span></div>
+                    <div class="pw-mock-h">Product <span>Launch</span></div>
+                    <div class="pw-mock-line w90"></div>
+                    <div class="pw-mock-line w55"></div>
+                    <span class="pw-mock-btn" data-i18n="work.demo">Product Launch</span>
+                    <div class="pw-mock-cards"><div class="pw-mock-card"></div><div class="pw-mock-card"></div><div class="pw-mock-card"></div></div>
+                  </div>
+                </div>
+              </div>
+              <div class="pw-slide">
+                <div class="pw-browser">
+                  <div class="pw-bar"><i></i><i></i><i></i><span class="pw-url">https://arfacut.pages.dev/promo</span></div>
+                  <div class="pw-screen pw-screen--4">
+                    <div class="pw-mock-nav"><span class="pw-mock-dot"></span><span class="pw-mock-line w40"></span></div>
+                    <div class="pw-mock-h">Chai Shop <span>Promo</span></div>
+                    <div class="pw-mock-line w55"></div>
+                    <div class="pw-mock-line w70"></div>
+                    <span class="pw-mock-btn" data-i18n="work.our">Shop Promo</span>
+                    <div class="pw-mock-cards"><div class="pw-mock-card"></div><div class="pw-mock-card"></div><div class="pw-mock-card"></div></div>
+                  </div>
+                </div>
+              </div>
+              <div class="pw-slide">
+                <div class="pw-browser">
+                  <div class="pw-bar"><i></i><i></i><i></i><span class="pw-url">https://arfacut.pages.dev/start</span></div>
+                  <div class="pw-screen pw-screen--5">
+                    <div class="pw-mock-nav"><span class="pw-mock-dot"></span><span class="pw-mock-line w25"></span></div>
+                    <div class="pw-mock-h">Your <span>First Reel</span></div>
+                    <div class="pw-mock-line w70"></div>
+                    <div class="pw-mock-line w40"></div>
+                    <span class="pw-mock-btn" data-i18n="work.start">Make Yours</span>
+                    <div class="pw-mock-cards"><div class="pw-mock-card"></div><div class="pw-mock-card"></div><div class="pw-mock-card"></div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <button class="slider__nav slider__nav--prev" type="button" data-prev aria-label="Previous sample">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <button class="slider__nav slider__nav--next" type="button" data-next aria-label="Next sample">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+        </div>
+        <div class="slider__dots" data-dots aria-label="Sample slides"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CLIENT REVIEWS ============ -->
+  <section class="cr-section" id="cr-client-reviews" aria-labelledby="cr-title">
+    <svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
+      <defs>
+        <linearGradient id="cr-star-grad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#c8ffe0"/>
+          <stop offset="0.5" stop-color="#5df095"/>
+          <stop offset="1" stop-color="#12b85a"/>
+        </linearGradient>
+      </defs>
+    </svg>
+    <div class="cr-bg" aria-hidden="true">
+      <span class="cr-orb cr-orb--a"></span>
+      <span class="cr-orb cr-orb--b"></span>
+    </div>
+    <header class="cr-head reveal">
+      <span class="cr-badge" data-i18n="review.badge">User Reviews</span>
+      <h2 class="cr-title" id="cr-title"><span data-i18n="review.what">What</span> <span class="grad" data-i18n="review.clients">Users Say</span></h2>
+      <p class="cr-sub" data-i18n="review.sub">Feedback from creators and shop owners making reels with ARFA CUT.</p>
+    </header>
+    <div class="cr-stack" id="crStack">
+      <div class="cr-stack__sticky">
+        <article class="cr-card">
+          <svg class="cr-qicon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.6 5C6.5 6 4 9 4 13v6h6.5v-6.5H7.4c.1-2 1.3-3.6 3-4.3L9.6 5zm9 0c-3.1 1-5.6 4-5.6 8v6h6.5v-6.5h-3.1c.1-2 1.3-3.6 3-4.3L18.6 5z"/></svg>
+          <div class="cr-stars" role="img" aria-label="Rated 5 out of 5 stars">
+            <svg class="cr-star" viewBox="0 0 24 24"><path d="M12 2.6l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.62 6.12 20.71l1.12-6.55L2.48 9.52l6.58-.96L12 2.6z"/></svg>
+            <svg class="cr-star" viewBox="0 0 24 24"><path d="M12 2.6l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.62 6.12 20.71l1.12-6.55L2.48 9.52l6.58-.96L12 2.6z"/></svg>
+            <svg class="cr-star" viewBox="0 0 24 24"><path d="M12 2.6l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.62 6.12 20.71l1.12-6.55L2.48 9.52l6.58-.96L12 2.6z"/></svg>
+            <svg class="cr-star" viewBox="0 0 24 24"><path d="M12 2.6l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.62 6.12 20.71l1.12-6.55L2.48 9.52l6.58-.96L12 2.6z"/></svg>
+            <svg class="cr-star" viewBox="0 0 24 24"><path d="M12 2.6l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.62 6.12 20.71l1.12-6.55L2.48 9.52l6.58-.96L12 2.6z"/></svg>
+          </div>
+          <p class="cr-quote" data-i18n="review.quote0">"I wrote a two-line script and got a clean animated sale reel in minutes. No editing timeline to fight with."</p>
+          <div class="cr-person">
+            <div class="cr-avatar" aria-hidden="true">AM</div>
+            <div><span class="cr-name">Aarav Mehta</span><span class="cr-role" data-i18n="review.role0">Shop Owner</span></div>
+          </div>
+        </article>
+        <article class="cr-card">
+          <svg class="cr-qicon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.6 5C6.5 6 4 9 4 13v6h6.5v-6.5H7.4c.1-2 1.3-3.6 3-4.3L9.6 5zm9 0c-3.1 1-5.6 4-5.6 8v6h6.5v-6.5h-3.1c.1-2 1.3-3.6 3-4.3L18.6 5z"/></svg>
+          <div class="cr-stars" role="img" aria-label="Rated 5 out of 5 stars">
+            <svg class="cr-star" viewBox="0 0 24 24"><path d="M12 2.6l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.62 6.12 20.71l1.12-6.55L2.48 9.52l6.58-.96L12 2.6z"/></svg>
+            <svg class="cr-star" viewBox="0 0 24 24"><path d="M12 2.6l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.62 6.12 20.71l1.12-6.55L2.48 9.52l6.58-.96L12 2.6z"/></svg>
+            <svg class="cr-star" viewBox="0 0 24 24"><path d="M12 2.6l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.62 6.12 20.71l1.12-6.55L2.48 9.52l6.58-.96L12 2.6z"/></svg>
+            <svg class="cr-star" viewBox="0 0 24 24"><path d="M12 2.6l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.62 6.12 20.71l1.12-6.55L2.48 9.52l6.58-.96L12 2.6z"/></svg>
+            <svg class="cr-star" viewBox="0 0 24 24"><path d="M12 2.6l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.62 6.12 20.71l1.12-6.55L2.48 9.52l6.58-.96L12 2.6z"/></svg>
+          </div>
+          <p class="cr-quote" data-i18n="review.quote1">"The 3D shapes and text motion look great on Reels. ₹149 one-time is honestly a steal."</p>
+          <div class="cr-person">
+            <div class="cr-avatar" aria-hidden="true">PR</div>
+            <div><span class="cr-name">Priya Rao</span><span class="cr-role" data-i18n="review.role1">Content Creator</span></div>
+          </div>
+        </article>
+        <article class="cr-card">
+          <svg class="cr-qicon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.6 5C6.5 6 4 9 4 13v6h6.5v-6.5H7.4c.1-2 1.3-3.6 3-4.3L9.6 5zm9 0c-3.1 1-5.6 4-5.6 8v6h6.5v-6.5h-3.1c.1-2 1.3-3.6 3-4.3L18.6 5z"/></svg>
+          <div class="cr-stars" role="img" aria-label="Rated 5 out of 5 stars">
+            <svg class="cr-star" viewBox="0 0 24 24"><path d="M12 2.6l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.62 6.12 20.71l1.12-6.55L2.48 9.52l6.58-.96L12 2.6z"/></svg>
+            <svg class="cr-star" viewBox="0 0 24 24"><path d="M12 2.6l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.62 6.12 20.71l1.12-6.55L2.48 9.52l6.58-.96L12 2.6z"/></svg>
+            <svg class="cr-star" viewBox="0 0 24 24"><path d="M12 2.6l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.62 6.12 20.71l1.12-6.55L2.48 9.52l6.58-.96L12 2.6z"/></svg>
+            <svg class="cr-star" viewBox="0 0 24 24"><path d="M12 2.6l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.62 6.12 20.71l1.12-6.55L2.48 9.52l6.58-.96L12 2.6z"/></svg>
+            <svg class="cr-star" viewBox="0 0 24 24"><path d="M12 2.6l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.62 6.12 20.71l1.12-6.55L2.48 9.52l6.58-.96L12 2.6z"/></svg>
+          </div>
+          <p class="cr-quote" data-i18n="review.quote2">"I make festive wishes for my shop every month. Now I just type the message and export the MP4."</p>
+          <div class="cr-person">
+            <div class="cr-avatar" aria-hidden="true">RK</div>
+            <div><span class="cr-name">Rohit Kumar</span><span class="cr-role" data-i18n="review.role2">Local Business</span></div>
+          </div>
+        </article>
+        <article class="cr-card">
+          <svg class="cr-qicon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.6 5C6.5 6 4 9 4 13v6h6.5v-6.5H7.4c.1-2 1.3-3.6 3-4.3L9.6 5zm9 0c-3.1 1-5.6 4-5.6 8v6h6.5v-6.5h-3.1c.1-2 1.3-3.6 3-4.3L18.6 5z"/></svg>
+          <div class="cr-stars" role="img" aria-label="Rated 5 out of 5 stars">
+            <svg class="cr-star" viewBox="0 0 24 24"><path d="M12 2.6l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.62 6.12 20.71l1.12-6.55L2.48 9.52l6.58-.96L12 2.6z"/></svg>
+            <svg class="cr-star" viewBox="0 0 24 24"><path d="M12 2.6l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.62 6.12 20.71l1.12-6.55L2.48 9.52l6.58-.96L12 2.6z"/></svg>
+            <svg class="cr-star" viewBox="0 0 24 24"><path d="M12 2.6l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.62 6.12 20.71l1.12-6.55L2.48 9.52l6.58-.96L12 2.6z"/></svg>
+            <svg class="cr-star" viewBox="0 0 24 24"><path d="M12 2.6l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.62 6.12 20.71l1.12-6.55L2.48 9.52l6.58-.96L12 2.6z"/></svg>
+            <svg class="cr-star" viewBox="0 0 24 24"><path d="M12 2.6l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.62 6.12 20.71l1.12-6.55L2.48 9.52l6.58-.96L12 2.6z"/></svg>
+          </div>
+          <p class="cr-quote" data-i18n="review.quote3">"Edit by chat is the best part — I asked for a gold theme and the video updated right away."</p>
+          <div class="cr-person">
+            <div class="cr-avatar" aria-hidden="true">SN</div>
+            <div><span class="cr-name">Sana Khan</span><span class="cr-role" data-i18n="review.role3">Coach</span></div>
+          </div>
+        </article>
+        <article class="cr-card">
+          <svg class="cr-qicon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.6 5C6.5 6 4 9 4 13v6h6.5v-6.5H7.4c.1-2 1.3-3.6 3-4.3L9.6 5zm9 0c-3.1 1-5.6 4-5.6 8v6h6.5v-6.5h-3.1c.1-2 1.3-3.6 3-4.3L18.6 5z"/></svg>
+          <div class="cr-stars" role="img" aria-label="Rated 5 out of 5 stars">
+            <svg class="cr-star" viewBox="0 0 24 24"><path d="M12 2.6l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.62 6.12 20.71l1.12-6.55L2.48 9.52l6.58-.96L12 2.6z"/></svg>
+            <svg class="cr-star" viewBox="0 0 24 24"><path d="M12 2.6l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.62 6.12 20.71l1.12-6.55L2.48 9.52l6.58-.96L12 2.6z"/></svg>
+            <svg class="cr-star" viewBox="0 0 24 24"><path d="M12 2.6l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.62 6.12 20.71l1.12-6.55L2.48 9.52l6.58-.96L12 2.6z"/></svg>
+            <svg class="cr-star" viewBox="0 0 24 24"><path d="M12 2.6l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.62 6.12 20.71l1.12-6.55L2.48 9.52l6.58-.96L12 2.6z"/></svg>
+            <svg class="cr-star" viewBox="0 0 24 24"><path d="M12 2.6l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.62 6.12 20.71l1.12-6.55L2.48 9.52l6.58-.96L12 2.6z"/></svg>
+          </div>
+          <p class="cr-quote" data-i18n="review.quote4">"No watermark, no monthly charge, and the APK arrived right after payment. Simple and clean."</p>
+          <div class="cr-person">
+            <div class="cr-avatar" aria-hidden="true">VS</div>
+            <div><span class="cr-name">Vikram Singh</span><span class="cr-role" data-i18n="review.role4">Small Business Owner</span></div>
+          </div>
+        </article>
+
+        <div class="cr-foot" id="crFoot">
+          <p class="cr-hint" id="crHint"><span data-i18n="review.scroll">Scroll to collect reviews</span> <span class="arr">↓</span></p>
+          <p class="cr-count" id="crCount">0 / 5</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FAQ ============ -->
+  <section class="pf-faq" id="pf-faq" aria-labelledby="pf-faq-title">
+    <div class="pf-faq__inner">
+      <div class="pf-faq__aside reveal">
+        <span class="pf-faq__badge" data-i18n="faq.badge">FAQ</span>
+        <h2 class="pf-faq__title" id="pf-faq-title"><span data-i18n="faq.title1">Payment &amp; App</span> <span class="pf-grad" data-i18n="faq.title2">Questions</span></h2>
+        <p class="pf-faq__desc" data-i18n="faq.description">Everything about the ₹149 payment, APK delivery and using ARFA CUT.</p>
+      </div>
+      <div class="pf-faq__list">
+        <div class="pf-faq__item reveal">
+          <h3><button class="pf-faq__q" type="button" aria-expanded="false"><span data-i18n="faq.q0">What is ARFA CUT?</span><span class="pf-faq__icon" aria-hidden="true"></span></button></h3>
+          <div class="pf-faq__a"><p data-i18n="faq.a0">ARFA CUT is an Android app that turns a written script into a motion-graphics MP4 with animated text, scenes, icons, 3D shapes and transitions.</p></div>
+        </div>
+        <div class="pf-faq__item reveal">
+          <h3><button class="pf-faq__q" type="button" aria-expanded="false"><span data-i18n="faq.q1">How much does it cost? Is it a subscription?</span><span class="pf-faq__icon" aria-hidden="true"></span></button></h3>
+          <div class="pf-faq__a"><p data-i18n="faq.a1">It is a one-time payment of ₹149. No monthly subscription and no watermark from us. AI provider usage, if any, is billed separately by your AI provider.</p></div>
+        </div>
+        <div class="pf-faq__item reveal">
+          <h3><button class="pf-faq__q" type="button" aria-expanded="false"><span data-i18n="faq.q2">How do I get the app after paying?</span><span class="pf-faq__icon" aria-hidden="true"></span></button></h3>
+          <div class="pf-faq__a"><p data-i18n="faq.a2">Pay securely on ZapUPI using the Buy Now button. Your Android APK download link is delivered right after a successful payment. If you don't receive it, message us on WhatsApp with your payment ID.</p></div>
+        </div>
+        <div class="pf-faq__item reveal">
+          <h3><button class="pf-faq__q" type="button" aria-expanded="false"><span data-i18n="faq.q3">Do I need an AI API key?</span><span class="pf-faq__icon" aria-hidden="true"></span></button></h3>
+          <div class="pf-faq__a"><p data-i18n="faq.a3">For generating videos inside the app, yes — add your own key from providers like Google Gemini, Groq or OpenRouter. You can also use any AI chat app and import the code it writes.</p></div>
+        </div>
+        <div class="pf-faq__item reveal">
+          <h3><button class="pf-faq__q" type="button" aria-expanded="false"><span data-i18n="faq.q4">Can I edit the video after it is made?</span><span class="pf-faq__icon" aria-hidden="true"></span></button></h3>
+          <div class="pf-faq__a"><p data-i18n="faq.a4">Yes. Edit by chat: ask for a bigger title, different colours, or a new scene, and the video updates. There is no manual timeline to learn.</p></div>
+        </div>
+        <div class="pf-faq__item reveal">
+          <h3><button class="pf-faq__q" type="button" aria-expanded="false"><span data-i18n="faq.q5">What if I need help with payment or installation?</span><span class="pf-faq__icon" aria-hidden="true"></span></button></h3>
+          <div class="pf-faq__a"><p data-i18n="faq.a5">Click Get Help in the menu to send us a support request, or message us on WhatsApp at +91 9932022051 with your payment ID. We reply fast.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CTA ============ -->
+  <section class="pf-cta" id="pf-cta" aria-labelledby="pf-cta-title">
+    <div class="pf-cta__glow" aria-hidden="true"></div>
+    <div class="pf-cta__inner reveal">
+      <span class="pf-cta__badge" data-i18n="cta.badge">One-Time Payment</span>
+      <h2 class="pf-cta__title" id="pf-cta-title"><span data-i18n="cta.idea">Ready to make your</span> <span class="pf-grad" data-i18n="cta.build">first animated video?</span></h2>
+<p class="pf-cta__desc" data-i18n="cta.description">Get the full ARFA CUT Android app for ₹149 once — no subscription, no watermark, instant APK delivery.</p>
+      <p class="pf-cta__services" data-i18n="cta.services">₹149 One-Time · Android APK · No Watermark · Instant Delivery</p>
+      <div class="pf-cta__actions">
+        <button class="pf-cta__btn" type="button" id="ctaHireBtn">
+          <span data-i18n="cta.start">Buy Now · ₹149</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="pf-foot" id="pf-foot">
+    <p class="pf-foot__name">ARFA CUT<span>.</span></p>
+    <p class="pf-foot__role" data-i18n="footer.role">AI Animation Video Maker · Android App</p>
+    <p class="pf-foot__connect" data-i18n="footer.connect">Let's Connect!</p>
+    <ul class="pf-foot__social">
+      <li>
+        <a class="pf-foot__link pf-foot__link--img" href="https://instagram.com/arfapot" target="_blank" rel="noopener noreferrer" aria-label="Instagram — arfapot">
+          <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjEiIHgyPSIxIiB5Mj0iMCI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMGU5ZjQ1Ii8+PHN0b3Agb2Zmc2V0PSIuNSIgc3RvcC1jb2xvcj0iIzFlZDc2MCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzZlZjdhMCIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHg9IjQiIHk9IjQiIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgcng9IjEyIiBmaWxsPSJub25lIiBzdHJva2U9InVybCgjZykiIHN0cm9rZS13aWR0aD0iMy40Ii8+PGNpcmNsZSBjeD0iMjQiIGN5PSIyNCIgcj0iOS41IiBmaWxsPSJub25lIiBzdHJva2U9InVybCgjZykiIHN0cm9rZS13aWR0aD0iMy40Ii8+PGNpcmNsZSBjeD0iMzUiIGN5PSIxMyIgcj0iMi43IiBmaWxsPSIjNmVmN2EwIi8+PC9zdmc+" alt="Instagram" width="36" height="36">
+        </a>
+      </li>
+      <li>
+        <a class="pf-foot__link pf-foot__link--img" href="https://t.me/arfadev" target="_blank" rel="noopener noreferrer" aria-label="Telegram — arfadev">
+          <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjEiIHgyPSIxIiB5Mj0iMCI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMGU5ZjQ1Ii8+PHN0b3Agb2Zmc2V0PSIuNSIgc3RvcC1jb2xvcj0iIzFlZDc2MCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzZlZjdhMCIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHg9IjQiIHk9IjQiIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgcng9IjEyIiBmaWxsPSJub25lIiBzdHJva2U9InVybCgjZykiIHN0cm9rZS13aWR0aD0iMy40Ii8+PHBhdGggZD0iTTM0LjUgMTUgMTMuOCAyMy4xYy0xLjMuNS0xLjMgMS4yLS4yIDEuNWw1LjMgMS43IDIgNi4yYy4yLjcuMSAxIC45IDEgLjYgMCAuOS0uMyAxLjMtLjdsMy0yLjkgNS40IDRjMSAuNSAxLjcuMyAxLjktLjlsMy40LTE2LjRjLjMtMS41LS42LTIuMS0yLjMtMS42ek0xOS44IDI1LjhsMTIuNS03LjhjLjYtLjQgMS4yLS4yLjcuMmwtMTAuOSA5LjktLjQgNC4zLTItNS4yeiIgZmlsbD0idXJsKCNnKSIvPjwvc3ZnPg==" alt="Telegram" width="36" height="36">
+        </a>
+      </li>
+      <li>
+        <a class="pf-foot__link" id="footMail" href="#" aria-label="Email">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.6"/><polyline points="3 7 12 13.2 21 7"/></svg>
+        </a>
+      </li>
+    </ul>
+    <p class="pf-foot__yt">Telegram · <a href="https://t.me/arfadev" target="_blank" rel="noopener noreferrer">@arfadev</a></p>
+    <p class="pf-foot__mail"><a id="footMailText" href="#">arfatech.in@gmail.com</a></p>
+    <p class="pf-foot__copy">© <span id="year"></span> ARFA CUT · arfadev.in. <span data-i18n="footer.rights">All rights reserved.</span></p>
+  </footer>
+</div><!-- /viewHome -->
+
+<!-- ================= HIRE MODAL ================= -->
+<div id="hireModal" class="hm" role="dialog" aria-modal="true" aria-labelledby="hmTitle" aria-describedby="hmSub" hidden>
+  <div class="hm__backdrop" data-hm-close></div>
+  <div class="hm__card">
+    <button type="button" class="hm__close" data-hm-close aria-label="Close">&times;</button>
+    <h2 class="hm__title" id="hmTitle"><span data-i18n="hire.title1">Buy</span> <span data-i18n="hire.title2">ARFA CUT</span></h2>
+    <p class="hm__sub" id="hmSub" data-i18n="hire.sub">One-time payment ₹149 · No subscription. Pay securely on ZapUPI or send your order details on WhatsApp.</p>
+    <a class="btn-hire form-submit" href="https://pay.zapupi.com/s/629F01A492" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;text-decoration:none;margin-bottom:18px" data-i18n="hero.whatsapp">Buy Now · ₹149</a>
+    <form id="hireForm" novalidate>
+      <div class="field"><label for="hmName" data-i18n="form.name.label">Your Name</label><input type="text" id="hmName" name="name" autocomplete="name" maxlength="80" required placeholder="Enter your full name" data-i18n-placeholder="form.name.placeholder"><span class="err" data-i18n="form.name.error">Please enter your name</span></div>
+      <div class="field"><label for="hmEmail" data-i18n="form.email.label">Email</label><input type="email" id="hmEmail" name="email" autocomplete="email" maxlength="120" required placeholder="Enter your email address" data-i18n-placeholder="form.email.placeholder"><span class="err" data-i18n="form.email.error">Please enter a valid email address</span></div>
+      <div class="field"><label for="hmPhone" data-i18n="form.phone.label">Mobile Number</label><input type="tel" id="hmPhone" name="phone" autocomplete="tel" maxlength="24" required placeholder="Enter your mobile number" data-i18n-placeholder="form.phone.placeholder"><span class="err" data-i18n="form.phone.error">Please enter a valid mobile number</span></div>
+      <div class="field">
+        <label for="hmService" data-i18n="form.service">Choose Your Order</label>
+        <select id="hmService" name="service" required aria-controls="hmVideoFields hmDevFields hmLearningFields hmBudgetField"><option value="" data-i18n="form.choose">Choose an option</option><option value="ARFA CUT App — ₹149" data-kind="app" data-i18n="service.prd.title">No Watermark, No Subscription</option><option value="ARFA CUT App + Setup Help — ₹149" data-kind="support" data-i18n="service.teaching.title">Instant APK Delivery</option></select>
+        <span class="err" data-i18n="form.service.error">Please select an option</span>
+      </div>
+      <fieldset id="hmVideoFields" class="conditional-fields" hidden disabled>
+        <legend data-i18n="video.legend">App Delivery Details</legend>
+        <div class="field">
+          <label for="hmVideoType" data-i18n="video.type">Android Version</label>
+          <select id="hmVideoType" name="videoType" required>
+            <option value="" data-i18n="video.choose">Choose your Android version</option>
+            <option value="Android 8 – 11" data-i18n="video.short">Android 8 – 11</option>
+            <option value="Android 12 or newer" data-i18n="video.long">Android 12 or newer</option>
+          </select>
+          <span class="err" data-i18n="video.type.error">Please choose your Android version</span>
+        </div>
+        <div class="field"><label for="hmDuration" data-i18n="video.duration.label">Payment ID / UTR (optional)</label><input type="text" id="hmDuration" name="paymentId" maxlength="120" placeholder="Example: UPI reference number" data-i18n-placeholder="video.duration.placeholder"><span class="err" data-i18n="video.duration.error">Enter a valid reference</span></div>
+        <div class="field">
+          <label for="hmEditingStyle" data-i18n="video.style">What Will You Make First?</label>
+          <textarea id="hmEditingStyle" name="editingStyle" rows="3" maxlength="1500" required placeholder="Example: sale reel, festival wish, product launch" data-i18n-placeholder="video.style.placeholder"></textarea>
+          <span class="err" data-i18n="video.style.error">Tell us what you want to make</span>
+        </div>
+      </fieldset>
+      <fieldset id="hmDevFields" class="conditional-fields" hidden disabled>
+        <legend data-i18n="dev.legend">Setup Help Details</legend>
+        <div class="field">
+          <label for="hmDevDetails" data-i18n="dev.details">What Help Do You Need?</label>
+          <textarea id="hmDevDetails" name="developmentDetails" rows="3" maxlength="2000" required placeholder="Describe your question about installation, AI key or export" data-i18n-placeholder="dev.details.placeholder"></textarea>
+          <span class="err" data-i18n="dev.details.error">Please tell us what you need help with</span>
+        </div>
+      </fieldset>
+      <fieldset id="hmLearningFields" class="conditional-fields" hidden disabled>
+        <legend data-i18n="learn.legend">Delivery Details</legend>
+        <div class="field">
+          <label for="hmLearningMode" data-i18n="learn.mode">Delivery Option</label>
+          <select id="hmLearningMode" name="learningMode" required>
+            <option value="" data-i18n="learn.choose">Choose delivery option</option>
+            <option value="APK Download Link" data-i18n="learn.free">APK Download Link</option>
+            <option value="APK + Setup Guidance" data-i18n="learn.paid">APK + Setup Guidance</option>
+          </select>
+          <span class="err" data-i18n="learn.mode.error">Choose a delivery option</span>
+        </div>
+        <div class="field"><label for="hmLearningTopic" data-i18n="learn.topic.label">Payment ID / Reference (optional)</label><input type="text" id="hmLearningTopic" name="learningTopic" maxlength="200" placeholder="Example: payment ID or WhatsApp number" data-i18n-placeholder="learn.topic.placeholder"><span class="err" data-i18n="learn.topic.error">Enter a reference</span></div>
+      </fieldset>
+      <div class="field" id="hmBudgetField" hidden>
+        <label for="hmBudget" data-i18n="form.budget">One-Time Price (INR ₹)</label>
+        <input type="number" id="hmBudget" name="budget" min="1" step="any" inputmode="decimal" disabled placeholder="149" data-i18n-placeholder="form.budget.placeholder">
+        <span class="err" data-i18n="form.budget.error">Enter your budget in rupees</span>
+      </div>
+      <div class="field">
+        <label for="hmNotes" data-i18n="form.notes">Additional Details (optional)</label>
+        <textarea id="hmNotes" name="notes" rows="2" maxlength="2000" placeholder="Your Android model, payment ID or anything else we should know" data-i18n-placeholder="form.notes.placeholder"></textarea>
+      </div>
+      <button type="submit" class="btn-hire form-submit"><span data-i18n="form.send">Send Order on WhatsApp</span></button>
+      <p class="form-status" id="hireStatus" aria-live="polite"></p>
+    </form>
+  </div>
+</div>
+
+<!-- ================= BOOK A CALL VIEW ================= -->
+<div id="bookView" class="page-view">
+  <header class="subheader">
+    <a href="#home" class="back-btn" data-i18n="book.back">← Back</a>
+    <div class="nav-logo">ARFA CUT<span>.</span></div>
+    <label class="language-switch">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18z"/></svg>
+      <select id="bookLanguageSelect" data-language-select aria-label="Website language"><option value="en" selected>English</option><option value="hinglish">Hinglish</option></select>
+    </label>
+  </header>
+  <div class="form-wrap">
+    <h2><span data-i18n="book.title1">Get</span> <span data-i18n="book.title2">Support</span></h2>
+    <p class="form-sub" data-i18n="book.sub">Payment, APK download or setup issue? Send us the details and we'll get back within 24 hours.</p>
+    <form id="bookForm" novalidate>
+      <div class="field">
+        <label for="bkName" data-i18n="form.name.label">Your Name</label>
+        <input type="text" id="bkName" name="name" placeholder="Enter your full name" data-i18n-placeholder="form.name.placeholder" autocomplete="name">
+        <span class="err" data-i18n="form.name.error">Please enter your name</span>
+      </div>
+      <div class="field">
+        <label for="bkPhone" data-i18n="book.phone">Phone / WhatsApp Number</label>
+        <input type="tel" id="bkPhone" name="phone" placeholder="Enter your phone number" data-i18n-placeholder="book.phone.placeholder" autocomplete="tel">
+        <span class="err" data-i18n="book.phone.error">Please enter your phone number</span>
+      </div>
+      <div class="field">
+        <label for="bkTopic" data-i18n="book.topic">Select Topic</label>
+        <select id="bkTopic" name="topic"><option value="" data-i18n="book.choose">Choose a topic</option><option value="Payment / order help" data-i18n="faq.q1">How much does it cost? Is it a subscription?</option><option value="APK download link not received" data-i18n="faq.q2">How do I get the app after paying?</option><option value="AI key / setup help" data-i18n="faq.q3">Do I need an AI API key?</option><option value="Editing / export question" data-i18n="faq.q4">Can I edit the video after it is made?</option><option value="Refund or other" data-i18n="faq.q5">What if I need help with payment or installation?</option></select>
+        <span class="err" data-i18n="book.topic.error">Please select a topic</span>
+      </div>
+      <div class="field"><label for="bkBudget" data-i18n="book.budget.label">Payment ID / Reference (optional)</label><input type="text" id="bkBudget" name="budget" maxlength="120" placeholder="Example: UPI reference / payment ID" data-i18n-placeholder="book.budget.placeholder"><span class="err" data-i18n="book.budget.error">Enter a valid reference</span></div>
+      <button type="submit" class="btn-hire form-submit"><span data-i18n="book.confirm">Send Support Request</span></button>
+      <p class="form-status" id="bookStatus" aria-live="polite"></p>
+    </form>
+  </div>
+</div>
+
+
+<script>
+(function () {
+  "use strict";
+
+  /* ==========================================================
+     CONTACT — yahan apna email daalein (single place to edit)
+  ========================================================== */
+  var CONTACT_EMAIL = "arfatech.in@gmail.com";
+
+  var mailLinks = [document.getElementById("footMail"), document.getElementById("footMailText")];
+  mailLinks.forEach(function (el) {
+    if (el) el.href = "mailto:" + CONTACT_EMAIL;
+  });
+  var yearEl = document.getElementById("year");
+  if (yearEl) yearEl.textContent = new Date().getFullYear();
+
+  /* ========== Image long-press / drag block (extra JS guard) ========== */
+  document.addEventListener("dragstart", function (e) {
+    var t = e.target;
+    if (t && (t.tagName === "IMG" || (t.closest && t.closest("a.pf-foot__link--img, .nav-logo--img, .hero-logo")))) {
+      e.preventDefault();
+    }
+  });
+  document.addEventListener("contextmenu", function (e) {
+    if (e.target && (e.target.tagName === "IMG" || (e.target.closest && e.target.closest(".hero-logo, .nav-logo--img, .pf-foot__link--img")))) e.preventDefault();
+  });
+  document.querySelectorAll("img").forEach(function (im) {
+    im.setAttribute("draggable", "false");
+  });
+
+  /* ========== English / Hinglish: content, form labels and validation ========== */
+  var TRANSLATIONS = {"en":{"nav.home":"Home","nav.about":"About","nav.services":"Features","nav.cr-client-reviews":"Reviews","nav.hire":"Buy Now ₹149","nav.book":"Get Help","hero.lead":"Write a","hero.after":"","hero.build":"Get an","hero.brand":"animated video.","hero.description":"ARFA CUT turns your script into a motion-graphics video on Android — moving text, scenes, icons and 3D shapes. One-time payment ₹149, no watermark, no subscription.","hero.whatsapp":"Buy Now · ₹149","about.badge":"About ARFA CUT","about.hello":"Meet","about.role":"AI Animation Video Maker · Android App · by arfadev.in","about.description":"Write your idea in English or Hinglish and get a ready MP4 with animated text, scenes, icons and 3D shapes. Check the scene plan, ask for changes in chat, and save the video straight to your phone.","service.php.title":"AI Scene Planner","service.php.text":"Describe your idea and get a scene-by-scene video plan before the animation is built, so you stay in control.","service.php.tag0":"Script to plan","service.php.tag1":"Scene control","service.php.tag2":"Approve first","service.discuss":"Buy Now","service.kotlin.title":"Animated Text & Scenes","service.kotlin.text":"Moving titles, captions, counters and smooth transitions that make every reel look professionally made.","service.kotlin.tag0":"Kinetic text","service.kotlin.tag1":"Transitions","service.kotlin.tag2":"9:16 · 1:1 · 16:9","service.ui.title":"3D Shapes & Camera","service.ui.text":"Cube, gem, coin, heart and more with push, pan, tilt and orbit camera moves for real depth.","service.ui.tag0":"3D objects","service.ui.tag1":"Camera moves","service.ui.tag2":"Depth & light","service.video.title":"8 Themes, 9 Fonts","service.video.text":"Pick from sunset, neon, gold, ocean and more — including Baloo 2 for Hindi — or set your own brand colours.","service.video.tag0":"8 themes","service.video.tag1":"Hindi + English","service.video.tag2":"Custom colours","service.motion.title":"Icons & Lottie","service.motion.text":"2000+ crisp Lucide icons and ready Lottie effects like sparkle and confetti inside your video.","service.motion.tag0":"2000+ icons","service.motion.tag1":"Lottie FX","service.motion.tag2":"Ready presets","service.freelance.title":"Your Photos & Clips","service.freelance.text":"Drop in your own product photos and video clips — audio from your clip is kept in the export.","service.freelance.tag0":"Own media","service.freelance.tag1":"Audio kept","service.freelance.tag2":"Product promos","service.react.title":"Choose Your AI","service.react.text":"Use your own API key from Gemini, Groq, OpenRouter, Cerebras and more, or import code from any AI chat.","service.react.tag0":"Own API key","service.react.tag1":"12+ providers","service.react.tag2":"Claude import","service.thumbnail.title":"Edit by Chat","service.thumbnail.text":"Ask for a change in plain words — \"make it gold\", \"add my shop name\" — and the video updates.","service.thumbnail.tag0":"Chat editing","service.thumbnail.tag1":"Instant tweaks","service.thumbnail.tag2":"Undo support","service.prd.title":"No Watermark, No Subscription","service.prd.text":"One-time ₹149 payment for the app. Export clean HD MP4s with no Arfa Cut watermark and no monthly fee.","service.prd.tag0":"₹149 one-time","service.prd.tag1":"No watermark","service.prd.tag2":"No subscription","service.teaching.title":"Instant APK Delivery","service.teaching.text":"Get the Android APK download link right after payment, plus help from our team if you need setup support.","service.teaching.tag0":"APK download","service.teaching.tag1":"Android 8+","service.teaching.tag2":"Support included","service.learn":"Buy Now","services.badge":"Inside the App","services.my":"Arfa Cut","services.title":"Features","services.intro":"Everything you need to turn a written idea into an animated reel — one app, one price, no subscriptions.","stat.0.label":"One-Time Price (₹)","stat.0.specialty":"No Subscription","stat.1.label":"Clean Exports %","stat.1.specialty":"No Watermark","stat.2.label":"Video Themes","stat.2.specialty":"Sunset · Neon · Gold","stat.3.label":"Fonts Included","stat.3.specialty":"Hindi + English","stat.4.label":"Lucide Icons","stat.4.specialty":"Built In","stat.5.label":"3D Shape Packs","stat.5.specialty":"Cube · Gem · Coin","stat.6.label":"HD Export (p)","stat.6.specialty":"MP4 for Reels","stat.7.label":"Instant Delivery","stat.7.specialty":"APK After Payment","stat.8.label":"Free Updates","stat.8.specialty":"One-Time Purchase","stat.9.label":"App Rating /5","stat.9.specialty":"Made for Creators","work.web":"Sample","work.projects":"Videos","work.shop":"Sale Reel","work.table":"Festival Wish","work.demo":"Product Launch","work.our":"Shop Promo","work.start":"Make Yours","review.badge":"User Reviews","review.what":"What","review.clients":"Users Say","review.sub":"Feedback from creators and shop owners making reels with ARFA CUT.","review.quote0":"\"I wrote a two-line script and got a clean animated sale reel in minutes. No editing timeline to fight with.\"","review.quote1":"\"The 3D shapes and text motion look great on Reels. ₹149 one-time is honestly a steal.\"","review.quote2":"\"I make festive wishes for my shop every month. Now I just type the message and export the MP4.\"","review.quote3":"\"Edit by chat is the best part — I asked for a gold theme and the video updated right away.\"","review.quote4":"\"No watermark, no monthly charge, and the APK arrived right after payment. Simple and clean.\"","review.role0":"Shop Owner","review.role1":"Content Creator","review.role2":"Local Business","review.role3":"Coach","review.role4":"Small Business Owner","review.scroll":"Scroll to collect reviews","faq.badge":"FAQ","faq.title1":"Payment & App","faq.title2":"Questions","faq.description":"Everything about the ₹149 payment, APK delivery and using ARFA CUT.","faq.q0":"What is ARFA CUT?","faq.a0":"ARFA CUT is an Android app that turns a written script into a motion-graphics MP4 with animated text, scenes, icons, 3D shapes and transitions.","faq.q1":"How much does it cost? Is it a subscription?","faq.a1":"It is a one-time payment of ₹149. No monthly subscription and no watermark from us. AI provider usage, if any, is billed separately by your AI provider.","faq.q2":"How do I get the app after paying?","faq.a2":"Pay securely on ZapUPI using the Buy Now button. Your Android APK download link is delivered right after a successful payment. If you don't receive it, message us on WhatsApp with your payment ID.","faq.q3":"Do I need an AI API key?","faq.a3":"For generating videos inside the app, yes — add your own key from providers like Google Gemini, Groq or OpenRouter. You can also use any AI chat app and import the code it writes.","faq.q4":"Can I edit the video after it is made?","faq.a4":"Yes. Edit by chat: ask for a bigger title, different colours, or a new scene, and the video updates. There is no manual timeline to learn.","faq.q5":"What if I need help with payment or installation?","faq.a5":"Click Get Help in the menu to send us a support request, or message us on WhatsApp at +91 9932022051 with your payment ID. We reply fast.","cta.badge":"One-Time Payment","cta.idea":"Ready to make your","cta.build":"first animated video?","cta.description":"Get the full ARFA CUT Android app for ₹149 once — no subscription, no watermark, instant APK delivery.","cta.services":"₹149 One-Time · Android APK · No Watermark · Instant Delivery","cta.start":"Buy Now · ₹149","footer.role":"AI Animation Video Maker · Android App","footer.connect":"Let's Connect!","footer.rights":"All rights reserved.","hire.title1":"Buy","hire.title2":"ARFA CUT","hire.sub":"One-time payment ₹149 · No subscription. Pay securely on ZapUPI or send your order details on WhatsApp.","form.name.placeholder":"Enter your full name","form.name.label":"Your Name","form.name.error":"Please enter your name","form.email.placeholder":"Enter your email address","form.email.label":"Email","form.email.error":"Please enter a valid email address","form.phone.placeholder":"Enter your mobile number","form.phone.label":"Mobile Number","form.phone.error":"Please enter a valid mobile number","form.service":"Choose Your Order","form.choose":"Choose an option","form.service.error":"Please select an option","video.legend":"App Delivery Details","video.type":"Android Version","video.choose":"Choose your Android version","video.short":"Android 8 – 11","video.long":"Android 12 or newer","video.type.error":"Please choose your Android version","video.duration.placeholder":"Example: UPI reference number","video.duration.label":"Payment ID / UTR (optional)","video.duration.error":"Enter a valid reference","video.style":"What Will You Make First?","video.style.placeholder":"Example: sale reel, festival wish, product launch","video.style.error":"Tell us what you want to make","dev.legend":"Setup Help Details","dev.details":"What Help Do You Need?","dev.details.placeholder":"Describe your question about installation, AI key or export","dev.details.error":"Please tell us what you need help with","learn.legend":"Delivery Details","learn.mode":"Delivery Option","learn.choose":"Choose delivery option","learn.free":"APK Download Link","learn.paid":"APK + Setup Guidance","learn.mode.error":"Choose a delivery option","learn.topic.placeholder":"Example: payment ID or WhatsApp number","learn.topic.label":"Payment ID / Reference (optional)","learn.topic.error":"Enter a reference","form.budget":"One-Time Price (INR ₹)","form.budget.placeholder":"149","form.budget.error":"Enter your budget in rupees","form.notes":"Additional Details (optional)","form.notes.placeholder":"Your Android model, payment ID or anything else we should know","form.send":"Send Order on WhatsApp","book.choose":"Choose a topic","book.back":"← Back","book.title1":"Get","book.title2":"Support","book.sub":"Payment, APK download or setup issue? Send us the details and we'll get back within 24 hours.","book.phone":"Phone / WhatsApp Number","book.phone.placeholder":"Enter your phone number","book.phone.error":"Please enter your phone number","book.topic":"Select Topic","book.topic.error":"Please select a topic","book.budget.placeholder":"Example: UPI reference / payment ID","book.budget.label":"Payment ID / Reference (optional)","book.budget.error":"Enter a valid reference","book.confirm":"Send Support Request","status.errors":"Please fix the highlighted fields.","status.whatsapp":"Opening WhatsApp — review your order and tap Send.","status.email":"Opening your email app…"},"hinglish":{"nav.home":"Home","nav.about":"About","nav.services":"Features","nav.cr-client-reviews":"Reviews","nav.hire":"Abhi Khareeden ₹149","nav.book":"Madad Lo","hero.lead":"Likho","hero.after":"","hero.build":"Pao ek","hero.brand":"animated video.","hero.description":"ARFA CUT aapke script ko Android par animated video bana deta hai — moving text, scenes, icons aur 3D shapes. Ek baar ₹149 dekar hamesha ke liye use karo, no watermark, no subscription.","hero.whatsapp":"Abhi Khareeden · ₹149","about.badge":"ARFA CUT Ke Baare Me","about.hello":"Milie","about.role":"AI Animation Video Maker · Android App · arfadev.in","about.description":"Apna idea English ya Hinglish me likho aur animated text, scenes, icons aur 3D shapes ke saath ready MP4 pao. Scene plan check karo, chat me badlaav maango, aur video seedha phone me save karo.","service.php.title":"AI Scene Planner","service.php.text":"Apna idea likho aur animation banne se pehle scene-by-scene plan pao, taaki pura control tumhare paas rahe.","service.php.tag0":"Script se plan","service.php.tag1":"Scene control","service.php.tag2":"Pehle approve","service.discuss":"Abhi Khareeden","service.kotlin.title":"Animated Text & Scenes","service.kotlin.text":"Moving titles, captions, counters aur smooth transitions jo har reel ko professional banate hain.","service.kotlin.tag0":"Kinetic text","service.kotlin.tag1":"Transitions","service.kotlin.tag2":"9:16 · 1:1 · 16:9","service.ui.title":"3D Shapes & Camera","service.ui.text":"Cube, gem, coin, heart aur aur bhi 3D shapes, push, pan, tilt aur orbit camera moves ke saath.","service.ui.tag0":"3D objects","service.ui.tag1":"Camera moves","service.ui.tag2":"Depth & light","service.video.title":"8 Themes, 9 Fonts","service.video.text":"Sunset, neon, gold, ocean jaise 8 themes aur 9 fonts — Hindi ke liye Baloo 2 bhi — ya apne brand colours set karo.","service.video.tag0":"8 themes","service.video.tag1":"Hindi + English","service.video.tag2":"Custom colours","service.motion.title":"Icons & Lottie","service.motion.text":"2000+ Lucide icons aur sparkle, confetti jaise ready Lottie effects direct video me.","service.motion.tag0":"2000+ icons","service.motion.tag1":"Lottie FX","service.motion.tag2":"Ready presets","service.freelance.title":"Your Photos & Clips","service.freelance.text":"Apni product photos aur video clips daalo — clip ka audio export me safe rehta hai.","service.freelance.tag0":"Own media","service.freelance.tag1":"Audio safe","service.freelance.tag2":"Product promos","service.react.title":"Choose Your AI","service.react.text":"Gemini, Groq, OpenRouter, Cerebras jaise providers ki apni API key use karo, ya kisi bhi AI chat se code import karo.","service.react.tag0":"Own API key","service.react.tag1":"12+ providers","service.react.tag2":"Claude import","service.thumbnail.title":"Edit by Chat","service.thumbnail.text":"Simple words me badlaav maango — \"gold theme karo\", \"shop name add karo\" — video update ho jayega.","service.thumbnail.tag0":"Chat editing","service.thumbnail.tag1":"Instant tweaks","service.thumbnail.tag2":"Undo support","service.prd.title":"No Watermark, No Subscription","service.prd.text":"App ke liye sirf ek baar ₹149. Bina watermark aur bina monthly fee ke clean HD MP4 export karo.","service.prd.tag0":"₹149 ek baar","service.prd.tag1":"No watermark","service.prd.tag2":"No subscription","service.teaching.title":"Instant APK Delivery","service.teaching.text":"Payment ke turant baad Android APK download link mil jata hai, aur setup me madad bhi milti hai.","service.teaching.tag0":"APK download","service.teaching.tag1":"Android 8+","service.teaching.tag2":"Support included","service.learn":"Abhi Khareeden","services.badge":"App Ke Andar","services.my":"Arfa Cut","services.title":"Features","services.intro":"Likhe hue idea ko animated reel banane ke liye sab kuch ek app me — ek hi daam, koi subscription nahi.","stat.0.label":"Ek Baar Ka Daam (₹)","stat.0.specialty":"Koi Subscription Nahi","stat.1.label":"Clean Export %","stat.1.specialty":"No Watermark","stat.2.label":"Video Themes","stat.2.specialty":"Sunset · Neon · Gold","stat.3.label":"Fonts Included","stat.3.specialty":"Hindi + English","stat.4.label":"Lucide Icons","stat.4.specialty":"Built In","stat.5.label":"3D Shape Packs","stat.5.specialty":"Cube · Gem · Coin","stat.6.label":"HD Export (p)","stat.6.specialty":"Reels Ke Liye MP4","stat.7.label":"Instant Delivery","stat.7.specialty":"Payment Ke Baad APK","stat.8.label":"Free Updates","stat.8.specialty":"Ek Baar Khareed","stat.9.label":"App Rating /5","stat.9.specialty":"Creators Ke Liye","work.web":"Sample","work.projects":"Videos","work.shop":"Sale Reel","work.table":"Festival Wish","work.demo":"Product Launch","work.our":"Shop Promo","work.start":"Apna Banao","review.badge":"User Reviews","review.what":"Kya","review.clients":"Users Bolte Hain","review.sub":"Creators aur shop owners ka feedback jo ARFA CUT se reels banate hain.","review.quote0":"\"Maine do line ka script likha aur minuton me clean animated sale reel mil gayi. Timeline se jhagadna hi nahi pada.\"","review.quote1":"\"3D shapes aur text animation Reels par bahut achhe lagte hain. ₹149 ek baar me sach me bargain hai.\"","review.quote2":"\"Har mahine shop ke liye festival wish banata hoon. Ab bas message likhta hoon aur MP4 export kar deta hoon.\"","review.quote3":"\"Chat se edit sabse achha hai — gold theme maanga aur video turant update ho gaya.\"","review.quote4":"\"Na watermark, na monthly charge, aur payment ke baad APK turant mil gaya. Simple aur clean.\"","review.role0":"Shop Owner","review.role1":"Content Creator","review.role2":"Local Business","review.role3":"Coach","review.role4":"Small Business Owner","review.scroll":"Reviews collect karne ke liye scroll karo","faq.badge":"FAQ","faq.title1":"Payment & App","faq.title2":"Sawaal","faq.description":"₹149 payment, APK delivery aur ARFA CUT use karne ke baare me sab kuch.","faq.q0":"ARFA CUT kya hai?","faq.a0":"ARFA CUT ek Android app hai jo likhe hue script ko animated text, scenes, icons, 3D shapes aur transitions ke saath MP4 video bana deta hai.","faq.q1":"Kitne ka hai? Kya subscription hai?","faq.a1":"Ye sirf ek baar ₹149 ka payment hai. Koi monthly subscription nahi aur hamara watermark nahi. AI provider ka use alag se unke hisaab se bill ho sakta hai.","faq.q2":"Payment ke baad app kaise milegi?","faq.a2":"Buy Now button se ZapUPI par secure payment karo. Successful payment ke baad Android APK download link mil jata hai. Agar na mile to payment ID ke saath WhatsApp par message karo.","faq.q3":"Kya AI API key chahiye?","faq.a3":"App me video banane ke liye haan — Google Gemini, Groq ya OpenRouter jaise provider ki apni key lagao. Ya kisi bhi AI chat app se code import kar lo.","faq.q4":"Video banne ke baad edit kar sakte hain?","faq.a4":"Haan. Chat se edit karo: title bada karo, colours badlo ya nayi scene maango, video update ho jayegi. Koi manual timeline seekhne ki zarurat nahi.","faq.q5":"Payment ya install me madad chahiye to?","faq.a5":"Menu me Get Help dabakar support request bhejo, ya payment ID ke saath WhatsApp par +91 9932022051 par message karo. Hum jaldi reply karte hain.","cta.badge":"Ek Baar Ka Payment","cta.idea":"Apna pehla video","cta.build":"abhi banao?","cta.description":"Poora ARFA CUT Android app sirf ek baar ₹149 me lo — na subscription, na watermark, instant APK delivery.","cta.services":"₹149 Ek Baar · Android APK · No Watermark · Instant Delivery","cta.start":"Abhi Khareeden · ₹149","footer.role":"AI Animation Video Maker · Android App","footer.connect":"Sampark Karein!","footer.rights":"Sarvadhikaar surakshit.","hire.title1":"Khareeden","hire.title2":"ARFA CUT","hire.sub":"Ek baar ₹149 · Koi subscription nahi. ZapUPI par secure pay karo ya WhatsApp par order details bhejo.","form.name.placeholder":"Apna poora naam likho","form.name.label":"Aapka Naam","form.name.error":"Kripaya apna naam likho","form.email.placeholder":"Apna email likho","form.email.label":"Email","form.email.error":"Kripaya sahi email likho","form.phone.placeholder":"Apna mobile number likho","form.phone.label":"Mobile Number","form.phone.error":"Kripaya sahi mobile number likho","form.service":"Apna Order Chuno","form.choose":"Ek option chuno","form.service.error":"Kripaya option chuno","video.legend":"App Delivery Details","video.type":"Android Version","video.choose":"Apna Android version chuno","video.short":"Android 8 – 11","video.long":"Android 12 ya naya","video.type.error":"Kripaya Android version chuno","video.duration.placeholder":"Jaise: UPI reference number","video.duration.label":"Payment ID / UTR (optional)","video.duration.error":"Sahi reference likho","video.style":"Pehle kya banayenge?","video.style.placeholder":"Jaise: sale reel, festival wish, product launch","video.style.error":"Bataye aap kya banana chahte hain","dev.legend":"Setup Help Details","dev.details":"Kisme madad chahiye?","dev.details.placeholder":"Installation, AI key ya export ke baare me likho","dev.details.error":"Kripaya bataye kisme madad chahiye","learn.legend":"Delivery Details","learn.mode":"Delivery Option","learn.choose":"Delivery option chuno","learn.free":"APK Download Link","learn.paid":"APK + Setup Guidance","learn.mode.error":"Delivery option chuno","learn.topic.placeholder":"Jaise: payment ID ya WhatsApp number","learn.topic.label":"Payment ID / Reference (optional)","learn.topic.error":"Reference likho","form.budget":"Ek Baar Ka Daam (INR ₹)","form.budget.placeholder":"149","form.budget.error":"Rupees me daam likho","form.notes":"Aur Details (optional)","form.notes.placeholder":"Android model, payment ID ya koi aur baat","form.send":"WhatsApp Par Order Bhejo","book.choose":"Topic chuno","book.back":"← Wapas","book.title1":"Lo","book.title2":"Madad","book.sub":"Payment, APK download ya setup issue? Details bhejo, hum 24 ghante me reply karenge.","book.phone":"Phone / WhatsApp Number","book.phone.placeholder":"Apna phone number likho","book.phone.error":"Kripaya phone number likho","book.topic":"Topic Chuno","book.topic.error":"Kripaya topic chuno","book.budget.placeholder":"Jaise: UPI reference / payment ID","book.budget.label":"Payment ID / Reference (optional)","book.budget.error":"Sahi reference likho","book.confirm":"Support Request Bhejo","status.errors":"Kripaya highlight kiye gaye fields theek karo.","status.whatsapp":"WhatsApp khul raha hai — order check karke Send dabao.","status.email":"Email app khul rahi hai…"}};
+  var currentLanguage = "en";
+  function t(key) { return TRANSLATIONS[currentLanguage][key] || TRANSLATIONS.en[key] || ""; }
+  function applyLanguage(language, remember) {
+    currentLanguage = language === "hinglish" ? "hinglish" : "en";
+    document.documentElement.lang = currentLanguage === "hinglish" ? "hi-Latn" : "en";
+    document.querySelectorAll("[data-i18n]").forEach(function (node) { node.textContent = t(node.dataset.i18n); });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach(function (node) { node.placeholder = t(node.dataset.i18nPlaceholder); });
+    document.querySelectorAll("[data-status-key]").forEach(function (node) { node.textContent = t(node.dataset.statusKey); });
+    document.querySelectorAll("[data-language-select]").forEach(function (node) { node.value = currentLanguage; });
+    document.querySelectorAll(".pf-faq__item.is-open .pf-faq__a").forEach(function (panel) { panel.style.maxHeight = panel.scrollHeight + "px"; });
+    if (remember) { try { localStorage.setItem("arfacut-language", currentLanguage); } catch (e) {} }
+  }
+  var initialLanguage = "en";
+  try { if (localStorage.getItem("arfacut-language") === "hinglish") initialLanguage = "hinglish"; } catch (e) {}
+  document.querySelectorAll("[data-language-select]").forEach(function (select) {
+    select.addEventListener("change", function () { applyLanguage(select.value, true); });
+  });
+  applyLanguage(initialLanguage, false);
+
+  /* ========== Changing word in Hero ========== */
+  var words = ["Script", "Story", "Prompt", "Draft"];
+  var wordIdx = 0;
+  var cwEl = document.getElementById("changingWord");
+  if (cwEl) {
+    setInterval(function () {
+      cwEl.classList.add("fade");
+      setTimeout(function () {
+        wordIdx = (wordIdx + 1) % words.length;
+        cwEl.textContent = words[wordIdx];
+        cwEl.classList.remove("fade");
+      }, 500);
+    }, 2000);
+  }
+
+  /* ========== Mobile menu ========== */
+  var hamburger = document.getElementById("hamburger");
+  var mobileMenu = document.getElementById("mobileMenu");
+  function closeMobileMenu() {
+    if (!hamburger) return;
+    hamburger.classList.remove("active");
+    mobileMenu.classList.remove("open");
+    mobileMenu.inert = true;
+    hamburger.setAttribute("aria-expanded", "false");
+  }
+  if (hamburger) {
+    hamburger.addEventListener("click", function () {
+      var open = hamburger.getAttribute("aria-expanded") !== "true";
+      hamburger.classList.toggle("active", open);
+      mobileMenu.classList.toggle("open", open);
+      mobileMenu.inert = !open;
+      hamburger.setAttribute("aria-expanded", String(open));
+    });
+    document.querySelectorAll(".mobile-link").forEach(function (link) {
+      link.addEventListener("click", closeMobileMenu);
+    });
+  }
+
+  /* ========== Hire modal: header, service cards and CTA ========== */
+  var hireModal = document.getElementById("hireModal");
+  var lastHireFocus = null;
+  var previousOverflow = "";
+  function openHire(serviceValue) {
+    lastHireFocus = document.activeElement;
+    previousOverflow = document.body.style.overflow;
+    if (typeof serviceValue === "string" && serviceValue) {
+      document.getElementById("hmService").value = serviceValue;
+    }
+    updateServiceFields();
+    clearStatus("hireStatus");
+    closeMobileMenu();
+    hireModal.hidden = false;
+    document.body.style.overflow = "hidden";
+    document.getElementById("viewHome").inert = true;
+    setTimeout(function () { document.getElementById("hmName").focus(); }, 80);
+  }
+  function closeHire() {
+    hireModal.hidden = true;
+    document.body.style.overflow = previousOverflow;
+    document.getElementById("viewHome").inert = false;
+    if (lastHireFocus && lastHireFocus.isConnected) lastHireFocus.focus({ preventScroll: true });
+  }
+  document.querySelectorAll("[data-open-hire], [data-hire-service], #ctaHireBtn").forEach(function (btn) {
+    btn.addEventListener("click", function () { openHire(btn.dataset.hireService || ""); });
+  });
+  hireModal.querySelectorAll("[data-hm-close]").forEach(function (el) { el.addEventListener("click", closeHire); });
+  document.addEventListener("keydown", function (e) {
+    if (hireModal.hidden) return;
+    if (e.key === "Escape") { closeHire(); return; }
+    if (e.key !== "Tab") return;
+    var items = Array.prototype.filter.call(hireModal.querySelectorAll('button, input, select, textarea, a[href]'), function (el) {
+      return !el.matches(":disabled") && !!el.getClientRects().length;
+    });
+    var first = items[0], last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+
+  /* ========== Hero subheading — animated words ========== */
+  (function () {
+    var sub = document.querySelector(".hero-content > p");
+    if (!sub) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var text = sub.textContent.trim();
+    sub.innerHTML = text.split(/(\s+)/).map(function (tok, i) {
+      if (/^\s+$/.test(tok)) return tok;
+      return '<span class="w" style="--wi:' + (i) + '">' + tok + "</span>";
+    }).join("");
+    /* force reflow then trigger */
+    void sub.offsetWidth;
+    sub.classList.add("words-in");
+  })();
+
+  /* ========== Conditional forms + styled WhatsApp inquiry ========== */
+  function setError(field, on) {
+    if (!field) return;
+    field.classList.toggle("error", on);
+    field.querySelectorAll("input, select, textarea").forEach(function (input) { input.setAttribute("aria-invalid", String(!!on)); });
+  }
+  function validEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); }
+  function validPhone(v) { var digits = v.replace(/\D/g, ""); return /^[+\d\s()-]+$/.test(v) && digits.length >= 7 && digits.length <= 15; }
+  function showStatus(id, key, ok) {
+    var node = document.getElementById(id);
+    node.className = "form-status " + (ok ? "ok" : "bad");
+    node.dataset.statusKey = key;
+    node.textContent = t(key);
+  }
+  function clearStatus(id) {
+    var node = document.getElementById(id);
+    node.className = "form-status";
+    node.textContent = "";
+    delete node.dataset.statusKey;
+  }
+  var hmService = document.getElementById("hmService");
+  var hmLearningMode = document.getElementById("hmLearningMode");
+  function selectedServiceKind() {
+    var selected = hmService.options[hmService.selectedIndex];
+    return selected ? selected.dataset.kind || "" : "";
+  }
+  function updateServiceFields() {
+    var kind = selectedServiceKind();
+    [["hmVideoFields", "app"], ["hmDevFields", "support"], ["hmLearningFields", "delivery"]].forEach(function (pair) {
+      var group = document.getElementById(pair[0]);
+      var show = kind === pair[1];
+      group.hidden = !show;
+      group.disabled = !show;
+      if (!show) group.querySelectorAll(".field.error").forEach(function (f) { setError(f, false); });
+    });
+    var showBudget = false;
+    var budget = document.getElementById("hmBudget");
+    var budgetField = document.getElementById("hmBudgetField");
+    budgetField.hidden = !showBudget;
+    budget.disabled = !showBudget;
+    budget.required = showBudget;
+    if (!showBudget) setError(budgetField, false);
+  }
+  hmService.addEventListener("change", function () { updateServiceFields(); clearStatus("hireStatus"); });
+  hmLearningMode.addEventListener("change", updateServiceFields);
+  updateServiceFields();
+  document.querySelectorAll(".field input, .field select, .field textarea").forEach(function (input) {
+    input.addEventListener("input", function () { setError(input.closest(".field"), false); });
+    input.addEventListener("change", function () { setError(input.closest(".field"), false); });
+  });
+  document.getElementById("hireForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var form = e.target;
+    var name = document.getElementById("hmName");
+    var email = document.getElementById("hmEmail");
+    var phone = document.getElementById("hmPhone");
+    var budget = document.getElementById("hmBudget");
+    var kind = selectedServiceKind();
+    var checks = [
+      [name, !!name.value.trim()],
+      [email, validEmail(email.value.trim())],
+      [phone, validPhone(phone.value.trim())],
+      [hmService, !!hmService.value]
+    ];
+    if (kind === "app") {
+      var duration = document.getElementById("hmDuration");
+      checks.push([document.getElementById("hmVideoType"), !!document.getElementById("hmVideoType").value]);
+      checks.push([duration, duration.value !== "" && Number.isInteger(Number(duration.value)) && Number(duration.value) >= 1 && Number(duration.value) <= 86400]);
+      checks.push([document.getElementById("hmEditingStyle"), !!document.getElementById("hmEditingStyle").value.trim()]);
+    }
+    if (kind === "support") checks.push([document.getElementById("hmDevDetails"), !!document.getElementById("hmDevDetails").value.trim()]);
+    if (kind === "delivery") {
+      checks.push([hmLearningMode, !!hmLearningMode.value]);
+      checks.push([document.getElementById("hmLearningTopic"), !!document.getElementById("hmLearningTopic").value.trim()]);
+    }
+    if (false) checks.push([budget, budget.value !== "" && Number.isFinite(Number(budget.value)) && Number(budget.value) > 0]);
+    var firstInvalid = null;
+    checks.forEach(function (check) {
+      setError(check[0].closest(".field"), !check[1]);
+      if (!check[1] && !firstInvalid) firstInvalid = check[0];
+    });
+    if (firstInvalid) { showStatus("hireStatus", "status.errors", false); firstInvalid.focus(); return; }
+    var lines = [
+      "*ARFA CUT Order* 🚀",
+      "━━━━━━━━━━━━━━━━",
+      "👤 *Name:* " + name.value.trim(),
+      "📧 *Email:* " + email.value.trim(),
+      "📱 *Mobile:* " + phone.value.trim(),
+      "📦 *Order:* " + hmService.value
+    ];
+    if (kind === "app") {
+      lines.push("🎬 *Video format:* " + document.getElementById("hmVideoType").value);
+      lines.push("⏱️ *Final duration:* " + document.getElementById("hmDuration").value + " seconds");
+      lines.push("🎨 *Editing style / reference:* " + document.getElementById("hmEditingStyle").value.trim());
+    }
+    if (kind === "support") lines.push("🆘 *Support needed:* " + document.getElementById("hmDevDetails").value.trim());
+    if (kind === "delivery") {
+      lines.push("📦 *Delivery option:* " + hmLearningMode.value);
+      lines.push("🧾 *Payment ID / Reference:* " + document.getElementById("hmLearningTopic").value.trim());
+    }
+    if (!budget.disabled) lines.push("💰 *Budget:* ₹" + Number(budget.value).toLocaleString("en-IN", { maximumFractionDigits: 2 }));
+    lines.push("💰 *Price:* ₹149 One-Time");
+    var notes = document.getElementById("hmNotes").value.trim();
+    if (notes) lines.push("📝 *Additional details:* " + notes);
+    lines.push("🗣️ *Preferred language:* " + (currentLanguage === "hinglish" ? "Hinglish" : "English"));
+    lines.push("━━━━━━━━━━━━━━━━", "🌐 Sent from *ARFA CUT* — https://arfacut.pages.dev/", "💳 *Pay:* https://pay.zapupi.com/s/629F01A492", "☎️ *WhatsApp:* +91 919932022051");
+    showStatus("hireStatus", "status.whatsapp", true);
+    window.location.href = "https://wa.me/919932022051?text=" + encodeURIComponent(lines.join("\n"));
+  });
+  document.getElementById("bookForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var form = e.target;
+    var name = form.querySelector("#bkName");
+    var phone = form.querySelector("#bkPhone");
+    var topic = form.querySelector("#bkTopic");
+    var budget = form.querySelector("#bkBudget");
+    var checks = [[name, !!name.value.trim()], [phone, validPhone(phone.value.trim())], [topic, !!topic.value], [budget, true]];
+    var firstInvalid = null;
+    checks.forEach(function (c) { setError(c[0].closest(".field"), !c[1]); if (!c[1] && !firstInvalid) firstInvalid = c[0]; });
+    if (firstInvalid) { showStatus("bookStatus", "status.errors", false); firstInvalid.focus(); return; }
+    var subject = encodeURIComponent("ARFA CUT Support — " + topic.value);
+    var body = encodeURIComponent("Name: " + name.value.trim() + "\nPhone: " + phone.value.trim() + "\nTopic: " + topic.value + (budget.value ? "\nPayment ID / Reference: " + budget.value : "") + "\nPreferred language: " + (currentLanguage === "hinglish" ? "Hinglish" : "English") + "\n\nPlease help me with my ARFA CUT order with me.");
+    showStatus("bookStatus", "status.email", true);
+    window.location.href = "mailto:" + CONTACT_EMAIL + "?subject=" + subject + "&body=" + body;
+  });
+
+  /* ========== Book view; old services links resolve to the inline grid ========== */
+  var views = { "#book": "bookView" };
+  var wasOpen = false;
+  function sync() {
+    var hash = location.hash;
+    if (hash === "#all-services") { location.replace("#services"); return; }
+    var openId = views[hash] || null;
+    document.body.classList.toggle("sp-active", !!openId);
+    ["bookView"].forEach(function (id) {
+      var v = document.getElementById(id);
+      var on = (id === openId);
+      v.classList.toggle("sp-open", on);
+      v.style.display = on ? "block" : "none";
+    });
+    var home = document.getElementById("viewHome");
+    home.style.display = openId ? "none" : "block";
+    closeMobileMenu();
+    if (openId) {
+      document.documentElement.style.scrollBehavior = "auto";
+      window.scrollTo(0, 0);
+      document.documentElement.style.scrollBehavior = "";
+    } else {
+      var target = (hash && hash !== "#home" && hash !== "#hire") ? hash.slice(1) : null;
+      var el = target ? document.getElementById(target) : null;
+      setTimeout(function () {
+        var root = document.documentElement;
+        root.style.scrollBehavior = "auto";
+        if (el) el.scrollIntoView();
+        else if (wasOpen) window.scrollTo(0, 0);
+        root.style.scrollBehavior = "";
+      }, 0);
+    }
+    wasOpen = !!openId;
+  }
+  window.addEventListener("hashchange", sync);
+  sync();
+
+  /* ========== Reveal on scroll ========== */
+  var revealIO = new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) {
+      if (en.isIntersecting) {
+        en.target.classList.add("is-visible");
+        revealIO.unobserve(en.target);
+      }
+    });
+  }, { threshold: 0.15 });
+  document.querySelectorAll(".reveal").forEach(function (el) { revealIO.observe(el); });
+
+  /* ========== Service cards reveal + cursor spotlight ========== */
+  var cardIO = new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) {
+      if (en.isIntersecting) {
+        en.target.classList.add("is-visible");
+        cardIO.unobserve(en.target);
+      }
+    });
+  }, { threshold: 0.12 });
+  document.querySelectorAll(".services__grid .service-card").forEach(function (c) { cardIO.observe(c); });
+
+  document.querySelectorAll(".service-card").forEach(function (card) {
+    card.addEventListener("mousemove", function (e) {
+      var r = card.getBoundingClientRect();
+      card.style.setProperty("--mx", ((e.clientX - r.left) / r.width * 100) + "%");
+      card.style.setProperty("--my", ((e.clientY - r.top) / r.height * 100) + "%");
+    });
+  });
+
+  /* ========== Stat counters ========== */
+  function animateCount(el) {
+    var target = parseFloat(el.dataset.target);
+    var suffix = el.dataset.suffix || "";
+    var dur = 1600, start = null;
+    function step(ts) {
+      if (!start) start = ts;
+      var p = Math.min((ts - start) / dur, 1);
+      var eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(target * eased) + suffix;
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+  var statIO = new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) {
+      if (en.isIntersecting) {
+        en.target.querySelectorAll(".count").forEach(animateCount);
+        statIO.unobserve(en.target);
+      }
+    });
+  }, { threshold: 0.15 });
+  document.querySelectorAll(".stat-card").forEach(function (g) { statIO.observe(g); });
+
+  /* ========== Skills: seamless marquee with reliable, nonzero progress ========== */
+  var skillsTrack = document.getElementById("skillsTrack");
+  if (skillsTrack) {
+    var originalSkillCount = skillsTrack.children.length;
+    skillsTrack.insertAdjacentHTML("beforeend", skillsTrack.innerHTML);
+    skillsTrack.querySelectorAll(".skill-card").forEach(function (card, index) {
+      var pct = card.querySelector(".skill-card__percent");
+      var fill = card.querySelector(".skill-card__fill");
+      var target = Number(pct.dataset.target);
+      pct.textContent = target + "%";
+      fill.style.setProperty("--skill-progress", target + "%");
+      card.querySelector("[role=progressbar]").setAttribute("aria-valuenow", target);
+      if (index >= originalSkillCount) card.setAttribute("aria-hidden", "true");
+    });
+    var skillViewport = skillsTrack.closest(".skills__viewport");
+    var skillIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        skillsTrack.querySelectorAll(".skill-card").forEach(function (card) { card.classList.add("is-counting"); });
+        skillIO.disconnect();
+      });
+    }, { threshold: 0.1, rootMargin: "0px 0px 60px 0px" });
+    skillIO.observe(skillViewport);
+  }
+
+  /* ========== Reviews: scroll → cards fly in & stack ========== */
+  (function () {
+    var stack = document.getElementById("crStack");
+    if (!stack) return;
+    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var cards = Array.prototype.slice.call(stack.querySelectorAll(".cr-card"));
+    var n = cards.length;
+    if (!n || reduce) return;
+
+    stack.classList.add("js");
+
+    var foot = document.getElementById("crFoot");
+    var hint = document.getElementById("crHint");
+    var countEl = document.getElementById("crCount");
+    var nudge = document.getElementById("crNudge");
+
+    /* scroll distance: har card ke liye ~70vh + extra settle space */
+    var scrollLen = Math.round((n * 0.7 + 0.6) * window.innerHeight);
+    stack.style.height = (scrollLen + window.innerHeight) + "px";
+
+    /* final resting offsets — stack thoda skewed/rotated dikhe */
+    var restX = [0, -16, 14, -9, 11];
+    var restY = [0, 8, 15, 21, 26];
+    var restR = [0, -4, 3, -2.5, 4];
+    var restS = [1, 0.985, 0.97, 0.958, 0.945];
+
+    var ticking = false;
+
+    function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+    function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+
+    function update() {
+      ticking = false;
+      var rect = stack.getBoundingClientRect();
+      var vh = window.innerHeight;
+      /* progress 0→1 jab stack viewport me ho */
+      var total = stack.offsetHeight - vh;
+      var p = clamp01(total > 0 ? -rect.top / total : 0);
+
+      var landed = 0;
+
+      for (var i = 0; i < n; i++) {
+        var slot = 1 / n;
+        /* har card apne slot me enter kare (thoda overlap) */
+        var t = clamp01((p - i * slot) / (slot * 0.85));
+        var e = easeOutCubic(t);
+
+        /* entry: neeche se upar aata hua + thoda rotation */
+        var fromY = vh * 0.75;
+        var fromX = (i % 2 === 0 ? -1 : 1) * (70 + i * 18);
+        var fromR = (i % 2 === 0 ? -1 : 1) * (16 + i * 4);
+
+        var x = fromX * (1 - e) + restX[i] * e;
+        var y = fromY * (1 - e) + restY[i] * e;
+        var r = fromR * (1 - e) + restR[i] * e;
+        /* entry me thoda chhota → rest scale par settle */
+        var s = (0.94 + 0.06 * e) * (1 - (1 - restS[i]) * e);
+
+        var op = clamp01(t * 3.2);
+
+        var card = cards[i];
+        card.style.opacity = op;
+        card.style.zIndex = String(10 + i);
+        card.style.transform =
+          "translate(-50%,-50%) translate(" + x.toFixed(2) + "px," + y.toFixed(2) + "px)" +
+          " rotate(" + r.toFixed(2) + "deg) scale(" + s.toFixed(4) + ")";
+        card.style.filter = e < 1 ? "brightness(" + (0.75 + 0.25 * e).toFixed(3) + ")" : "";
+
+        if (t >= 0.999) landed++;
+      }
+
+      if (countEl) countEl.textContent = landed + " / " + n;
+      if (hint) hint.style.opacity = p > 0.04 ? "0" : "1";
+      if (foot) foot.style.opacity = p > 0.965 ? "0" : "1";
+      if (nudge) nudge.style.opacity = p > 0.03 ? "0" : "1";
+    }
+
+    function onScroll() {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(update);
+      }
+    }
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", function () {
+      var len = Math.round((n * 0.7 + 0.6) * window.innerHeight);
+      stack.style.height = (len + window.innerHeight) + "px";
+      update();
+    });
+    update();
+  })();
+
+  /* ========== FAQ accordion ========== */
+  document.querySelectorAll(".pf-faq__item").forEach(function (item) {
+    var btn = item.querySelector(".pf-faq__q");
+    var panel = item.querySelector(".pf-faq__a");
+    btn.addEventListener("click", function () {
+      var isOpen = item.classList.contains("is-open");
+      document.querySelectorAll(".pf-faq__item.is-open").forEach(function (other) {
+        other.classList.remove("is-open");
+        other.querySelector(".pf-faq__q").setAttribute("aria-expanded", "false");
+        other.querySelector(".pf-faq__a").style.maxHeight = null;
+      });
+      if (!isOpen) {
+        item.classList.add("is-open");
+        btn.setAttribute("aria-expanded", "true");
+        panel.style.maxHeight = panel.scrollHeight + "px";
+      }
+    });
+  });
+
+  /* ========== Past-work slider ========== */
+  (function () {
+    var stage = document.getElementById("pwStage");
+    if (!stage) return;
+    var slides = stage.children.length;
+    var dotsWrap = document.querySelector("[data-dots]");
+    var idx = 0, timer = null;
+    for (var i = 0; i < slides; i++) {
+      (function (i) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.setAttribute("aria-label", "Go to slide " + (i + 1));
+        b.addEventListener("click", function () { go(i); reset(); });
+        dotsWrap.appendChild(b);
+      })(i);
+    }
+    function render() {
+      stage.style.transform = "translateX(-" + (idx * 100) + "%)";
+      Array.prototype.forEach.call(dotsWrap.children, function (d, i) {
+        d.classList.toggle("active", i === idx);
+      });
+    }
+    function go(i) { idx = (i + slides) % slides; render(); }
+    function reset() { clearInterval(timer); timer = setInterval(function () { go(idx + 1); }, 4500); }
+    document.querySelector("[data-prev]").addEventListener("click", function () { go(idx - 1); reset(); });
+    document.querySelector("[data-next]").addEventListener("click", function () { go(idx + 1); reset(); });
+    render(); reset();
+  })();
+
+  /* ========== Embers in Past Work ========== */
+  (function () {
+    var box = document.getElementById("embers");
+    if (!box) return;
+    for (var i = 0; i < 16; i++) {
+      var e = document.createElement("span");
+      e.className = "pw-ember";
+      e.style.left = (Math.random() * 100) + "%";
+      e.style.animationDuration = (5 + Math.random() * 6) + "s";
+      e.style.animationDelay = (Math.random() * 6) + "s";
+      var s = 3 + Math.random() * 4;
+      e.style.width = s + "px";
+      e.style.height = s + "px";
+      box.appendChild(e);
+    }
+  })();
+})();
+</script></script>
 </body>
 </html>
